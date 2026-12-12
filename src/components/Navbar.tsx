@@ -5,14 +5,16 @@ import {
   Award,
   BookOpen,
   Code2,
+  Compass,
   Cpu,
   Flame,
+  GitBranch,
   Settings,
   ShieldAlert,
 } from "lucide-react";
 import { RuntimeStatus } from "@/lib/pyodideClient";
 
-export type AppView = "hub" | "practice" | "proving" | "report";
+export type AppView = "today" | "placement" | "hub" | "practice" | "proving" | "report";
 
 interface NavbarProps {
   activeView: AppView;
@@ -36,7 +38,9 @@ export function Navbar({
   onOpenSettings,
 }: NavbarProps) {
   const navItems: { id: AppView; label: string; icon: React.ReactNode; badge?: string }[] = [
-    { id: "hub", label: "Curriculum", icon: <BookOpen className="h-4 w-4" /> },
+    { id: "today", label: "Today & Map", icon: <GitBranch className="h-4 w-4" /> },
+    { id: "placement", label: "Placement", icon: <Compass className="h-4 w-4" /> },
+    { id: "hub", label: "Builds & Sheets", icon: <BookOpen className="h-4 w-4" /> },
     { id: "practice", label: "Practice Lab", icon: <Code2 className="h-4 w-4" /> },
     {
       id: "proving",
@@ -63,7 +67,7 @@ export function Navbar({
         <div className="flex items-center gap-6">
           <button
             type="button"
-            onClick={() => onChangeView("hub")}
+            onClick={() => onChangeView("today")}
             className="flex items-center gap-2.5 text-left transition hover:opacity-90"
           >
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 text-zinc-950 shadow-sm shadow-emerald-500/20">

@@ -1,8 +1,11 @@
 import {
   AiSettings,
+  BktState,
   ChallengeAttempt,
+  PathId,
   ProvingGroundSession,
   PublicChallenge,
+  SerializedFsrsCard,
   TrackId,
   UserProfile,
 } from "@/types/learning";
@@ -12,6 +15,10 @@ const KEYS = {
   attempts: "lf_attempts_v1",
   sessions: "lf_pg_sessions_v1",
   ai: "lf_ai_settings_v1",
+  mastery: "lf_mastery_v1",
+  reviews: "lf_reviews_v1",
+  selectedPath: "lf_path_v1",
+  placementDiagnosis: "lf_placement_diag_v1",
 };
 
 export const DEFAULT_PROFILE: UserProfile = {
@@ -78,6 +85,45 @@ export function loadAiSettings(): AiSettings {
 
 export function saveAiSettings(settings: AiSettings): void {
   safeWrite(KEYS.ai, settings);
+}
+
+export function loadMasteryMap(): Record<string, BktState> {
+  return safeRead<Record<string, BktState>>(KEYS.mastery, {});
+}
+
+export function saveMasteryMap(mastery: Record<string, BktState>): void {
+  safeWrite(KEYS.mastery, mastery);
+}
+
+export function loadReviewCards(): Record<string, SerializedFsrsCard> {
+  return safeRead<Record<string, SerializedFsrsCard>>(KEYS.reviews, {});
+}
+
+export function saveReviewCards(cards: Record<string, SerializedFsrsCard>): void {
+  safeWrite(KEYS.reviews, cards);
+}
+
+export function loadSelectedPath(): PathId {
+  return safeRead<PathId>(KEYS.selectedPath, "ml-python");
+}
+
+export function saveSelectedPath(pathId: PathId): void {
+  safeWrite(KEYS.selectedPath, pathId);
+}
+
+export interface StoredPlacementDiagnosis {
+  pathId: PathId;
+  summaryLines: [string, string];
+  recommendedSkillId?: string;
+  completedAt: number;
+}
+
+export function loadPlacementDiagnosis(): StoredPlacementDiagnosis | null {
+  return safeRead<StoredPlacementDiagnosis | null>(KEYS.placementDiagnosis, null);
+}
+
+export function savePlacementDiagnosis(diag: StoredPlacementDiagnosis | null): void {
+  safeWrite(KEYS.placementDiagnosis, diag);
 }
 
 export interface ReadinessSummary {

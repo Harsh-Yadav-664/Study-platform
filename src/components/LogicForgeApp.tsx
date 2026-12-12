@@ -8,18 +8,31 @@ import {
   DEFAULT_PROFILE,
   loadAiSettings,
   loadAttempts,
+  loadMasteryMap,
   loadPgSessions,
+  loadPlacementDiagnosis,
   loadProfile,
+  loadReviewCards,
+  loadSelectedPath,
   saveAiSettings,
   saveAttempts,
+  saveMasteryMap,
   savePgSessions,
+  savePlacementDiagnosis,
   saveProfile,
+  saveReviewCards,
+  saveSelectedPath,
+  StoredPlacementDiagnosis,
 } from "@/lib/storage";
 import {
   AiSettings,
+  BktState,
   ChallengeAttempt,
+  PathId,
   ProvingGroundSession,
   PublicChallenge,
+  SerializedFsrsCard,
+  SkillNode,
   UserProfile,
 } from "@/types/learning";
 import { AppView, Navbar } from "@/components/Navbar";
@@ -28,16 +41,23 @@ import { Workspace } from "@/components/Workspace";
 import { ProvingGround } from "@/components/ProvingGround";
 import { ReadinessReport } from "@/components/ReadinessReport";
 import { SettingsModal } from "@/components/SettingsModal";
+import { SkillMapView } from "@/components/SkillMapView";
+import { PlacementCheck } from "@/components/PlacementCheck";
 
 interface LogicForgeAppProps {
   initialChallenges: PublicChallenge[];
 }
 
 export function LogicForgeApp({ initialChallenges }: LogicForgeAppProps) {
-  const [activeView, setActiveView] = useState<AppView>("hub");
+  const [activeView, setActiveView] = useState<AppView>("today");
   const [selectedChallenge, setSelectedChallenge] = useState<PublicChallenge>(
     initialChallenges[0]
   );
+  const [selectedPath, setSelectedPath] = useState<PathId>("ml-python");
+  const [masteryBySkill, setMasteryBySkill] = useState<Record<string, BktState>>({});
+  const [reviewCards, setReviewCards] = useState<Record<string, SerializedFsrsCard>>({});
+  const [placementDiag, setPlacementDiag] = useState<StoredPlacementDiagnosis | null>(null);
+
   const [profile, setProfile] = useState<UserProfile>(DEFAULT_PROFILE);
   const [attempts, setAttempts] = useState<Record<string, ChallengeAttempt>>({});
   const [sessions, setSessions] = useState<ProvingGroundSession[]>([]);
@@ -51,6 +71,10 @@ export function LogicForgeApp({ initialChallenges }: LogicForgeAppProps) {
     setAttempts(loadAttempts());
     setSessions(loadPgSessions());
     setAiSettings(loadAiSettings());
+    setSelectedPath(loadSelectedPath());
+    setMasteryBySkill(loadMasteryMap());
+    setReviewCards(loadReviewCards());
+    setPlacementDiag(loadPlacementDiagnosis());
     setHydrated(true);
 
     const unsub = pyodideClient.subscribeStatus((status) => {
@@ -74,7 +98,10 @@ export function LogicForgeApp({ initialChallenges }: LogicForgeAppProps) {
 
   const handleCompleteProvingGround = (
     session: ProvingGroundSession,
-    soloUpdates: Record<string, { code: string; passed: boolean; mistakeTags: string[]; timeSec: number }>
+    soloUpdates: Record<
+      string,
+      { code: string; passed: boolean; mistakeTags: string[]; timeSec: number }
+    >
   ) => {
     setSessions((prev) => {
       const updated = [session, ...prev];
@@ -121,6 +148,16 @@ export function LogicForgeApp({ initialChallenges }: LogicForgeAppProps) {
     setActiveView("practice");
   };
 
+  const handleOpenSkillFromMap = (skill: SkillNode) => {
+    const linked = skill.linkedChallengeIds[0];
+    const ch = linked ? initialChallenges.find((c) => c.id === linked) : undefined;
+    if (ch) {
+      handleSelectChallenge(ch);
+    } else {
+      setActiveView("hub");
+    }
+  };
+
   const nextChallenge = useMemo(() => {
     const idx = initialChallenges.findIndex((c) => c.id === selectedChallenge.id);
     if (idx >= 0 && idx + 1 < initialChallenges.length) {
@@ -150,6 +187,48 @@ export function LogicForgeApp({ initialChallenges }: LogicForgeAppProps) {
         onOpenSettings={() => setSettingsOpen(true)}
       />
 
+      {activeView === "today" && (
+        <SkillMapView
+          selectedPath={selectedPath}
+          onChangePath={(pathId) => {
+            setSelectedPath(pathId);
+            saveSelectedPath(pathId);
+          }}
+          challenges={initialChallenges}
+          masteryBySkill={masteryBySkill}
+          reviewCards={reviewCards}
+          placementDiag={placementDiag}
+          onStartPlacement={() => setActiveView("placement")}
+          onOpenSkillLadder={handleOpenSkillFromMap}
+          onOpenChallenge={handleSelectChallenge}
+        />
+      )}
+
+      {activeView === "placement" && (
+        <PlacementCheck
+          initialPath={selectedPath}
+          onCancel={() => setActiveView("today")}
+          onComplete={({ pathId, masteryBySkill: nextMastery, summaryLines, recommendedSkillId }) => {
+            setSelectedPath(pathId);
+            saveSelectedPath(pathId);
+
+            const merged = { ...masteryBySkill, ...nextMastery };
+            setMasteryBySkill(merged);
+            saveMasteryMap(merged);
+
+            const diag: StoredPlacementDiagnosis = {
+              pathId,
+              summaryLines,
+              recommendedSkillId,
+              completedAt: Date.now(),
+            };
+            setPlacementDiag(diag);
+            savePlacementDiagnosis(diag);
+            setActiveView("today");
+          }}
+        />
+      )}
+
       {activeView === "hub" && (
         <LearnHub
           challenges={initialChallenges}
@@ -168,7 +247,7 @@ export function LogicForgeApp({ initialChallenges }: LogicForgeAppProps) {
           attempt={attempts[selectedChallenge.id]}
           aiSettings={aiSettings}
           onSaveAttempt={handleSaveAttempt}
-          onBackToHub={() => setActiveView("hub")}
+          onBackToHub={() => setActiveView("today")}
           onNextChallenge={
             nextChallenge ? () => setSelectedChallenge(nextChallenge) : undefined
           }
