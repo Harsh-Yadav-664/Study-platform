@@ -46,6 +46,7 @@ interface WorkspaceProps {
   challenge: PublicChallenge;
   attempt?: ChallengeAttempt;
   aiSettings: AiSettings;
+  topMistakeTags?: string[];
   onSaveAttempt: (attempt: ChallengeAttempt) => void;
   onBackToHub: () => void;
   onNextChallenge?: () => void;
@@ -62,6 +63,7 @@ export function Workspace({
   challenge,
   attempt,
   aiSettings,
+  topMistakeTags,
   onSaveAttempt,
   onBackToHub,
   onNextChallenge,
@@ -147,6 +149,26 @@ export function Workspace({
     }, 1100);
     return () => clearTimeout(timer);
   }, [code, challenge.astRules, challenge.requiresNumpy, challenge.starterCode]);
+
+  // 3-minute idle stuck trigger (Spec trigger #1)
+  useEffect(() => {
+    if (result?.ok) return;
+    const idleTimer = setTimeout(() => {
+      setChatMessages((prev) => {
+        if (prev.some((m) => m.id === `idle-${challenge.id}`)) return prev;
+        return [
+          ...prev,
+          {
+            id: `idle-${challenge.id}`,
+            role: "prof",
+            providerLabel: "Watchdog Check-In",
+            text: `Been quiet for ~3 minutes on "${challenge.title}"! Need a quick nudge? Try running what you have so far—even broken code gives us useful traceback clues—or ask me what's blocking you.`,
+          },
+        ];
+      });
+    }, 180_000);
+    return () => clearTimeout(idleTimer);
+  }, [code, challenge.id, challenge.title, result?.ok]);
 
   const persistProgress = (
     overrides: Partial<ChallengeAttempt> & { solvedNow?: boolean; failedNow?: boolean; newTags?: string[] }
@@ -303,6 +325,7 @@ export function Workspace({
           lastError: errSummary,
           astWarnings: liveAstWarnings.map((w) => w.message),
           failedTests,
+          topMistakeTags,
           localsSnapshot: result?.runtimeError?.localsSnapshot,
         }),
       });
