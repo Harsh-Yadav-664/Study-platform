@@ -15,20 +15,22 @@ import {
   Sparkles,
   Target,
 } from "lucide-react";
-import { ALL_CHALLENGES, MODULES, TRACKS } from "@/data";
+import { MODULES, TRACKS } from "@/data";
 import { ReadinessSummary } from "@/lib/storage";
-import { Challenge, ChallengeAttempt, TrackId, UserProfile } from "@/types/learning";
+import { ChallengeAttempt, PublicChallenge, TrackId, UserProfile } from "@/types/learning";
 
 interface LearnHubProps {
+  challenges: PublicChallenge[];
   profile: UserProfile;
   attempts: Record<string, ChallengeAttempt>;
   report: ReadinessSummary;
-  onSelectChallenge: (challenge: Challenge) => void;
+  onSelectChallenge: (challenge: PublicChallenge) => void;
   onStartProvingGround: () => void;
   onOpenSettings: () => void;
 }
 
 export function LearnHub({
+  challenges,
   profile,
   attempts,
   report,
@@ -44,11 +46,11 @@ export function LearnHub({
     return MODULES.filter((m) => activeTrack === "all" || m.track === activeTrack);
   }, [activeTrack]);
 
-  const nextDrill = report.recommendedNext[0] ?? ALL_CHALLENGES[0];
+  const nextDrill = report.recommendedNext[0] ?? challenges[0];
 
   const getChallengesForModule = (moduleId: string) => {
     const q = searchQuery.trim().toLowerCase();
-    return ALL_CHALLENGES.filter((c) => {
+    return challenges.filter((c) => {
       if (c.moduleId !== moduleId) return false;
       if (!q) return true;
       return (
@@ -172,7 +174,7 @@ export function LearnHub({
                 : "border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-zinc-200"
             }`}
           >
-            All Tracks ({ALL_CHALLENGES.length})
+            All Tracks ({challenges.length})
           </button>
           {TRACKS.map((t) => (
             <button

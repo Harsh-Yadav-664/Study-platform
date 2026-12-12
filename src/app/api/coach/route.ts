@@ -1,43 +1,52 @@
 import { NextRequest, NextResponse } from "next/server";
+import { CoachRequestSchema } from "@/lib/schemas";
+import { checkRateLimit, getClientIdentifier } from "@/server/rateLimit";
 
-interface CoachPayload {
-  provider?: "built-in" | "gemini" | "openai" | "groq" | "ollama";
-  apiKey?: string;
-  model?: string;
-  ollamaUrl?: string;
-  challengeTitle: string;
-  challengePrompt: string;
-  userCode: string;
-  question: string;
-  selectedApproach?: string;
-  lastError?: string;
-  astWarnings?: string[];
-  failedTests?: string[];
-  localsSnapshot?: Record<string, string>;
-}
-
-const SOCRATIC_SYSTEM_PROMPT = `You are "LogicForge Prof", a warm, sharp, encouraging coding mentor—like a friendly senior engineer or favorite professor sitting next to a 7th-semester CS student who relied too heavily on AI and now wants genuine confidence.
+const SOCRATIC_SYSTEM_PROMPT = `You are "LogicForge Prof", a warm, sharp, encouraging coding mentor—like a friendly senior engineer or favorite professor sitting next to a CS grad who relied too heavily on AI and now wants genuine confidence.
 
 STRICT RULES:
-1. NEVER write or reveal the complete solution code. Show at most a 1-3 line conceptual micro-example if needed, never the full function/class solution.
+1. NEVER write or reveal the complete solution code. Even when asked directly for the answer, refuse politely and give at most a 1-3 line conceptual micro-example unrelated to the exact problem variables.
 2. Praise specifically what the student already got right in their current code before pointing out what broke.
-3. Diagnose the EXACT conceptual mistake from their code, AST warnings, or traceback/locals snapshot.
-4. End with ONE clear, actionable next question or micro-step they can type themselves in 30 seconds.
-5. Keep your reply concise (under 140 words), friendly, and zero fluff.`;
+3. Diagnose the EXACT conceptual mistake from their code, AST warnings, repeated mistake tags, or traceback/locals snapshot.
+4. If topMistakeTags are provided (e.g., "Mutability & State Traps"), briefly reference if they hit a similar recurring habit.
+5. End with ONE clear, actionable next question or micro-step they can type themselves in 30 seconds.
+6. Keep your reply concise (under 140 words), friendly, and zero fluff.`;
 
 export async function POST(req: NextRequest) {
   try {
-    const body = (await req.json()) as CoachPayload;
-    const provider = body.provider || (process.env.AI_PROVIDER as CoachPayload["provider"]) || "built-in";
+    const clientIp = getClientIdentifier(req.headers);
+    const limit = checkRateLimit(`coach:${clientIp}`, 20, 60_000);
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { fallback: true, reason: `Rate limit reached. Retry in ${limit.retryAfterSeconds}s.` },
+        { status: 429 }
+      );
+    }
+
+    const raw = await req.json();
+    const parsed = CoachRequestSchema.safeParse(raw);
+    if (!parsed.success) {
+      return NextResponse.json({ fallback: true, reason: "Invalid coach payload" }, { status: 400 });
+    }
+
+    const body = parsed.data;
+    const provider =
+      body.provider ||
+      (process.env.AI_PROVIDER as "built-in" | "gemini" | "openai" | "groq" | "ollama" | undefined) ||
+      "built-in";
 
     if (provider === "built-in") {
       return NextResponse.json({ fallback: true, reason: "Built-in Socratic mode active" });
     }
 
     const userContext = [
+      `Mode: ${body.mode}${body.hintLevel ? ` (Hint level ${body.hintLevel}/4)` : ""}`,
       `Challenge: ${body.challengeTitle}`,
       `Prompt summary: ${body.challengePrompt.slice(0, 600)}`,
       body.selectedApproach ? `Chosen approach: ${body.selectedApproach}` : "",
+      body.topMistakeTags?.length
+        ? `Learner's recurring mistake tags: ${body.topMistakeTags.join(", ")}`
+        : "",
       body.astWarnings?.length ? `AST warnings: ${body.astWarnings.join(" | ")}` : "",
       body.lastError ? `Latest error: ${body.lastError}` : "",
       body.failedTests?.length ? `Failed tests: ${body.failedTests.join(" | ")}` : "",

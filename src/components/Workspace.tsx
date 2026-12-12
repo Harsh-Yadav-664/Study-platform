@@ -27,9 +27,9 @@ import {
 import {
   AiSettings,
   AstWarning,
-  Challenge,
   ChallengeAttempt,
   ExecutionResult,
+  PublicChallenge,
   WatchdogSignal,
 } from "@/types/learning";
 
@@ -43,7 +43,7 @@ const MonacoEditor = dynamic(() => import("@monaco-editor/react"), {
 });
 
 interface WorkspaceProps {
-  challenge: Challenge;
+  challenge: PublicChallenge;
   attempt?: ChallengeAttempt;
   aiSettings: AiSettings;
   onSaveAttempt: (attempt: ChallengeAttempt) => void;
@@ -77,6 +77,11 @@ export function Workspace({
   const [revealedSolution, setRevealedSolution] = useState<boolean>(
     attempt?.revealedSolution ?? false
   );
+  const [solutionData, setSolutionData] = useState<{
+    referenceSolution: string;
+    solutionExplanation: string;
+  } | null>(null);
+  const [loadingSolution, setLoadingSolution] = useState(false);
 
   const [isRunning, setIsRunning] = useState(false);
   const [result, setResult] = useState<ExecutionResult | null>(null);
@@ -104,6 +109,7 @@ export function Workspace({
     setSelectedApproachId(attempt?.selectedApproachId);
     setHintsUsed(attempt?.hintsUsed ?? 0);
     setRevealedSolution(attempt?.revealedSolution ?? false);
+    setSolutionData(null);
     setResult(null);
     setLiveAstWarnings([]);
     setConsecutiveFailures(0);
@@ -204,12 +210,36 @@ export function Workspace({
   const handleRunCode = async () => {
     setIsRunning(true);
     try {
-      const execRes = await pyodideClient.execute(
+      let execRes = await pyodideClient.execute(
         code,
         challenge.astRules,
         challenge.tests,
         Boolean(challenge.requiresNumpy)
       );
+
+      // If visible checks pass and hidden verification tests exist, grade on server
+      if (execRes.ok && challenge.hiddenTestCount > 0) {
+        try {
+          const gradeResp = await fetch("/api/grade", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              challengeId: challenge.id,
+              code,
+              mode: "practice",
+            }),
+          });
+          if (gradeResp.ok) {
+            const serverGrade = await gradeResp.json();
+            if (serverGrade.runner && serverGrade.runner !== "unavailable") {
+              execRes = serverGrade;
+            }
+          }
+        } catch {
+          // Keep instant Pyodide result if server grader is unreachable
+        }
+      }
+
       setResult(execRes);
       setLiveAstWarnings(execRes.astWarnings);
       const tags = extractMistakeTags(execRes);
@@ -598,34 +628,72 @@ export function Workspace({
                   {!revealedSolution ? (
                     <button
                       type="button"
-                      onClick={() => {
-                        setRevealedSolution(true);
-                        persistProgress({ revealedSolution: true });
+                      disabled={loadingSolution}
+                      onClick={async () => {
+                        setLoadingSolution(true);
+                        try {
+                          const resp = await fetch("/api/challenge/solution", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ challengeId: challenge.id, mode: "practice" }),
+                          });
+                          if (resp.ok) {
+                            const data = await resp.json();
+                            setSolutionData(data);
+                            setRevealedSolution(true);
+                            persistProgress({ revealedSolution: true });
+                          }
+                        } finally {
+                          setLoadingSolution(false);
+                        }
                       }}
-                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-900 py-2 text-xs font-medium text-zinc-300 hover:border-rose-500/40 hover:text-rose-200"
+                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-900 py-2 text-xs font-medium text-zinc-300 hover:border-rose-500/40 hover:text-rose-200 disabled:opacity-50"
                     >
                       <Eye className="h-3.5 w-3.5" />
-                      Reveal Reference Solution (Marks Assisted)
+                      {loadingSolution
+                        ? "Fetching Reference Solution..."
+                        : "Reveal Reference Solution (Marks Assisted)"}
                     </button>
-                  ) : (
+                  ) : solutionData ? (
                     <div className="space-y-2 rounded-xl border border-zinc-800 bg-zinc-900/70 p-3.5">
                       <div className="flex items-center justify-between">
                         <span className="font-semibold text-zinc-100">Reference Solution</span>
                         <button
                           type="button"
-                          onClick={() => setCode(challenge.referenceSolution)}
+                          onClick={() => setCode(solutionData.referenceSolution)}
                           className="rounded bg-zinc-800 px-2 py-0.5 text-[10px] text-zinc-300 hover:bg-zinc-700"
                         >
                           Load into Editor
                         </button>
                       </div>
                       <pre className="overflow-x-auto rounded-lg border border-zinc-800 bg-zinc-950 p-3 text-[11px] text-emerald-200">
-                        {challenge.referenceSolution}
+                        {solutionData.referenceSolution}
                       </pre>
                       <p className="text-[11px] text-zinc-400">
-                        {challenge.solutionExplanation}
+                        {solutionData.solutionExplanation}
                       </p>
                     </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        setLoadingSolution(true);
+                        try {
+                          const resp = await fetch("/api/challenge/solution", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ challengeId: challenge.id, mode: "practice" }),
+                          });
+                          if (resp.ok) setSolutionData(await resp.json());
+                        } finally {
+                          setLoadingSolution(false);
+                        }
+                      }}
+                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-900 py-2 text-xs text-zinc-300"
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                      Load Reference Solution
+                    </button>
                   )}
                 </div>
               </div>

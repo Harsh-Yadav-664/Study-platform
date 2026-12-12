@@ -1,7 +1,7 @@
 import {
   AstWarning,
-  Challenge,
   ExecutionResult,
+  PublicChallenge,
   WatchdogSignal,
 } from "@/types/learning";
 
@@ -45,7 +45,7 @@ export function extractMistakeTags(result: ExecutionResult): string[] {
 }
 
 export function buildWatchdogSignals(params: {
-  challenge: Challenge;
+  challenge: PublicChallenge;
   code: string;
   selectedApproachId?: string;
   result?: ExecutionResult;
@@ -182,7 +182,7 @@ export function buildWatchdogSignals(params: {
 
 export function generateBuiltInMentorReply(params: {
   question: string;
-  challenge: Challenge;
+  challenge: PublicChallenge;
   code: string;
   lastResult: ExecutionResult | null;
   hintsUsed: number;

@@ -1,9 +1,8 @@
-import { ALL_CHALLENGES } from "@/data";
 import {
   AiSettings,
-  Challenge,
   ChallengeAttempt,
   ProvingGroundSession,
+  PublicChallenge,
   TrackId,
   UserProfile,
 } from "@/types/learning";
@@ -90,18 +89,19 @@ export interface ReadinessSummary {
   aiDependencyPct: number; // % of solved challenges that needed hints/solution
   trackScores: Record<TrackId, { total: number; solved: number; solo: number; pct: number }>;
   topMistakes: { tag: string; count: number }[];
-  recommendedNext: Challenge[];
-  sprintPlan: { dayLabel: string; focus: string; challenges: Challenge[] }[];
+  recommendedNext: PublicChallenge[];
+  sprintPlan: { dayLabel: string; focus: string; challenges: PublicChallenge[] }[];
   pgExamsCompleted: number;
   pgAveragePassRate: number;
 }
 
 export function computeReadinessReport(
+  challenges: PublicChallenge[],
   attempts: Record<string, ChallengeAttempt>,
   sessions: ProvingGroundSession[],
   profile: UserProfile
 ): ReadinessSummary {
-  const totalChallenges = ALL_CHALLENGES.length;
+  const totalChallenges = challenges.length;
   const trackScores: Record<TrackId, { total: number; solved: number; solo: number; pct: number }> = {
     "python-core": { total: 0, solved: 0, solo: 0, pct: 0 },
     "aiml-eng": { total: 0, solved: 0, solo: 0, pct: 0 },
@@ -112,7 +112,7 @@ export function computeReadinessReport(
   let solvedCount = 0;
   let soloSolvedCount = 0;
 
-  for (const ch of ALL_CHALLENGES) {
+  for (const ch of challenges) {
     trackScores[ch.track].total += 1;
     const att = attempts[ch.id];
     if (att) {
@@ -151,7 +151,7 @@ export function computeReadinessReport(
     .slice(0, 6);
 
   // Recommend unsolved OR hint-dependent challenges prioritized by user's targetRole
-  const roleWeight = (c: Challenge) => {
+  const roleWeight = (c: PublicChallenge) => {
     if (profile.targetRole === "AI/ML Engineer") {
       return c.track === "aiml-eng" ? 0 : c.track === "python-core" ? 1 : 2;
     }
@@ -161,7 +161,7 @@ export function computeReadinessReport(
     return c.track === "practical-logic" ? 0 : c.track === "python-core" ? 1 : 2;
   };
 
-  const priorityQueue = [...ALL_CHALLENGES]
+  const priorityQueue = [...challenges]
     .filter((c) => {
       const a = attempts[c.id];
       return !a || !a.solved || !a.solvedSolo;
@@ -180,7 +180,7 @@ export function computeReadinessReport(
   // Build sprint plan grouped by timelineDays
   const phases = profile.timelineDays === 7 ? 3 : profile.timelineDays === 14 ? 4 : 5;
   const perPhase = Math.max(2, Math.ceil(priorityQueue.length / phases));
-  const sprintPlan: { dayLabel: string; focus: string; challenges: Challenge[] }[] = [];
+  const sprintPlan: { dayLabel: string; focus: string; challenges: PublicChallenge[] }[] = [];
   const daysPerPhase = Math.max(1, Math.floor(profile.timelineDays / phases));
 
   for (let i = 0; i < phases; i++) {

@@ -68,6 +68,15 @@ export interface Challenge {
   solutionExplanation: string;
 }
 
+/**
+ * Sanitized challenge payload safe to send to the browser:
+ * omits referenceSolution, solutionExplanation, and hidden test code.
+ */
+export interface PublicChallenge
+  extends Omit<Challenge, "referenceSolution" | "solutionExplanation"> {
+  hiddenTestCount: number;
+}
+
 export interface LearningModule {
   id: string;
   track: TrackId;

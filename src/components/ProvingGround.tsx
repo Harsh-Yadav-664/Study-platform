@@ -14,14 +14,13 @@ import {
   Sparkles,
   XCircle,
 } from "lucide-react";
-import { ALL_CHALLENGES, getChallengeById } from "@/data";
 import { pyodideClient } from "@/lib/pyodideClient";
 import { extractMistakeTags } from "@/lib/watchdog";
 import {
-  Challenge,
   ChallengeAttempt,
   ExecutionResult,
   ProvingGroundSession,
+  PublicChallenge,
 } from "@/types/learning";
 
 const MonacoEditor = dynamic(() => import("@monaco-editor/react"), {
@@ -34,6 +33,7 @@ const MonacoEditor = dynamic(() => import("@monaco-editor/react"), {
 });
 
 interface ProvingGroundProps {
+  challenges: PublicChallenge[];
   attempts: Record<string, ChallengeAttempt>;
   recommendedIds: string[];
   onCompleteSession: (
@@ -41,7 +41,7 @@ interface ProvingGroundProps {
     soloUpdates: Record<string, { code: string; passed: boolean; mistakeTags: string[]; timeSec: number }>
   ) => void;
   onViewReport: () => void;
-  onOpenChallengeInPractice: (ch: Challenge) => void;
+  onOpenChallengeInPractice: (ch: PublicChallenge) => void;
 }
 
 interface ExamPreset {
@@ -54,17 +54,23 @@ interface ExamPreset {
 }
 
 export function ProvingGround({
+  challenges,
   attempts,
   recommendedIds,
   onCompleteSession,
   onViewReport,
   onOpenChallengeInPractice,
 }: ProvingGroundProps) {
+  const challengeMap = useMemo(
+    () => new Map(challenges.map((c) => [c.id, c])),
+    [challenges]
+  );
+
   const presets: ExamPreset[] = useMemo(() => {
     const adaptive =
       recommendedIds.length >= 3
         ? recommendedIds.slice(0, 3)
-        : ALL_CHALLENGES.slice(0, 3).map((c) => c.id);
+        : challenges.slice(0, 3).map((c) => c.id);
 
     return [
       {
@@ -101,11 +107,11 @@ export function ProvingGround({
         badge: "Systems + Logic",
       },
     ];
-  }, [recommendedIds]);
+  }, [recommendedIds, challenges]);
 
   const [activeSession, setActiveSession] = useState<{
     preset: ExamPreset;
-    challenges: Challenge[];
+    challenges: PublicChallenge[];
     startedAt: number;
     secondsLeft: number;
   } | null>(null);
@@ -139,8 +145,8 @@ export function ProvingGround({
 
   const startExam = (preset: ExamPreset) => {
     const chList = preset.challengeIds
-      .map((id) => getChallengeById(id))
-      .filter((c): c is Challenge => Boolean(c));
+      .map((id) => challengeMap.get(id))
+      .filter((c): c is PublicChallenge => Boolean(c));
 
     const initialCodes: Record<string, string> = {};
     const initialLens: Record<string, number> = {};
@@ -178,10 +184,33 @@ export function ProvingGround({
     if (!activeSession) return;
     const ch = activeSession.challenges[currentIdx];
     if (!ch) return;
+    const userCode = codes[ch.id] ?? ch.starterCode;
     setIsRunning(true);
     try {
+      // Authoritative server grading first (covers hidden edge-case tests)
+      try {
+        const resp = await fetch("/api/grade", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            challengeId: ch.id,
+            code: userCode,
+            mode: "proving_ground",
+          }),
+        });
+        if (resp.ok) {
+          const serverRes = await resp.json();
+          if (serverRes.runner && serverRes.runner !== "unavailable") {
+            setResults((prev) => ({ ...prev, [ch.id]: serverRes }));
+            return;
+          }
+        }
+      } catch {
+        // Fall back to Pyodide visible tests if server runner unavailable
+      }
+
       const res = await pyodideClient.execute(
-        codes[ch.id] ?? ch.starterCode,
+        userCode,
         ch.astRules,
         ch.tests,
         Boolean(ch.requiresNumpy)
@@ -280,7 +309,7 @@ export function ProvingGround({
 
           <div className="mt-6 space-y-3">
             {finishedSummary.results.map((r) => {
-              const ch = getChallengeById(r.challengeId);
+              const ch = challengeMap.get(r.challengeId);
               if (!ch) return null;
               return (
                 <div
@@ -531,8 +560,8 @@ export function ProvingGround({
       <div className="grid gap-4 md:grid-cols-2">
         {presets.map((p) => {
           const chs = p.challengeIds
-            .map((id) => getChallengeById(id))
-            .filter((c): c is Challenge => Boolean(c));
+            .map((id) => challengeMap.get(id))
+            .filter((c): c is PublicChallenge => Boolean(c));
           const alreadySolo = chs.filter((c) => attempts[c.id]?.solvedSolo).length;
 
           return (

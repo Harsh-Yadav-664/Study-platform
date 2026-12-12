@@ -14,13 +14,13 @@ import {
 } from "lucide-react";
 import { TRACKS } from "@/data";
 import { ReadinessSummary } from "@/lib/storage";
-import { Challenge, ProvingGroundSession, UserProfile } from "@/types/learning";
+import { ProvingGroundSession, PublicChallenge, UserProfile } from "@/types/learning";
 
 interface ReadinessReportProps {
   profile: UserProfile;
   report: ReadinessSummary;
   sessions: ProvingGroundSession[];
-  onSelectChallenge: (ch: Challenge) => void;
+  onSelectChallenge: (ch: PublicChallenge) => void;
   onStartProvingGround: () => void;
 }
 
