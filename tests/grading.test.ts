@@ -1,35 +1,85 @@
-import { describe, expect, it } from "vitest";
-import { ALL_SERVER_CHALLENGES, getServerChallengeById } from "@/server/challenges";
-import { gradePythonOnServer } from "@/server/pythonRunner";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { NextRequest } from "next/server";
 import { checkRateLimit } from "@/server/rateLimit";
 
-describe("Server grading & rate limiting", () => {
-  it("runs all 18 server reference solutions cleanly against full + hidden tests", async () => {
-    for (const ch of ALL_SERVER_CHALLENGES) {
-      const res = await gradePythonOnServer({
-        code: ch.referenceSolution,
-        astRules: ch.astRules,
-        tests: ch.tests,
-      });
-      if (res.runner === "unavailable") return;
-      expect(res.ok, `${ch.id} failed server grade`).toBe(true);
-      expect(res.passedCount).toBe(ch.tests.length);
-      expect(res.astWarnings).toHaveLength(0);
-    }
-  }, 30_000);
+const mockGetServerSession = vi.fn();
+const mockLogSolutionSeenAttempt = vi.fn();
 
-  it("sanitizes hidden test failures without leaking hidden test code", async () => {
-    const showroom = getServerChallengeById("py-car-showroom-oop")!;
-    const res = await gradePythonOnServer({
-      code: showroom.starterCode,
-      astRules: showroom.astRules,
-      tests: showroom.tests,
+vi.mock("@/server/auth", () => ({
+  getServerSession: () => mockGetServerSession(),
+}));
+
+vi.mock("@/server/db/queries", () => ({
+  logSolutionSeenAttempt: (...args: unknown[]) => mockLogSolutionSeenAttempt(...args),
+  logCoachCall: vi.fn(),
+}));
+
+describe("Locked API routes (/api/grade & /api/challenge/solution) & rate limiting", () => {
+  beforeEach(() => {
+    mockGetServerSession.mockReset();
+    mockLogSolutionSeenAttempt.mockReset();
+  });
+
+  it("rejects unauthenticated requests to /api/grade with 401 and returns 503 when authenticated until Judge0 exists", async () => {
+    const { POST } = await import("@/app/api/grade/route");
+
+    mockGetServerSession.mockResolvedValueOnce(null);
+    const unauthReq = new NextRequest("http://localhost/api/grade", {
+      method: "POST",
+      body: JSON.stringify({ challengeId: "py-car-showroom-oop", code: "pass", mode: "practice" }),
     });
-    if (res.runner === "unavailable") return;
-    expect(res.ok).toBe(false);
-    const hiddenRes = res.testResults.find((t) => t.isHidden);
-    expect(hiddenRes?.passed).toBe(false);
-    expect(hiddenRes?.error?.rawMessage).toBe("Hidden verification case failed");
+    const unauthRes = await POST(unauthReq);
+    expect(unauthRes.status).toBe(401);
+
+    mockGetServerSession.mockResolvedValue({ user: { id: "u-grade-1", name: "Test", email: "t@e.com" } });
+
+    const badReq = new NextRequest("http://localhost/api/grade", {
+      method: "POST",
+      body: JSON.stringify({ challengeId: "", code: "" }),
+    });
+    const badRes = await POST(badReq);
+    expect(badRes.status).toBe(400);
+
+    const validReq = new NextRequest("http://localhost/api/grade", {
+      method: "POST",
+      body: JSON.stringify({ challengeId: "py-car-showroom-oop", code: "class Car: pass", mode: "proving_ground" }),
+    });
+    const validRes = await POST(validReq);
+    expect(validRes.status).toBe(503);
+  });
+
+  it("requires signed-in user for /api/challenge/solution and logs solution_seen", async () => {
+    const { POST } = await import("@/app/api/challenge/solution/route");
+
+    mockGetServerSession.mockResolvedValueOnce(null);
+    const unauthRes = await POST(
+      new NextRequest("http://localhost/api/challenge/solution", {
+        method: "POST",
+        body: JSON.stringify({ challengeId: "py-car-showroom-oop", mode: "practice" }),
+      })
+    );
+    expect(unauthRes.status).toBe(401);
+
+    mockGetServerSession.mockResolvedValue({ user: { id: "u-sol-1", name: "Test", email: "t@e.com" } });
+
+    const blockedModeRes = await POST(
+      new NextRequest("http://localhost/api/challenge/solution", {
+        method: "POST",
+        body: JSON.stringify({ challengeId: "py-car-showroom-oop", mode: "proving_ground" }),
+      })
+    );
+    expect(blockedModeRes.status).toBe(403);
+
+    const okRes = await POST(
+      new NextRequest("http://localhost/api/challenge/solution", {
+        method: "POST",
+        body: JSON.stringify({ challengeId: "py-car-showroom-oop", mode: "practice" }),
+      })
+    );
+    expect(okRes.status).toBe(200);
+    const data = await okRes.json();
+    expect(data.referenceSolution).toContain("class Showroom");
+    expect(mockLogSolutionSeenAttempt).toHaveBeenCalledWith("u-sol-1", "py-car-showroom-oop");
   });
 
   it("enforces sliding-window API rate limits", () => {

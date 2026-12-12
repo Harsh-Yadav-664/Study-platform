@@ -1,9 +1,20 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { NextRequest } from "next/server";
 import { CoachRequestSchema } from "@/lib/schemas";
 import { generateBuiltInMentorReply } from "@/lib/watchdog";
 import { getPublicChallenges } from "@/server/challenges";
 
-describe("Socratic Coach & Hint Guardrails", () => {
+const mockGetServerSession = vi.fn();
+
+vi.mock("@/server/auth", () => ({
+  getServerSession: () => mockGetServerSession(),
+}));
+
+vi.mock("@/server/db/queries", () => ({
+  logCoachCall: vi.fn(),
+}));
+
+describe("Socratic Coach & Security Guardrails", () => {
   it("never outputs the full solution when asked directly for the answer", () => {
     const ch = getPublicChallenges().find((c) => c.id === "py-car-showroom-oop")!;
     const reply = generateBuiltInMentorReply({
@@ -17,16 +28,36 @@ describe("Socratic Coach & Hint Guardrails", () => {
     expect(reply.toLowerCase()).toContain("won't spoil");
   });
 
-  it("validates explain_back and hint modes via CoachRequestSchema", () => {
-    const ok = CoachRequestSchema.safeParse({
-      provider: "built-in",
+  it("rejects client apiKey, ollamaUrl, model, and provider in CoachRequestSchema", () => {
+    const base = {
       challengeTitle: "Variables",
       challengePrompt: "Explain is vs ==",
       userCode: "== compares value, is checks object identity",
       question: "Grade my explanation",
       mode: "explain_back",
       topMistakeTags: ["Mutability & State Traps"],
-    });
-    expect(ok.success).toBe(true);
+    };
+    expect(CoachRequestSchema.safeParse(base).success).toBe(true);
+    expect(CoachRequestSchema.safeParse({ ...base, apiKey: "sk-123" }).success).toBe(false);
+    expect(CoachRequestSchema.safeParse({ ...base, ollamaUrl: "http://evil" }).success).toBe(false);
+    expect(CoachRequestSchema.safeParse({ ...base, model: "gpt-4o" }).success).toBe(false);
+    expect(CoachRequestSchema.safeParse({ ...base, provider: "openai" }).success).toBe(false);
+  });
+
+  it("requires an authenticated session on /api/coach", async () => {
+    const { POST } = await import("@/app/api/coach/route");
+    mockGetServerSession.mockResolvedValueOnce(null);
+    const res = await POST(
+      new NextRequest("http://localhost/api/coach", {
+        method: "POST",
+        body: JSON.stringify({
+          challengeTitle: "Test",
+          challengePrompt: "Test prompt",
+          userCode: "pass",
+          question: "Help",
+        }),
+      })
+    );
+    expect(res.status).toBe(401);
   });
 });

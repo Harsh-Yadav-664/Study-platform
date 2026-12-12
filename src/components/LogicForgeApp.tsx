@@ -11,7 +11,6 @@ import {
   StoredPlacementDiagnosis,
 } from "@/lib/report";
 import {
-  AiSettings,
   BktState,
   ChallengeAttempt,
   PathId,
@@ -21,7 +20,8 @@ import {
   SkillNode,
   UserProfile,
 } from "@/types/learning";
-import { AppView, Navbar } from "@/components/Navbar";
+import type { HydratedLearnerState } from "@/server/db/queries";
+import { AppView, Navbar, SessionUser } from "@/components/Navbar";
 import { LearnHub } from "@/components/LearnHub";
 import { Workspace } from "@/components/Workspace";
 import { ProvingGround } from "@/components/ProvingGround";
@@ -30,31 +30,56 @@ import { SettingsModal } from "@/components/SettingsModal";
 import { SkillMapView } from "@/components/SkillMapView";
 import { PlacementCheck } from "@/components/PlacementCheck";
 import { SkillLadder } from "@/components/SkillLadder";
+import { authClient } from "@/lib/auth-client";
 
 interface LogicForgeAppProps {
   initialChallenges: PublicChallenge[];
+  initialUser: SessionUser | null;
+  initialState: HydratedLearnerState | null;
+  authConfigured: boolean;
 }
 
-export function LogicForgeApp({ initialChallenges }: LogicForgeAppProps) {
+async function persistToPostgres(payload: Record<string, unknown>): Promise<void> {
+  try {
+    await fetch("/api/learner/state", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    // Ignore transient network errors in UI; authoritative state reloads from Postgres
+  }
+}
+
+export function LogicForgeApp({
+  initialChallenges,
+  initialUser,
+  initialState,
+  authConfigured,
+}: LogicForgeAppProps) {
   const [activeView, setActiveView] = useState<AppView>("today");
   const [selectedChallenge, setSelectedChallenge] = useState<PublicChallenge>(
     initialChallenges[0]
   );
   const [selectedSkill, setSelectedSkill] = useState<SkillNode | null>(null);
-  const [selectedPath, setSelectedPath] = useState<PathId>("ml-python");
-  const [masteryBySkill, setMasteryBySkill] = useState<Record<string, BktState>>({});
-  const [reviewCards, setReviewCards] = useState<Record<string, SerializedFsrsCard>>({});
+  const [selectedPath, setSelectedPath] = useState<PathId>(
+    initialState?.selectedPath ?? "ml-python"
+  );
+  const [masteryBySkill, setMasteryBySkill] = useState<Record<string, BktState>>(
+    initialState?.masteryBySkill ?? {}
+  );
+  const [reviewCards, setReviewCards] = useState<Record<string, SerializedFsrsCard>>(
+    initialState?.reviewCards ?? {}
+  );
   const [placementDiag, setPlacementDiag] = useState<StoredPlacementDiagnosis | null>(null);
 
-  const [profile, setProfile] = useState<UserProfile>(DEFAULT_PROFILE);
-  const [attempts, setAttempts] = useState<Record<string, ChallengeAttempt>>({});
+  const [profile, setProfile] = useState<UserProfile>(
+    initialState?.profile ?? DEFAULT_PROFILE
+  );
+  const [attempts, setAttempts] = useState<Record<string, ChallengeAttempt>>(
+    initialState?.attempts ?? {}
+  );
   const [sessions, setSessions] = useState<ProvingGroundSession[]>([]);
-  const [aiSettings] = useState<AiSettings>({
-    provider: "built-in",
-    apiKey: "",
-    model: "",
-    ollamaUrl: "",
-  });
   const [runtimeStatus, setRuntimeStatus] = useState<RuntimeStatus>("idle");
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -94,7 +119,6 @@ export function LogicForgeApp({ initialChallenges }: LogicForgeAppProps) {
     const nextMastery = { ...masteryBySkill, [params.skillId]: updatedBkt };
     setMasteryBySkill(nextMastery);
 
-    // Schedule next FSRS spaced review
     const grade = gradeFromOutcome({
       passed: params.passed,
       hintsUsed: params.hintsUsed,
@@ -108,13 +132,31 @@ export function LogicForgeApp({ initialChallenges }: LogicForgeAppProps) {
     const nextReviews = { ...reviewCards, [params.skillId]: nextCard };
     setReviewCards(nextReviews);
 
+    if (initialUser) {
+      void persistToPostgres({ kind: "mastery", state: updatedBkt });
+      void persistToPostgres({ kind: "review", card: nextCard });
+    }
+
     return updatedBkt;
   };
 
   const handleSaveAttempt = (nextAttempt: ChallengeAttempt) => {
     setAttempts((prev) => ({ ...prev, [nextAttempt.challengeId]: nextAttempt }));
 
-    // Also update linked BKT skill mastery when a challenge is solved
+    if (initialUser) {
+      void persistToPostgres({
+        kind: "attempt",
+        itemId: nextAttempt.challengeId,
+        mode: "practice",
+        code: nextAttempt.lastCode,
+        passed: nextAttempt.solved,
+        timeMs: (nextAttempt.bestTimeSeconds ?? 0) * 1000,
+        hintsUsed: nextAttempt.hintsUsed,
+        solutionSeen: nextAttempt.revealedSolution,
+        errorTags: nextAttempt.mistakeTags,
+      });
+    }
+
     if (nextAttempt.solved) {
       const linkedSkills = SKILL_NODES.filter((s) =>
         s.linkedChallengeIds.includes(nextAttempt.challengeId)
@@ -128,6 +170,9 @@ export function LogicForgeApp({ initialChallenges }: LogicForgeAppProps) {
           mode: "practice",
         });
         setMasteryBySkill((prev) => ({ ...prev, [sk.id]: updatedBkt }));
+        if (initialUser) {
+          void persistToPostgres({ kind: "mastery", state: updatedBkt });
+        }
       }
     }
   };
@@ -172,8 +217,20 @@ export function LogicForgeApp({ initialChallenges }: LogicForgeAppProps) {
         return updated;
       });
 
-      // Boost BKT & schedule FSRS reviews for any skills verified solo in Proving Ground
       for (const [chId, info] of Object.entries(soloUpdates)) {
+        if (initialUser) {
+          void persistToPostgres({
+            kind: "attempt",
+            itemId: chId,
+            mode: "proving_ground",
+            code: info.code,
+            passed: info.passed,
+            timeMs: info.timeSec * 1000,
+            hintsUsed: 0,
+            solutionSeen: false,
+            errorTags: info.mistakeTags,
+          });
+        }
         for (const sk of SKILL_NODES.filter((s) => s.linkedChallengeIds.includes(chId))) {
           handleRecordSkillCheck({
             skillId: sk.id,
@@ -216,9 +273,36 @@ export function LogicForgeApp({ initialChallenges }: LogicForgeAppProps) {
         solvedSoloCount={report.soloSolvedCount}
         totalChallenges={report.totalChallenges}
         runtimeStatus={runtimeStatus}
-        aiProvider={aiSettings.provider}
+        user={initialUser}
+        authConfigured={authConfigured}
         onOpenSettings={() => setSettingsOpen(true)}
       />
+
+      {!initialUser && (
+        <div className="border-b border-amber-500/20 bg-amber-500/5 px-4 py-2 text-center text-xs text-amber-200">
+          {authConfigured ? (
+            <>
+              Signed out —{" "}
+              <button
+                type="button"
+                onClick={() =>
+                  authClient.signIn.social({ provider: "google", callbackURL: "/" })
+                }
+                className="font-semibold underline hover:text-white"
+              >
+                Sign in with Google
+              </button>{" "}
+              to persist attempts, mastery, and spaced reviews in Postgres.
+            </>
+          ) : (
+            <span>
+              Phase 1 Setup: configure <code>DATABASE_URL</code>, <code>BETTER_AUTH_SECRET</code>,{" "}
+              <code>GOOGLE_CLIENT_ID</code>, and <code>GOOGLE_CLIENT_SECRET</code> in{" "}
+              <code>.env.local</code> to enable Google Sign-In & Postgres persistence.
+            </span>
+          )}
+        </div>
+      )}
 
       {selectedSkill ? (
         <SkillLadder
@@ -228,7 +312,6 @@ export function LogicForgeApp({ initialChallenges }: LogicForgeAppProps) {
           linkedChallenges={initialChallenges.filter((c) =>
             selectedSkill.linkedChallengeIds.includes(c.id)
           )}
-          aiSettings={aiSettings}
           topMistakeTags={topMistakeTags}
           onBackToMap={() => {
             setSelectedSkill(null);
@@ -244,6 +327,9 @@ export function LogicForgeApp({ initialChallenges }: LogicForgeAppProps) {
               selectedPath={selectedPath}
               onChangePath={(pathId) => {
                 setSelectedPath(pathId);
+                if (initialUser) {
+                  void persistToPostgres({ kind: "enrollment", pathId, profile });
+                }
               }}
               challenges={initialChallenges}
               masteryBySkill={masteryBySkill}
@@ -266,9 +352,15 @@ export function LogicForgeApp({ initialChallenges }: LogicForgeAppProps) {
                 recommendedSkillId,
               }) => {
                 setSelectedPath(pathId);
-
                 const merged = { ...masteryBySkill, ...nextMastery };
                 setMasteryBySkill(merged);
+
+                if (initialUser) {
+                  void persistToPostgres({ kind: "enrollment", pathId, profile });
+                  for (const st of Object.values(nextMastery)) {
+                    void persistToPostgres({ kind: "mastery", state: st });
+                  }
+                }
 
                 const diag: StoredPlacementDiagnosis = {
                   pathId,
@@ -298,7 +390,6 @@ export function LogicForgeApp({ initialChallenges }: LogicForgeAppProps) {
             <Workspace
               challenge={selectedChallenge}
               attempt={attempts[selectedChallenge.id]}
-              aiSettings={aiSettings}
               topMistakeTags={topMistakeTags}
               onSaveAttempt={handleSaveAttempt}
               onBackToHub={() => setActiveView("today")}
@@ -337,6 +428,9 @@ export function LogicForgeApp({ initialChallenges }: LogicForgeAppProps) {
         profile={profile}
         onSaveProfile={(p) => {
           setProfile(p);
+          if (initialUser) {
+            void persistToPostgres({ kind: "enrollment", pathId: selectedPath, profile: p });
+          }
         }}
       />
     </div>

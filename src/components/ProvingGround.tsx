@@ -123,6 +123,7 @@ export function ProvingGround({
   const [pasteCounts, setPasteCounts] = useState<Record<string, number>>({});
   const [timeSpent, setTimeSpent] = useState<Record<string, number>>({});
   const [isRunning, setIsRunning] = useState(false);
+  const [gradeNotice, setGradeNotice] = useState<string | null>(null);
   const [finishedSummary, setFinishedSummary] = useState<ProvingGroundSession | null>(null);
 
   const prevCodeLenRef = useRef<Record<string, number>>({});
@@ -187,27 +188,30 @@ export function ProvingGround({
     if (!ch) return;
     const userCode = codes[ch.id] ?? ch.starterCode;
     setIsRunning(true);
+    setGradeNotice(null);
     try {
-      // Authoritative server grading first (covers hidden edge-case tests)
-      try {
-        const resp = await fetch("/api/grade", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            challengeId: ch.id,
-            code: userCode,
-            mode: "proving_ground",
-          }),
-        });
-        if (resp.ok) {
-          const serverRes = await resp.json();
-          if (serverRes.runner && serverRes.runner !== "unavailable") {
-            setResults((prev) => ({ ...prev, [ch.id]: serverRes }));
-            return;
-          }
-        }
-      } catch {
-        // Fall back to Pyodide visible tests if server runner unavailable
+      const resp = await fetch("/api/grade", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          challengeId: ch.id,
+          code: userCode,
+          mode: "proving_ground",
+        }),
+      });
+      if (resp.ok) {
+        const serverRes = await resp.json();
+        setResults((prev) => ({ ...prev, [ch.id]: serverRes }));
+        return;
+      }
+      if (resp.status === 401) {
+        setGradeNotice("Sign in with Google required for graded Proving Ground runs.");
+        return;
+      }
+      if (resp.status === 503) {
+        setGradeNotice(
+          "Server grading (/api/grade) returned 503: Judge0 CE VM is scheduled for Phase 6. Running local Pyodide visible check preview."
+        );
       }
 
       const res = await pyodideClient.execute(
@@ -488,6 +492,11 @@ export function ProvingGround({
             </div>
 
             <div className="h-56 overflow-y-auto border-t border-zinc-800 bg-zinc-950 p-3.5 text-xs">
+              {gradeNotice && (
+                <div className="mb-2 rounded border border-amber-500/40 bg-amber-500/10 p-2 text-[11px] text-amber-200">
+                  {gradeNotice}
+                </div>
+              )}
               {!currentRes ? (
                 <p className="text-zinc-500">
                   Run tests to verify your solution. Hints and Socratic mentoring are locked in Proving Ground.

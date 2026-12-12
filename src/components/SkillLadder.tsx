@@ -22,7 +22,6 @@ import {
 import { RUNG_ITEMS } from "@/data";
 import { pyodideClient } from "@/lib/pyodideClient";
 import {
-  AiSettings,
   BktState,
   ExecutionResult,
   PublicChallenge,
@@ -44,7 +43,6 @@ interface SkillLadderProps {
   skill: SkillNode;
   mastery?: BktState;
   linkedChallenges: PublicChallenge[];
-  aiSettings: AiSettings;
   topMistakeTags: string[];
   onBackToMap: () => void;
   onOpenChallengeInPractice: (ch: PublicChallenge) => void;
@@ -79,7 +77,6 @@ export function SkillLadder({
   skill,
   mastery,
   linkedChallenges,
-  aiSettings,
   topMistakeTags,
   onBackToMap,
   onOpenChallengeInPractice,
@@ -228,23 +225,19 @@ export function SkillLadder({
     setIsGradingExplain(true);
 
     try {
-      if (aiSettings.provider !== "built-in") {
-        const resp = await fetch("/api/coach", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            provider: aiSettings.provider,
-            apiKey: aiSettings.apiKey,
-            model: aiSettings.model,
-            ollamaUrl: aiSettings.ollamaUrl,
-            challengeTitle: `${skill.title} — Explain It Back`,
-            challengePrompt: explainItem.prompt,
-            userCode: text,
-            question: `Grade this student explanation conceptually (not exact wording): "${text}"`,
-            mode: "explain_back",
-            topMistakeTags,
-          }),
-        });
+      const resp = await fetch("/api/coach", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          challengeTitle: `${skill.title} — Explain It Back`,
+          challengePrompt: explainItem.prompt,
+          userCode: text,
+          question: `Grade this student explanation conceptually (not exact wording): "${text}"`,
+          mode: "explain_back",
+          topMistakeTags,
+        }),
+      });
+      if (resp.ok) {
         const data = await resp.json();
         if (data.reply) {
           const passed = !data.reply.trim().toUpperCase().startsWith("RETRY:");
