@@ -251,7 +251,7 @@ export function PlacementCheck({
               Topic: {skill?.title ?? currentQuestion.skillId}
             </span>
             <span>
-              Question {session.answered.length + 1} (adaptive · max {session.maxQuestions})
+              Question {feedback ? session.answered.length : session.answered.length + 1} (adaptive · max {session.maxQuestions})
             </span>
           </div>
 

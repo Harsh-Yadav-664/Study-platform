@@ -413,7 +413,7 @@ export function SkillLadder({
                   </div>
                 ))}
               </div>
-              <p className="mt-3 text-[11px] text-zinc-400">{skill.memoryDiagram.caption}</p>
+              <RichText text={skill.memoryDiagram.caption} className="mt-3 text-[11px] text-zinc-400" />
             </div>
           </div>
         )}

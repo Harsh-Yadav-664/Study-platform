@@ -391,7 +391,7 @@ export function ProvingGround({
     const pastes = pasteCounts[ch.id] ?? 0;
 
     return (
-      <div className="mx-auto flex h-[calc(100vh-61px)] max-w-[1600px] flex-col">
+      <div className="mx-auto flex min-h-[calc(100vh-61px)] max-w-[1600px] flex-col lg:h-[calc(100vh-61px)]">
         {/* Exam Top Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rose-500/30 bg-zinc-950 px-4 py-2">
           <div className="flex items-center gap-3">

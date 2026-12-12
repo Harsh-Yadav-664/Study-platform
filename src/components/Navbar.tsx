@@ -63,12 +63,12 @@ export function Navbar({
 
   return (
     <header className="sticky top-0 z-30 border-b border-zinc-800/80 bg-zinc-950/90 backdrop-blur-md">
-      <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-4 px-4 py-2.5">
-        <div className="flex items-center gap-6">
+      <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-2 px-4 py-2.5">
+        <div className="flex min-w-0 items-center gap-3">
           <button
             type="button"
             onClick={() => onChangeView("today")}
-            className="flex items-center gap-2.5 text-left transition hover:opacity-90"
+            className="flex shrink-0 items-center gap-2 text-left transition hover:opacity-90"
           >
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 text-zinc-950 shadow-sm shadow-emerald-500/20">
               <Cpu className="h-4 w-4 stroke-[2.5]" />
@@ -80,7 +80,7 @@ export function Navbar({
                   v1
                 </span>
               </div>
-              <p className="hidden text-[11px] text-zinc-400 sm:block">
+              <p className="hidden text-[11px] text-zinc-400 xl:block">
                 Code without the AI crutch
               </p>
             </div>
@@ -105,7 +105,7 @@ export function Navbar({
                   {item.icon}
                   <span>{item.label}</span>
                   {item.badge && (
-                    <span className="hidden rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-rose-300 md:inline">
+                    <span className="hidden rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-rose-300 xl:inline">
                       {item.badge}
                     </span>
                   )}
@@ -115,7 +115,7 @@ export function Navbar({
           </nav>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-2">
           <div className="hidden items-center gap-2 rounded-full border border-zinc-800 bg-zinc-900/80 px-3 py-1 text-xs text-zinc-300 xl:flex">
             <span className={`h-2 w-2 rounded-full ${st.dot}`} />
             <span>{st.text}</span>

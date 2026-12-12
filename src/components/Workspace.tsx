@@ -389,7 +389,7 @@ export function Workspace({
   const selectedApproach = challenge.approaches.find((a) => a.id === selectedApproachId);
 
   return (
-    <div className="mx-auto flex h-[calc(100vh-61px)] max-w-[1600px] flex-col">
+    <div className="mx-auto flex min-h-[calc(100vh-61px)] max-w-[1600px] flex-col lg:h-[calc(100vh-61px)]">
       {/* Top Sub-bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 bg-zinc-950 px-4 py-2">
         <div className="flex items-center gap-3">
@@ -473,7 +473,7 @@ export function Workspace({
       {/* 3-Column IDE Grid */}
       <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-12">
         {/* LEFT PANE: Prompt / Approach / Hints */}
-        <div className="flex min-h-0 flex-col border-b border-zinc-800 bg-zinc-950 lg:col-span-4 lg:border-b-0 lg:border-r">
+        <div className="flex min-h-[280px] max-h-[420px] flex-col border-b border-zinc-800 bg-zinc-950 lg:col-span-4 lg:max-h-none lg:min-h-0 lg:border-b-0 lg:border-r">
           <div className="flex border-b border-zinc-800 bg-zinc-900/50 px-2 pt-2">
             {[
               { id: "brief", label: "Brief & Concept" },
@@ -863,7 +863,7 @@ export function Workspace({
         </div>
 
         {/* RIGHT PANE: Smart Watchdog + Friendly Prof Socratic Chat */}
-        <div className="flex min-h-0 flex-col bg-zinc-950 lg:col-span-3">
+        <div className="flex min-h-[320px] flex-col bg-zinc-950 lg:col-span-3 lg:min-h-0">
           <div className="flex items-center justify-between border-b border-zinc-800 bg-zinc-900/50 px-3.5 py-2.5">
             <div className="flex items-center gap-2 text-xs font-semibold text-zinc-100">
               <Bot className="h-4 w-4 text-emerald-400" />
