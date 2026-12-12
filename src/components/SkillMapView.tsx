@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import {
   ArrowRight,
   CalendarClock,
@@ -46,6 +46,8 @@ export function SkillMapView({
   onOpenSkillLadder,
   onOpenChallenge,
 }: SkillMapViewProps) {
+  const [mountNow] = useState<number>(() => Date.now());
+
   const orderedSkills = useMemo(
     () => getOrderedSkillsForPath(selectedPath, SKILL_NODES, masteryBySkill),
     [selectedPath, masteryBySkill]
@@ -226,7 +228,7 @@ export function SkillMapView({
             const status = m?.status ?? "not_learned";
             const reviewCard = reviewCards[sk.id];
             const isDue =
-              reviewCard && new Date(reviewCard.due).getTime() <= Date.now();
+              reviewCard && new Date(reviewCard.due).getTime() <= mountNow;
 
             const cardBorder =
               status === "known"

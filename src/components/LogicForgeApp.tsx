@@ -49,7 +49,7 @@ export function LogicForgeApp({ initialChallenges }: LogicForgeAppProps) {
   const [profile, setProfile] = useState<UserProfile>(DEFAULT_PROFILE);
   const [attempts, setAttempts] = useState<Record<string, ChallengeAttempt>>({});
   const [sessions, setSessions] = useState<ProvingGroundSession[]>([]);
-  const [aiSettings, setAiSettings] = useState<AiSettings>({
+  const [aiSettings] = useState<AiSettings>({
     provider: "built-in",
     apiKey: "",
     model: "",
@@ -57,11 +57,8 @@ export function LogicForgeApp({ initialChallenges }: LogicForgeAppProps) {
   });
   const [runtimeStatus, setRuntimeStatus] = useState<RuntimeStatus>("idle");
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
-    setHydrated(true);
-
     const unsub = pyodideClient.subscribeStatus((status) => {
       setRuntimeStatus(status);
     });
@@ -207,14 +204,6 @@ export function LogicForgeApp({ initialChallenges }: LogicForgeAppProps) {
     return undefined;
   }, [initialChallenges, selectedChallenge.id]);
 
-  if (!hydrated) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-zinc-950 text-xs text-zinc-400">
-        Loading LogicForge...
-      </div>
-    );
-  }
-
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100">
       <Navbar
@@ -346,12 +335,8 @@ export function LogicForgeApp({ initialChallenges }: LogicForgeAppProps) {
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
         profile={profile}
-        aiSettings={aiSettings}
         onSaveProfile={(p) => {
           setProfile(p);
-        }}
-        onSaveAi={(a) => {
-          setAiSettings(a);
         }}
       />
     </div>

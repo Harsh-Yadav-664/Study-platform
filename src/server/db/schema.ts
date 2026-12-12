@@ -1,0 +1,248 @@
+import {
+  boolean,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  real,
+  text,
+  timestamp,
+} from "drizzle-orm/pg-core";
+
+// --- Better Auth Core Tables ---
+
+export const user = pgTable("user", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  emailVerified: boolean("email_verified").notNull().default(false),
+  image: text("image"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const session = pgTable("session", {
+  id: text("id").primaryKey(),
+  expiresAt: timestamp("expires_at").notNull(),
+  token: text("token").notNull().unique(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  ipAddress: text("ip_address"),
+  userAgent: text("user_agent"),
+  userId: text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+});
+
+export const account = pgTable("account", {
+  id: text("id").primaryKey(),
+  accountId: text("account_id").notNull(),
+  providerId: text("provider_id").notNull(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  accessToken: text("access_token"),
+  refreshToken: text("refresh_token"),
+  idToken: text("id_token"),
+  accessTokenExpiresAt: timestamp("access_token_expires_at"),
+  refreshTokenExpiresAt: timestamp("refresh_token_expires_at"),
+  scope: text("scope"),
+  password: text("password"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const verification = pgTable("verification", {
+  id: text("id").primaryKey(),
+  identifier: text("identifier").notNull(),
+  value: text("value").notNull(),
+  expiresAt: timestamp("expires_at").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+// --- LogicForge Content & Learner Tables (docs/SPEC.md) ---
+
+export const skills = pgTable("skills", {
+  id: text("id").primaryKey(),
+  slug: text("slug").notNull().unique(),
+  title: text("title").notNull(),
+  track: text("track").notNull(),
+  interviewFacts: jsonb("interview_facts").$type<string[]>().notNull().default([]),
+});
+
+export const skillEdges = pgTable(
+  "skill_edges",
+  {
+    fromSkillId: text("from_skill_id")
+      .notNull()
+      .references(() => skills.id, { onDelete: "cascade" }),
+    toSkillId: text("to_skill_id")
+      .notNull()
+      .references(() => skills.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.fromSkillId, t.toSkillId] })]
+);
+
+export const paths = pgTable("paths", {
+  id: text("id").primaryKey(),
+  slug: text("slug").notNull().unique(),
+  title: text("title").notNull(),
+});
+
+export const pathSkills = pgTable(
+  "path_skills",
+  {
+    pathId: text("path_id")
+      .notNull()
+      .references(() => paths.id, { onDelete: "cascade" }),
+    skillId: text("skill_id")
+      .notNull()
+      .references(() => skills.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.pathId, t.skillId] })]
+);
+
+export const items = pgTable("items", {
+  id: text("id").primaryKey(),
+  skillId: text("skill_id")
+    .notNull()
+    .references(() => skills.id, { onDelete: "cascade" }),
+  type: text("type").notNull(),
+  difficulty: text("difficulty").notNull(),
+  content: jsonb("content").$type<Record<string, unknown>>().notNull(),
+  isCheck: boolean("is_check").notNull().default(false),
+  version: integer("version").notNull().default(1),
+});
+
+export const tests = pgTable("tests", {
+  id: text("id").primaryKey(),
+  itemId: text("item_id")
+    .notNull()
+    .references(() => items.id, { onDelete: "cascade" }),
+  input: text("input").notNull(),
+  expected: text("expected").notNull(),
+  hidden: boolean("hidden").notNull().default(false),
+});
+
+export const enrollments = pgTable("enrollments", {
+  id: text("id").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  // TODO(question): add FK to paths.id once Phase 2 content:seed populates paths
+  pathId: text("path_id").notNull(),
+  targetRole: text("target_role").notNull().default("AI/ML Engineer"),
+  timelineDays: integer("timeline_days").notNull().default(14),
+  dailyMinutes: integer("daily_minutes").notNull().default(45),
+  startedAt: timestamp("started_at").notNull().defaultNow(),
+  targetDate: timestamp("target_date"),
+});
+
+export const attempts = pgTable("attempts", {
+  id: text("id").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  // TODO(question): add FK to items.id once Phase 2 content:seed populates items
+  itemId: text("item_id").notNull(),
+  mode: text("mode").notNull(),
+  code: text("code").notNull().default(""),
+  passed: boolean("passed").notNull().default(false),
+  timeMs: integer("time_ms").notNull().default(0),
+  hintsUsed: integer("hints_used").notNull().default(0),
+  solutionSeen: boolean("solution_seen").notNull().default(false),
+  errorTags: jsonb("error_tags").$type<string[]>().notNull().default([]),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const mastery = pgTable(
+  "mastery",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    // TODO(question): add FK to skills.id once Phase 2 content:seed populates skills
+    skillId: text("skill_id").notNull(),
+    pKnown: real("p_known").notNull().default(0.25),
+    pLearn: real("p_learn").notNull().default(0.24),
+    pGuess: real("p_guess").notNull().default(0.15),
+    pSlip: real("p_slip").notNull().default(0.1),
+    status: text("status").notNull().default("not_learned"),
+    observations: integer("observations").notNull().default(0),
+    lastErrorKind: text("last_error_kind"),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.skillId] })]
+);
+
+export const reviews = pgTable(
+  "reviews",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    // TODO(question): add FK to skills.id once Phase 2 content:seed populates skills
+    skillId: text("skill_id").notNull(),
+    due: timestamp("due").notNull(),
+    stability: real("stability").notNull().default(0),
+    difficulty: real("difficulty").notNull().default(0),
+    elapsedDays: integer("elapsed_days").notNull().default(0),
+    scheduledDays: integer("scheduled_days").notNull().default(0),
+    learningSteps: integer("learning_steps").notNull().default(0),
+    reps: integer("reps").notNull().default(0),
+    lapses: integer("lapses").notNull().default(0),
+    state: integer("state").notNull().default(0),
+    lastReview: timestamp("last_review"),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.skillId] })]
+);
+
+export const mistakes = pgTable(
+  "mistakes",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    tag: text("tag").notNull(),
+    count: integer("count").notNull().default(1),
+    lastSeen: timestamp("last_seen").notNull().defaultNow(),
+    exampleAttemptId: text("example_attempt_id"),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.tag] })]
+);
+
+export const coachMessages = pgTable("coach_messages", {
+  id: text("id").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  attemptId: text("attempt_id"),
+  role: text("role").notNull(),
+  content: text("content").notNull(),
+  model: text("model").notNull(),
+  tokensIn: integer("tokens_in").notNull().default(0),
+  tokensOut: integer("tokens_out").notNull().default(0),
+  costUsd: real("cost_usd").notNull().default(0),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const schema = {
+  user,
+  session,
+  account,
+  verification,
+  skills,
+  skillEdges,
+  paths,
+  pathSkills,
+  items,
+  tests,
+  enrollments,
+  attempts,
+  mastery,
+  reviews,
+  mistakes,
+  coachMessages,
+};

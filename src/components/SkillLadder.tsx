@@ -153,7 +153,11 @@ export function SkillLadder({
   // Adaptive counters
   const [cleanAceCount, setCleanAceCount] = useState(0);
   const [failCountOnRung, setFailCountOnRung] = useState(0);
-  const checkStartRef = useRef<number>(Date.now());
+  const checkStartRef = useRef<number>(0);
+
+  React.useEffect(() => {
+    checkStartRef.current = Date.now();
+  }, [skill.id]);
 
   const currentRung = rungs[rungIdx] ?? rungs[0];
   const workedExample = skill.workedExamples[0];

@@ -102,7 +102,7 @@ export function Workspace({
     },
   ]);
 
-  const startTimeRef = useRef<number>(Date.now());
+  const startTimeRef = useRef<number>(0);
   const prevLenRef = useRef<number>(code.length);
   const runLatestRef = useRef<() => void>(() => {});
 

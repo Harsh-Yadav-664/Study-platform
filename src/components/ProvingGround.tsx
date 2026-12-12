@@ -144,7 +144,7 @@ export function ProvingGround({
     return () => clearInterval(interval);
   }, [activeSession, currentIdx]);
 
-  const startExam = (preset: ExamPreset) => {
+  const handleStartExam = (preset: ExamPreset, startedAt: number) => {
     const chList = preset.challengeIds
       .map((id) => challengeMap.get(id))
       .filter((c): c is PublicChallenge => Boolean(c));
@@ -166,7 +166,7 @@ export function ProvingGround({
     setActiveSession({
       preset,
       challenges: chList,
-      startedAt: Date.now(),
+      startedAt,
       secondsLeft: preset.minutes * 60,
     });
   };
@@ -605,7 +605,7 @@ export function ProvingGround({
                 </span>
                 <button
                   type="button"
-                  onClick={() => startExam(p)}
+                  onClick={() => handleStartExam(p, Date.now())}
                   className="inline-flex items-center gap-1.5 rounded-xl bg-rose-500 px-4 py-2 text-xs font-semibold text-white transition hover:bg-rose-400"
                 >
                   <Lock className="h-3.5 w-3.5" />

@@ -50,7 +50,7 @@ export function PlacementCheck({
     explanation: string;
   } | null>(null);
 
-  const qStartRef = useRef<number>(Date.now());
+  const qStartRef = useRef<number>(0);
 
   const orderedSkills = useMemo(
     () => getOrderedSkillsForPath(pathId, SKILL_NODES, {}),
