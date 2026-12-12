@@ -1,35 +1,30 @@
-# LogicForge v1 — Practical Python, AI/ML Engineering & Solo Skill Proving Ground
+# LogicForge — Adaptive Python, AI/ML Engineering & Solo Skill Proving Ground
 
-> **Break the AI coding crutch.** Revise practical Python from scratch to AI/ML engineer level, practice with real-time AST diagnostics & Socratic coaching, and verify what you can build solo in a strict zero-help Proving Ground.
+> **Break the AI coding crutch.** Find out exactly where you stand with a 10-minute adaptive placement check, master concepts step-by-step on a 9-rung ladder (never freezing on a blank page), keep recall sharp with FSRS spaced repetition, and prove solo job readiness in a hidden-test Proving Ground.
 
-## What Makes LogicForge Different
+## Core Learning Loop
 
-1. **Approach-First Thinking (Before Typing Code)**
-   - Before writing code, evaluate candidate algorithms/designs, time-space trade-offs, and why fragile solutions break.
-2. **Zero-Cost In-Browser Python 3.13 + NumPy Sandbox (`pyodide`)**
-   - Runs real CPython + NumPy safely inside an isolated Web Worker—zero Docker setup, zero server RCE risk, instant infinite-loop reset.
-3. **FutureCoder-Inspired AST & Friendly Traceback Watchdog**
-   - Static AST analysis catches mutable default traps (`def f(x=[])`), mutating lists while iterating, Python loops in NumPy vectorization tasks, $O(n^2)$ nested loops, and missing OOP class methods.
-   - Plain-English exception translation with local variable snapshots (`NameError` typo hints, `NoneType` diagnostics, `KeyError` suggestions).
-   - Behavioral edit-churn & repeated-failure check-ins that nudge without spoiling answers.
-4. **Optional Socratic AI Coach (`/api/coach`)**
-   - Works 100% offline/without keys using the built-in AST Watchdog, OR connect Gemini, Groq, OpenAI, or local Ollama in Settings. Strictly prompted to coach—never dump copy-paste solutions.
-5. **The Proving Ground (No-Help Mode) & Solo Readiness Report**
-   - Locks out all hints, concept cards, approach selectors, and AI chat, monitors large pastes, tracks solo time, and produces a **Solo Confidence Score**, **Hint/AI Dependency Ratio**, **Recurring Mistake Patterns**, and a **7/14/30-Day Custom Sprint Plan**.
+1. **Adaptive Placement Check** ([PlacementCheck.tsx](src/components/PlacementCheck.tsx), [placement.ts](src/lib/placement.ts))
+   - Binary-searches across your path's prerequisite skill graph (`"I don't know"` skips count as evidence, not failure).
+   - Separates syntax recall misses from logic gaps and labels every skill via **Bayesian Knowledge Tracing (BKT)**: `Known` ($\ge 0.95$), `Shaky` ($0.40\text{–}0.94$), or `Not Learned` ($< 0.40$).
+2. **Prerequisite Skill Map & "Today: 3 Things" Plan** ([SkillMapView.tsx](src/components/SkillMapView.tsx), [skillGraph.ts](src/lib/skillGraph.ts))
+   - Selecting **AI / ML Engineer Python** automatically pulls in unmastered Python fundamentals first.
+   - Generates a focused ~25-minute daily plan: **Due FSRS Review** + **Next Skill Ladder** + **Mixed Recall Drill**.
+3. **9-Rung Adaptive Skill Ladder** ([SkillLadder.tsx](src/components/SkillLadder.tsx))
+   - **1. Why It Matters & Interview Facts** → **2. Memory Model Diagram** → **3. Interactive Step-Through Trace** → **4. Predict the Output** → **5. Reorder Lines (Parsons Problem)** → **6. Fix the Bug (4-Level Hint Ladder)** → **7. Write It Yourself** → **8. Explain It Back** → **9. Unaided Check** (updates BKT mastery & schedules `ts-fsrs` review).
+4. **Practice Lab & Smart AST Watchdog** ([Workspace.tsx](src/components/Workspace.tsx), [pyodide.worker.js](public/workers/pyodide.worker.js))
+   - In-browser **Python 3.13 + NumPy** Web Worker with a **5-second execution timeout** (`EXECUTION_TIMEOUT_MS = 5000`).
+   - FutureCoder-inspired AST checks + friendly plain-English tracebacks + local variable snapshots + optional Socratic AI Coach (`/api/coach`).
+5. **Hidden-Test Isolation & Zero-Help Proving Ground** ([ProvingGround.tsx](src/components/ProvingGround.tsx), [route.ts](src/app/api/grade/route.ts))
+   - Reference solutions and hidden verification tests never leave the server; `/api/grade` grades against all visible + hidden tests via isolated local Python (or `JUDGE0_URL` if configured), rate-limited and Zod-validated.
 
-## Curriculum Tracks (18 Verified Interactive Challenges)
-
-- **Track 1 — Python Rapid Revision:** Mutability & Deep Copy Guards, Log Aggregation & Multi-Key Sorting, **Car Showroom & Order Engine (Practical OOP)**, Defensive JSON Payload Normalizer, Resilient Retry Decorator, Lazy Streaming Batch Generator.
-- **Track 2 — AI / ML Engineer Python:** Vectorized NumPy Z-Score Scaling, Top-K Cosine Semantic Search, Numerically Stable Batch Softmax, RAG Document Chunker with Overlap, LLM JSON Output Schema Guard, Sliding-Window API Rate Limiter.
-- **Track 3 — Practical Logic & Patterns:** Single-Pass Transaction Pair Finder, Peak Token Burst Sliding Window, GPU Cluster Busy-Interval Merger, O(1) Prompt LRU Cache, Config/JSON Stack Bracket Validator, AI Pipeline DAG Topological Sort.
-
-## Local Setup
+## Commands
 
 ```bash
 npm install
-npm run dev
+npm run dev              # Start locally at http://localhost:3000
+npm run typecheck        # Strict TypeScript check
+npm run test             # Run Vitest unit, content & grading suite
+npm run content:validate # Validate all SkillNodes, RungItems, PlacementQuestions & Challenges
+npm run build            # Production build
 ```
-
-Open [http://localhost:3000](http://localhost:3000).
-
-Optional: copy `.env.example` to `.env.local` if you want server-side Gemini/OpenAI/Groq keys preconfigured (otherwise users can configure keys in the UI Settings modal or use the built-in zero-key AST Watchdog).
