@@ -13,8 +13,8 @@ import {
   Sparkles,
 } from "lucide-react";
 import { SKILL_NODES } from "@/data";
-import { StoredPlacementDiagnosis } from "@/lib/storage";
-import { buildTodayPlan, getOrderedSkillsForPath, PATH_META } from "@/lib/skillGraph";
+import { StoredPlacementDiagnosis } from "@/lib/report";
+import { buildTodayPlan, getOrderedSkillsForPath, PATH_META } from "@/server/learner/skillGraph";
 import {
   BktState,
   PathId,

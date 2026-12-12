@@ -1,25 +1,11 @@
 import {
-  AiSettings,
-  BktState,
   ChallengeAttempt,
   PathId,
   ProvingGroundSession,
   PublicChallenge,
-  SerializedFsrsCard,
   TrackId,
   UserProfile,
 } from "@/types/learning";
-
-const KEYS = {
-  profile: "lf_profile_v1",
-  attempts: "lf_attempts_v1",
-  sessions: "lf_pg_sessions_v1",
-  ai: "lf_ai_settings_v1",
-  mastery: "lf_mastery_v1",
-  reviews: "lf_reviews_v1",
-  selectedPath: "lf_path_v1",
-  placementDiagnosis: "lf_placement_diag_v1",
-};
 
 export const DEFAULT_PROFILE: UserProfile = {
   targetRole: "AI/ML Engineer",
@@ -28,89 +14,6 @@ export const DEFAULT_PROFILE: UserProfile = {
   createdAt: 0,
 };
 
-export const DEFAULT_AI_SETTINGS: AiSettings = {
-  provider: "built-in",
-  apiKey: "",
-  model: "gemini-2.5-flash",
-  ollamaUrl: "http://localhost:11434",
-};
-
-function safeRead<T>(key: string, fallback: T): T {
-  if (typeof window === "undefined") return fallback;
-  try {
-    const raw = window.localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function safeWrite<T>(key: string, value: T): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // ignore storage quota errors
-  }
-}
-
-export function loadProfile(): UserProfile {
-  const p = safeRead<UserProfile>(KEYS.profile, DEFAULT_PROFILE);
-  return p.createdAt ? p : { ...p, createdAt: Date.now() };
-}
-
-export function saveProfile(profile: UserProfile): void {
-  safeWrite(KEYS.profile, profile);
-}
-
-export function loadAttempts(): Record<string, ChallengeAttempt> {
-  return safeRead<Record<string, ChallengeAttempt>>(KEYS.attempts, {});
-}
-
-export function saveAttempts(attempts: Record<string, ChallengeAttempt>): void {
-  safeWrite(KEYS.attempts, attempts);
-}
-
-export function loadPgSessions(): ProvingGroundSession[] {
-  return safeRead<ProvingGroundSession[]>(KEYS.sessions, []);
-}
-
-export function savePgSessions(sessions: ProvingGroundSession[]): void {
-  safeWrite(KEYS.sessions, sessions);
-}
-
-export function loadAiSettings(): AiSettings {
-  return safeRead<AiSettings>(KEYS.ai, DEFAULT_AI_SETTINGS);
-}
-
-export function saveAiSettings(settings: AiSettings): void {
-  safeWrite(KEYS.ai, settings);
-}
-
-export function loadMasteryMap(): Record<string, BktState> {
-  return safeRead<Record<string, BktState>>(KEYS.mastery, {});
-}
-
-export function saveMasteryMap(mastery: Record<string, BktState>): void {
-  safeWrite(KEYS.mastery, mastery);
-}
-
-export function loadReviewCards(): Record<string, SerializedFsrsCard> {
-  return safeRead<Record<string, SerializedFsrsCard>>(KEYS.reviews, {});
-}
-
-export function saveReviewCards(cards: Record<string, SerializedFsrsCard>): void {
-  safeWrite(KEYS.reviews, cards);
-}
-
-export function loadSelectedPath(): PathId {
-  return safeRead<PathId>(KEYS.selectedPath, "ml-python");
-}
-
-export function saveSelectedPath(pathId: PathId): void {
-  safeWrite(KEYS.selectedPath, pathId);
-}
-
 export interface StoredPlacementDiagnosis {
   pathId: PathId;
   summaryLines: [string, string];
@@ -118,21 +21,13 @@ export interface StoredPlacementDiagnosis {
   completedAt: number;
 }
 
-export function loadPlacementDiagnosis(): StoredPlacementDiagnosis | null {
-  return safeRead<StoredPlacementDiagnosis | null>(KEYS.placementDiagnosis, null);
-}
-
-export function savePlacementDiagnosis(diag: StoredPlacementDiagnosis | null): void {
-  safeWrite(KEYS.placementDiagnosis, diag);
-}
-
 export interface ReadinessSummary {
   totalChallenges: number;
   solvedCount: number;
   soloSolvedCount: number;
   assistedOnlyCount: number;
-  soloConfidenceScore: number; // 0-100
-  aiDependencyPct: number; // % of solved challenges that needed hints/solution
+  soloConfidenceScore: number;
+  aiDependencyPct: number;
   trackScores: Record<TrackId, { total: number; solved: number; solo: number; pct: number }>;
   topMistakes: { tag: string; count: number }[];
   recommendedNext: PublicChallenge[];
@@ -178,7 +73,6 @@ export function computeReadinessReport(
 
   for (const track of Object.keys(trackScores) as TrackId[]) {
     const t = trackScores[track];
-    // Weight solo solves full points (1.0) and assisted solves 0.55 points
     const weighted = t.solo + (t.solved - t.solo) * 0.55;
     t.pct = t.total > 0 ? Math.round((weighted / t.total) * 100) : 0;
   }
@@ -196,7 +90,6 @@ export function computeReadinessReport(
     .sort((a, b) => b.count - a.count)
     .slice(0, 6);
 
-  // Recommend unsolved OR hint-dependent challenges prioritized by user's targetRole
   const roleWeight = (c: PublicChallenge) => {
     if (profile.targetRole === "AI/ML Engineer") {
       return c.track === "aiml-eng" ? 0 : c.track === "python-core" ? 1 : 2;
@@ -223,7 +116,6 @@ export function computeReadinessReport(
 
   const recommendedNext = priorityQueue.slice(0, 4);
 
-  // Build sprint plan grouped by timelineDays
   const phases = profile.timelineDays === 7 ? 3 : profile.timelineDays === 14 ? 4 : 5;
   const perPhase = Math.max(2, Math.ceil(priorityQueue.length / phases));
   const sprintPlan: { dayLabel: string; focus: string; challenges: PublicChallenge[] }[] = [];

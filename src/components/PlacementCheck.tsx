@@ -17,8 +17,8 @@ import {
   PlacementSessionState,
   selectNextPlacementQuestion,
   submitPlacementAnswer,
-} from "@/lib/placement";
-import { getOrderedSkillsForPath, PATH_META } from "@/lib/skillGraph";
+} from "@/server/learner/placement";
+import { getOrderedSkillsForPath, PATH_META } from "@/server/learner/skillGraph";
 import { BktState, PathId, PlacementQuestion, SelfRating, SkillNode } from "@/types/learning";
 import { RichText } from "@/components/RichText";
 

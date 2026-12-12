@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { PLACEMENT_QUESTIONS, RUNG_ITEMS, SKILL_NODES } from "@/data";
-import { createInitialBktState } from "@/lib/bkt";
+import { createInitialBktState } from "@/server/learner/bkt";
 import { PlacementQuestionSchema, RungItemSchema, SkillNodeSchema } from "@/lib/schemas";
-import { getOrderedSkillsForPath } from "@/lib/skillGraph";
+import { getOrderedSkillsForPath } from "@/server/learner/skillGraph";
 import { ALL_SERVER_CHALLENGES } from "@/server/challenges";
 import { gradePythonOnServer } from "@/server/pythonRunner";
 

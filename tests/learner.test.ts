@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { classifyMastery, createInitialBktState, updateBktState } from "@/lib/bkt";
-import { getDueReviews, gradeFromOutcome, scheduleReviewCard } from "@/lib/reviews";
+import { classifyMastery, createInitialBktState, updateBktState } from "@/server/learner/bkt";
+import { getDueReviews, gradeFromOutcome, scheduleReviewCard } from "@/server/learner/reviews";
 import {
   buildPlacementDiagnosis,
   createPlacementSession,
   selectNextPlacementQuestion,
   submitPlacementAnswer,
-} from "@/lib/placement";
+} from "@/server/learner/placement";
 import { PlacementQuestion, SkillNode } from "@/types/learning";
 import { Rating } from "ts-fsrs";
 

@@ -2,31 +2,14 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { SKILL_NODES } from "@/data";
-import { createInitialBktState, updateBktState } from "@/lib/bkt";
+import { createInitialBktState, updateBktState } from "@/server/learner/bkt";
 import { pyodideClient, RuntimeStatus } from "@/lib/pyodideClient";
-import { gradeFromOutcome, scheduleReviewCard } from "@/lib/reviews";
+import { gradeFromOutcome, scheduleReviewCard } from "@/server/learner/reviews";
 import {
   computeReadinessReport,
-  DEFAULT_AI_SETTINGS,
   DEFAULT_PROFILE,
-  loadAiSettings,
-  loadAttempts,
-  loadMasteryMap,
-  loadPgSessions,
-  loadPlacementDiagnosis,
-  loadProfile,
-  loadReviewCards,
-  loadSelectedPath,
-  saveAiSettings,
-  saveAttempts,
-  saveMasteryMap,
-  savePgSessions,
-  savePlacementDiagnosis,
-  saveProfile,
-  saveReviewCards,
-  saveSelectedPath,
   StoredPlacementDiagnosis,
-} from "@/lib/storage";
+} from "@/lib/report";
 import {
   AiSettings,
   BktState,
@@ -66,20 +49,17 @@ export function LogicForgeApp({ initialChallenges }: LogicForgeAppProps) {
   const [profile, setProfile] = useState<UserProfile>(DEFAULT_PROFILE);
   const [attempts, setAttempts] = useState<Record<string, ChallengeAttempt>>({});
   const [sessions, setSessions] = useState<ProvingGroundSession[]>([]);
-  const [aiSettings, setAiSettings] = useState<AiSettings>(DEFAULT_AI_SETTINGS);
+  const [aiSettings, setAiSettings] = useState<AiSettings>({
+    provider: "built-in",
+    apiKey: "",
+    model: "",
+    ollamaUrl: "",
+  });
   const [runtimeStatus, setRuntimeStatus] = useState<RuntimeStatus>("idle");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
-    setProfile(loadProfile());
-    setAttempts(loadAttempts());
-    setSessions(loadPgSessions());
-    setAiSettings(loadAiSettings());
-    setSelectedPath(loadSelectedPath());
-    setMasteryBySkill(loadMasteryMap());
-    setReviewCards(loadReviewCards());
-    setPlacementDiag(loadPlacementDiagnosis());
     setHydrated(true);
 
     const unsub = pyodideClient.subscribeStatus((status) => {
@@ -116,7 +96,6 @@ export function LogicForgeApp({ initialChallenges }: LogicForgeAppProps) {
 
     const nextMastery = { ...masteryBySkill, [params.skillId]: updatedBkt };
     setMasteryBySkill(nextMastery);
-    saveMasteryMap(nextMastery);
 
     // Schedule next FSRS spaced review
     const grade = gradeFromOutcome({
@@ -131,17 +110,12 @@ export function LogicForgeApp({ initialChallenges }: LogicForgeAppProps) {
     );
     const nextReviews = { ...reviewCards, [params.skillId]: nextCard };
     setReviewCards(nextReviews);
-    saveReviewCards(nextReviews);
 
     return updatedBkt;
   };
 
   const handleSaveAttempt = (nextAttempt: ChallengeAttempt) => {
-    setAttempts((prev) => {
-      const updated = { ...prev, [nextAttempt.challengeId]: nextAttempt };
-      saveAttempts(updated);
-      return updated;
-    });
+    setAttempts((prev) => ({ ...prev, [nextAttempt.challengeId]: nextAttempt }));
 
     // Also update linked BKT skill mastery when a challenge is solved
     if (nextAttempt.solved) {
@@ -156,11 +130,7 @@ export function LogicForgeApp({ initialChallenges }: LogicForgeAppProps) {
           solutionSeen: nextAttempt.revealedSolution,
           mode: "practice",
         });
-        setMasteryBySkill((prev) => {
-          const next = { ...prev, [sk.id]: updatedBkt };
-          saveMasteryMap(next);
-          return next;
-        });
+        setMasteryBySkill((prev) => ({ ...prev, [sk.id]: updatedBkt }));
       }
     }
   };
@@ -172,11 +142,7 @@ export function LogicForgeApp({ initialChallenges }: LogicForgeAppProps) {
       { code: string; passed: boolean; mistakeTags: string[]; timeSec: number }
     >
   ) => {
-    setSessions((prev) => {
-      const updated = [session, ...prev];
-      savePgSessions(updated);
-      return updated;
-    });
+    setSessions((prev) => [session, ...prev]);
 
     if (Object.keys(soloUpdates).length > 0) {
       setAttempts((prev) => {
@@ -206,7 +172,6 @@ export function LogicForgeApp({ initialChallenges }: LogicForgeAppProps) {
             updatedAt: Date.now(),
           };
         }
-        saveAttempts(updated);
         return updated;
       });
 
@@ -290,7 +255,6 @@ export function LogicForgeApp({ initialChallenges }: LogicForgeAppProps) {
               selectedPath={selectedPath}
               onChangePath={(pathId) => {
                 setSelectedPath(pathId);
-                saveSelectedPath(pathId);
               }}
               challenges={initialChallenges}
               masteryBySkill={masteryBySkill}
@@ -313,11 +277,9 @@ export function LogicForgeApp({ initialChallenges }: LogicForgeAppProps) {
                 recommendedSkillId,
               }) => {
                 setSelectedPath(pathId);
-                saveSelectedPath(pathId);
 
                 const merged = { ...masteryBySkill, ...nextMastery };
                 setMasteryBySkill(merged);
-                saveMasteryMap(merged);
 
                 const diag: StoredPlacementDiagnosis = {
                   pathId,
@@ -326,7 +288,6 @@ export function LogicForgeApp({ initialChallenges }: LogicForgeAppProps) {
                   completedAt: Date.now(),
                 };
                 setPlacementDiag(diag);
-                savePlacementDiagnosis(diag);
                 setActiveView("today");
               }}
             />
@@ -388,11 +349,9 @@ export function LogicForgeApp({ initialChallenges }: LogicForgeAppProps) {
         aiSettings={aiSettings}
         onSaveProfile={(p) => {
           setProfile(p);
-          saveProfile(p);
         }}
         onSaveAi={(a) => {
           setAiSettings(a);
-          saveAiSettings(a);
         }}
       />
     </div>

@@ -16,7 +16,7 @@ import {
   Target,
 } from "lucide-react";
 import { MODULES, TRACKS } from "@/data";
-import { ReadinessSummary } from "@/lib/storage";
+import { ReadinessSummary } from "@/lib/report";
 import { ChallengeAttempt, PublicChallenge, TrackId, UserProfile } from "@/types/learning";
 
 interface LearnHubProps {
