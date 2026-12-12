@@ -4,9 +4,13 @@ import { AstRules, AstWarning, ChallengeTestCase, ExecutionResult, FriendlyError
 
 export type RuntimeStatus = "idle" | "loading-runtime" | "loading-numpy" | "ready" | "error";
 
+const EXECUTION_TIMEOUT_MS = 5000;
+
 interface PendingRequest {
   resolve: (value: unknown) => void;
   reject: (reason?: unknown) => void;
+  timeoutId?: ReturnType<typeof setTimeout>;
+  action: "analyze" | "execute";
 }
 
 class PyodideSandboxClient {
@@ -16,6 +20,27 @@ class PyodideSandboxClient {
   private statusListeners = new Set<(status: RuntimeStatus, msg: string) => void>();
   private currentStatus: RuntimeStatus = "idle";
   private currentMsg = "Python sandbox will boot on first run";
+
+  private startPendingTimeout(id: number) {
+    const req = this.pending.get(id);
+    if (!req || req.action !== "execute" || req.timeoutId) return;
+    req.timeoutId = setTimeout(() => {
+      if (!this.pending.has(id)) return;
+      this.pending.delete(id);
+      if (this.worker) {
+        this.worker.terminate();
+        this.worker = null;
+      }
+      this.currentStatus = "idle";
+      this.currentMsg = "Killed after 5s timeout — sandbox ready for next run";
+      this.statusListeners.forEach((cb) => cb("idle", this.currentMsg));
+      req.reject(
+        new Error(
+          "Execution stopped after 5 seconds (possible infinite loop). Check your loop condition or recursion base case."
+        )
+      );
+    }, EXECUTION_TIMEOUT_MS);
+  }
 
   private ensureWorker(): Worker {
     if (typeof window === "undefined") {
@@ -29,10 +54,17 @@ class PyodideSandboxClient {
           this.currentStatus = data.status;
           this.currentMsg = data.message;
           this.statusListeners.forEach((cb) => cb(data.status, data.message));
+          // Only start the 5s execution timeout once Pyodide & packages finish booting
+          if (data.status === "ready") {
+            for (const id of this.pending.keys()) {
+              this.startPendingTimeout(id);
+            }
+          }
           return;
         }
         const pending = this.pending.get(data.id);
         if (!pending) return;
+        if (pending.timeoutId) clearTimeout(pending.timeoutId);
         this.pending.delete(data.id);
         if (data.type === "worker_error") {
           this.currentStatus = "error";
@@ -47,7 +79,10 @@ class PyodideSandboxClient {
         this.currentStatus = "error";
         this.currentMsg = err.message || "Worker crashed";
         this.statusListeners.forEach((cb) => cb("error", this.currentMsg));
-        this.pending.forEach((p) => p.reject(new Error(this.currentMsg)));
+        this.pending.forEach((p) => {
+          if (p.timeoutId) clearTimeout(p.timeoutId);
+          p.reject(new Error(this.currentMsg));
+        });
         this.pending.clear();
       };
     }
@@ -73,6 +108,7 @@ class PyodideSandboxClient {
       this.pending.set(id, {
         resolve: resolve as (v: unknown) => void,
         reject,
+        action: "analyze",
       });
       worker.postMessage({ id, action: "analyze", code, rules: rules ?? {}, requiresNumpy });
     });
@@ -90,7 +126,11 @@ class PyodideSandboxClient {
       this.pending.set(id, {
         resolve: resolve as (v: unknown) => void,
         reject,
+        action: "execute",
       });
+      if (this.currentStatus === "ready") {
+        this.startPendingTimeout(id);
+      }
       worker.postMessage({
         id,
         action: "execute",
@@ -107,7 +147,10 @@ class PyodideSandboxClient {
       this.worker.terminate();
       this.worker = null;
     }
-    this.pending.forEach((p) => p.reject(new Error("Execution stopped by user")));
+    this.pending.forEach((p) => {
+      if (p.timeoutId) clearTimeout(p.timeoutId);
+      p.reject(new Error("Execution stopped by user"));
+    });
     this.pending.clear();
     this.currentStatus = "idle";
     this.currentMsg = "Sandbox reset cleanly";
