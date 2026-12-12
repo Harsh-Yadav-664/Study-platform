@@ -19,7 +19,8 @@ import {
   submitPlacementAnswer,
 } from "@/lib/placement";
 import { getOrderedSkillsForPath, PATH_META } from "@/lib/skillGraph";
-import { BktState, PathId, SelfRating, SkillNode } from "@/types/learning";
+import { BktState, PathId, PlacementQuestion, SelfRating, SkillNode } from "@/types/learning";
+import { RichText } from "@/components/RichText";
 
 interface PlacementCheckProps {
   initialPath: PathId;
@@ -41,6 +42,7 @@ export function PlacementCheck({
   const [pathId, setPathId] = useState<PathId>(initialPath);
   const [selfRatings, setSelfRatings] = useState<Record<string, SelfRating>>({});
   const [session, setSession] = useState<PlacementSessionState | null>(null);
+  const [activeQuestion, setActiveQuestion] = useState<PlacementQuestion | null>(null);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<{
     correct: boolean;
@@ -68,14 +70,16 @@ export function PlacementCheck({
       selfRatings,
       maxQuestions: Math.min(12, Math.max(6, orderedSkills.length)),
     });
+    const firstQ = selectNextPlacementQuestion(sess);
     setSession(sess);
+    setActiveQuestion(firstQ);
     setSelectedOption(null);
     setFeedback(null);
     qStartRef.current = Date.now();
-    setPhase("questions");
+    setPhase(firstQ ? "questions" : "result");
   };
 
-  const currentQuestion = session ? selectNextPlacementQuestion(session) : null;
+  const currentQuestion = activeQuestion;
 
   const handleRecordAnswer = (opts: { skipped: boolean; errorKind?: "syntax" | "logic" | "none" }) => {
     if (!session || !currentQuestion) return;
@@ -113,9 +117,11 @@ export function PlacementCheck({
     if (!session) return;
     const nextQ = selectNextPlacementQuestion(session);
     if (session.done || !nextQ) {
+      setActiveQuestion(null);
       setPhase("result");
       return;
     }
+    setActiveQuestion(nextQ);
     setSelectedOption(null);
     setFeedback(null);
     qStartRef.current = Date.now();
@@ -259,7 +265,7 @@ export function PlacementCheck({
           </div>
 
           <h2 className="mt-5 text-base font-semibold text-zinc-100">
-            {currentQuestion.prompt}
+            <RichText text={currentQuestion.prompt} />
           </h2>
 
           {currentQuestion.code && (
@@ -288,12 +294,12 @@ export function PlacementCheck({
                     type="button"
                     disabled={Boolean(feedback)}
                     onClick={() => setSelectedOption(idx)}
-                    className={`w-full rounded-xl border px-4 py-3 text-left text-xs transition ${borderStyle}`}
+                    className={`flex w-full items-start gap-2 rounded-xl border px-4 py-3 text-left text-xs transition ${borderStyle}`}
                   >
-                    <span className="mr-2 font-mono text-zinc-500">
+                    <span className="font-mono text-zinc-500">
                       {String.fromCharCode(65 + idx)}.
                     </span>
-                    {opt}
+                    <RichText text={opt} className="flex-1" />
                   </button>
                 );
               })}
@@ -326,9 +332,10 @@ export function PlacementCheck({
                   </>
                 )}
               </div>
-              <p className="mt-1.5 text-[11px] leading-relaxed text-zinc-200">
-                {feedback.explanation}
-              </p>
+              <RichText
+                text={feedback.explanation}
+                className="mt-1.5 text-[11px] leading-relaxed text-zinc-200"
+              />
             </div>
           )}
 

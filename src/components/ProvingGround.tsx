@@ -22,6 +22,7 @@ import {
   ProvingGroundSession,
   PublicChallenge,
 } from "@/types/learning";
+import { RichText } from "@/components/RichText";
 
 const MonacoEditor = dynamic(() => import("@monaco-editor/react"), {
   ssr: false,
@@ -462,8 +463,8 @@ export function ProvingGround({
               <span className="text-[11px] text-zinc-500">Closed-Book Verification</span>
             </div>
             <h2 className="mt-2 text-lg font-bold text-zinc-100">{ch.title}</h2>
-            <div className="mt-4 whitespace-pre-wrap rounded-xl border border-zinc-800 bg-zinc-900/50 p-4 text-[13px] leading-6 text-zinc-200">
-              {ch.prompt}
+            <div className="mt-4 rounded-xl border border-zinc-800 bg-zinc-900/50 p-4 text-[13px] leading-6 text-zinc-200">
+              <RichText text={ch.prompt} />
             </div>
           </div>
 

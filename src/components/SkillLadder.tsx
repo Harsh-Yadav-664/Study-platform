@@ -29,6 +29,7 @@ import {
   RungItem,
   SkillNode,
 } from "@/types/learning";
+import { RichText } from "@/components/RichText";
 
 const MonacoEditor = dynamic(() => import("@monaco-editor/react"), {
   ssr: false,
@@ -95,20 +96,20 @@ export function SkillLadder({
   const explainItem = items.find((i) => i.type === "explain_back");
   const checkItem = items.find((i) => i.type === "unaided_check");
 
-  // Build ordered dynamic rungs for this skill (always ends in Explain Back + Unaided Check)
+  // Build ordered dynamic rungs sequentially (no skipped numbers)
   const rungs = useMemo(() => {
-    const list: { id: string; label: string }[] = [
-      { id: "why", label: "1. Why & Facts" },
-      { id: "explain", label: "2. Memory Model" },
-      { id: "worked", label: "3. Worked Trace" },
+    const raw: { id: string; title: string }[] = [
+      { id: "why", title: "Why & Facts" },
+      { id: "explain", title: "Memory Model" },
+      { id: "worked", title: "Worked Trace" },
     ];
-    if (predictItem) list.push({ id: "predict", label: "4. Predict Output" });
-    if (parsonsItem) list.push({ id: "parsons", label: "5. Reorder Lines" });
-    if (fixItem) list.push({ id: "fix", label: "6. Fix the Bug" });
-    if (linkedChallenges.length > 0) list.push({ id: "build", label: "7. Write It Yourself" });
-    if (explainItem) list.push({ id: "explain_back", label: "8. Explain Back" });
-    if (checkItem) list.push({ id: "check", label: "9. Unaided Check" });
-    return list;
+    if (predictItem) raw.push({ id: "predict", title: "Predict Output" });
+    if (parsonsItem) raw.push({ id: "parsons", title: "Reorder Lines" });
+    if (fixItem) raw.push({ id: "fix", title: "Fix the Bug" });
+    if (linkedChallenges.length > 0) raw.push({ id: "build", title: "Write It Yourself" });
+    if (explainItem) raw.push({ id: "explain_back", title: "Explain Back" });
+    if (checkItem) raw.push({ id: "check", title: "Unaided Check" });
+    return raw.map((r, i) => ({ id: r.id, label: `${i + 1}. ${r.title}` }));
   }, [predictItem, parsonsItem, fixItem, linkedChallenges.length, explainItem, checkItem]);
 
   const [rungIdx, setRungIdx] = useState(0);
@@ -357,9 +358,9 @@ export function SkillLadder({
           <div className="space-y-5">
             <div>
               <span className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
-                Rung 1 · Why It Matters
+                Rung {rungIdx + 1} · Why It Matters
               </span>
-              <p className="mt-2 text-sm leading-relaxed text-zinc-200">{skill.whyItMatters}</p>
+              <RichText text={skill.whyItMatters} className="mt-2 text-sm leading-relaxed text-zinc-200" />
             </div>
 
             <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-4">
@@ -371,7 +372,7 @@ export function SkillLadder({
                 {skill.interviewFacts.map((fact, idx) => (
                   <li key={idx} className="flex items-start gap-2">
                     <span className="text-emerald-400">•</span>
-                    <span>{fact}</span>
+                    <RichText text={fact} className="flex-1" />
                   </li>
                 ))}
               </ul>
@@ -383,11 +384,12 @@ export function SkillLadder({
           <div className="grid gap-6 lg:grid-cols-2">
             <div className="space-y-3">
               <span className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
-                Rung 2 · Concept Breakdown
+                Rung {rungIdx + 1} · Concept Breakdown
               </span>
-              <div className="whitespace-pre-wrap text-xs leading-6 text-zinc-200">
-                {skill.explainMarkdown}
-              </div>
+              <RichText
+                text={skill.explainMarkdown}
+                className="text-xs leading-6 text-zinc-200"
+              />
             </div>
 
             <div className="rounded-xl border border-emerald-500/25 bg-zinc-950/80 p-4">
@@ -421,7 +423,7 @@ export function SkillLadder({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <span className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
-                  Rung 3 · Line-by-Line Worked Trace
+                  Rung {rungIdx + 1} · Line-by-Line Worked Trace
                 </span>
                 <h2 className="mt-1 text-sm font-semibold text-zinc-100">
                   {workedExample.title}
@@ -486,9 +488,11 @@ export function SkillLadder({
         {currentRung.id === "predict" && predictItem && (
           <div className="space-y-4">
             <span className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
-              Rung 4 · Predict the Output
+              Rung {rungIdx + 1} · Predict the Output
             </span>
-            <h2 className="text-sm font-semibold text-zinc-100">{predictItem.prompt}</h2>
+            <h2 className="text-sm font-semibold text-zinc-100">
+              <RichText text={predictItem.prompt} />
+            </h2>
             {predictItem.code && (
               <pre className="overflow-x-auto rounded-xl border border-zinc-800 bg-zinc-950 p-4 font-mono text-xs text-emerald-200">
                 {predictItem.code}
@@ -528,9 +532,9 @@ export function SkillLadder({
               })}
             </div>
             {predictResult && (
-              <p className="rounded-xl border border-zinc-800 bg-zinc-950 p-3 text-xs text-zinc-300">
-                {predictItem.explanation}
-              </p>
+              <div className="rounded-xl border border-zinc-800 bg-zinc-950 p-3 text-xs text-zinc-300">
+                <RichText text={predictItem.explanation} />
+              </div>
             )}
           </div>
         )}
@@ -538,9 +542,11 @@ export function SkillLadder({
         {currentRung.id === "parsons" && parsonsItem && (
           <div className="space-y-4">
             <span className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
-              Rung 5 · Reorder the Lines (Parsons Problem — Lowers Blank-Page Freeze)
+              Rung {rungIdx + 1} · Reorder the Lines (Parsons Problem — Lowers Blank-Page Freeze)
             </span>
-            <h2 className="text-sm font-semibold text-zinc-100">{parsonsItem.prompt}</h2>
+            <h2 className="text-sm font-semibold text-zinc-100">
+              <RichText text={parsonsItem.prompt} />
+            </h2>
             <div className="space-y-2">
               {parsonsLines.map((line, idx) => (
                 <div
@@ -606,9 +612,11 @@ export function SkillLadder({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <span className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
-                  Rung 6 · Fix the Bug (With 4-Level Hint Ladder)
+                  Rung {rungIdx + 1} · Fix the Bug (With 4-Level Hint Ladder)
                 </span>
-                <h2 className="mt-1 text-sm font-semibold text-zinc-100">{fixItem.prompt}</h2>
+                <h2 className="mt-1 text-sm font-semibold text-zinc-100">
+                  <RichText text={fixItem.prompt} />
+                </h2>
               </div>
               <button
                 type="button"
@@ -651,7 +659,8 @@ export function SkillLadder({
                 </div>
                 {fixItem.hintLadder?.slice(0, fixHintsUsed).map((h, i) => (
                   <div key={i} className="rounded-lg border border-zinc-800 bg-zinc-900 p-2 text-[11px] text-zinc-200">
-                    <strong className="text-amber-300">{HINT_LEVEL_LABELS[i]}:</strong> {h}
+                    <strong className="text-amber-300">{HINT_LEVEL_LABELS[i]}:</strong>{" "}
+                    <RichText text={h} className="mt-0.5 inline" />
                   </div>
                 ))}
                 {fixHintsUsed === 0 && (
@@ -683,7 +692,7 @@ export function SkillLadder({
         {currentRung.id === "build" && (
           <div className="space-y-4">
             <span className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
-              Rung 7 · Build From Scratch in Practice Lab
+              Rung {rungIdx + 1} · Build From Scratch in Practice Lab
             </span>
             <p className="text-xs text-zinc-300">
               Put this skill to work in a real multi-test engineering build (with live AST Watchdog & Approach Selector), or proceed straight to Explain-Back & Unaided Check:
@@ -711,9 +720,11 @@ export function SkillLadder({
           <div className="space-y-4">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-400">
               <Bot className="h-4 w-4" />
-              <span>Rung 8 · Explain It Back in Your Own Words</span>
+              <span>Rung {rungIdx + 1} · Explain It Back in Your Own Words</span>
             </div>
-            <h2 className="text-sm font-semibold text-zinc-100">{explainItem.prompt}</h2>
+            <h2 className="text-sm font-semibold text-zinc-100">
+              <RichText text={explainItem.prompt} />
+            </h2>
             <textarea
               rows={3}
               value={explainText}
@@ -751,9 +762,11 @@ export function SkillLadder({
               <div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-rose-300">
                   <ShieldCheck className="h-3.5 w-3.5" />
-                  Rung 9 · Unaided Check (No Hints · Moves Your Skill Map!)
+                  Rung {rungIdx + 1} · Unaided Check (No Hints · Moves Your Skill Map!)
                 </span>
-                <h2 className="mt-2 text-sm font-semibold text-zinc-100">{checkItem.prompt}</h2>
+                <h2 className="mt-2 text-sm font-semibold text-zinc-100">
+                  <RichText text={checkItem.prompt} />
+                </h2>
               </div>
 
               <button

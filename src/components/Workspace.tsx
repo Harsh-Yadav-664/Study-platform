@@ -32,6 +32,7 @@ import {
   PublicChallenge,
   WatchdogSignal,
 } from "@/types/learning";
+import { RichText } from "@/components/RichText";
 
 const MonacoEditor = dynamic(() => import("@monaco-editor/react"), {
   ssr: false,
@@ -497,15 +498,15 @@ export function Workspace({
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 text-xs leading-relaxed text-zinc-300">
             {leftTab === "brief" && (
               <>
-                <div className="whitespace-pre-wrap rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 font-sans text-[13px] leading-6 text-zinc-200">
-                  {challenge.prompt}
+                <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 font-sans text-[13px] leading-6 text-zinc-200">
+                  <RichText text={challenge.prompt} />
                 </div>
 
                 <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3.5">
                   <div className="text-[11px] font-semibold uppercase tracking-wider text-amber-400">
                     Why Jobs & Interviews Care
                   </div>
-                  <p className="mt-1 text-xs text-zinc-300">{challenge.whyItMatters}</p>
+                  <RichText text={challenge.whyItMatters} className="mt-1 text-xs text-zinc-300" />
                 </div>
 
                 <div className="rounded-xl border border-zinc-800 bg-zinc-900/50">
@@ -524,7 +525,7 @@ export function Workspace({
                   </button>
                   {showConceptCard && (
                     <div className="space-y-3 border-t border-zinc-800 p-3.5">
-                      <p className="text-xs text-zinc-300">{challenge.conceptCard.mentalModel}</p>
+                      <RichText text={challenge.conceptCard.mentalModel} className="text-xs text-zinc-300" />
                       <div>
                         <div className="mb-1 text-[10px] font-semibold uppercase text-zinc-400">
                           {challenge.conceptCard.modernSnippetTitle}
@@ -537,7 +538,7 @@ export function Workspace({
                         {challenge.conceptCard.commonPitfalls.map((p, idx) => (
                           <li key={idx} className="flex items-start gap-1.5">
                             <span className="text-rose-400">•</span>
-                            <span>{p}</span>
+                            <RichText text={p} className="flex-1" />
                           </li>
                         ))}
                       </ul>
@@ -580,22 +581,22 @@ export function Workspace({
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-zinc-100">{app.title}</span>
-                        <span className="rounded bg-zinc-800 px-2 py-0.5 text-[10px] text-zinc-300">
+                        <RichText text={app.title} className="font-semibold text-zinc-100" />
+                        <span className="shrink-0 rounded bg-zinc-800 px-2 py-0.5 text-[10px] text-zinc-300">
                           {app.complexity}
                         </span>
                       </div>
-                      <p className="mt-1 text-[11px] text-zinc-400">{app.summary}</p>
+                      <RichText text={app.summary} className="mt-1 text-[11px] text-zinc-400" />
                       {chosen && (
-                        <p
+                        <div
                           className={`mt-2 rounded-lg p-2 text-[11px] font-medium ${
                             app.isOptimal
                               ? "bg-emerald-500/15 text-emerald-200"
                               : "bg-amber-500/15 text-amber-200"
                           }`}
                         >
-                          {app.feedback}
-                        </p>
+                          <RichText text={app.feedback} />
+                        </div>
                       )}
                     </button>
                   );

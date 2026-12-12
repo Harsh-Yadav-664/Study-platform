@@ -38,17 +38,17 @@ export function Navbar({
   onOpenSettings,
 }: NavbarProps) {
   const navItems: { id: AppView; label: string; icon: React.ReactNode; badge?: string }[] = [
-    { id: "today", label: "Today & Map", icon: <GitBranch className="h-4 w-4" /> },
-    { id: "placement", label: "Placement", icon: <Compass className="h-4 w-4" /> },
-    { id: "hub", label: "Builds & Sheets", icon: <BookOpen className="h-4 w-4" /> },
-    { id: "practice", label: "Practice Lab", icon: <Code2 className="h-4 w-4" /> },
+    { id: "today", label: "Today & Map", icon: <GitBranch className="h-3.5 w-3.5 shrink-0" /> },
+    { id: "placement", label: "Placement", icon: <Compass className="h-3.5 w-3.5 shrink-0" /> },
+    { id: "hub", label: "Builds", icon: <BookOpen className="h-3.5 w-3.5 shrink-0" /> },
+    { id: "practice", label: "Practice", icon: <Code2 className="h-3.5 w-3.5 shrink-0" /> },
     {
       id: "proving",
       label: "Proving Ground",
-      icon: <ShieldAlert className="h-4 w-4" />,
+      icon: <ShieldAlert className="h-3.5 w-3.5 shrink-0" />,
       badge: "No AI",
     },
-    { id: "report", label: "Skill Report", icon: <Award className="h-4 w-4" /> },
+    { id: "report", label: "Report", icon: <Award className="h-3.5 w-3.5 shrink-0" /> },
   ];
 
   const statusConfig: Record<RuntimeStatus, { dot: string; text: string }> = {
@@ -86,7 +86,7 @@ export function Navbar({
             </div>
           </button>
 
-          <nav className="flex items-center gap-1 rounded-lg border border-zinc-800/80 bg-zinc-900/70 p-1">
+          <nav className="flex items-center gap-1 overflow-x-auto rounded-lg border border-zinc-800/80 bg-zinc-900/70 p-1">
             {navItems.map((item) => {
               const active = activeView === item.id;
               return (
@@ -94,7 +94,7 @@ export function Navbar({
                   key={item.id}
                   type="button"
                   onClick={() => onChangeView(item.id)}
-                  className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition ${
+                  className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1.5 text-xs font-medium transition ${
                     active
                       ? item.id === "proving"
                         ? "bg-rose-500/20 text-rose-200 ring-1 ring-rose-500/40"
