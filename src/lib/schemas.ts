@@ -93,3 +93,90 @@ export const ChallengeSchema = z.object({
   referenceSolution: z.string().min(5),
   solutionExplanation: z.string().min(5),
 });
+
+export const SkillNodeSchema = z.object({
+  id: z.string().min(1),
+  slug: z.string().min(1),
+  title: z.string().min(1),
+  path: z.enum(["python-fundamentals", "python-intermediate", "dsa-python", "ml-python"]),
+  order: z.number().int().positive(),
+  prerequisites: z.array(z.string()),
+  whyItMatters: z.string().min(10),
+  explainMarkdown: z.string().min(20),
+  memoryDiagram: z.object({
+    title: z.string().min(1),
+    variables: z
+      .array(
+        z.object({
+          name: z.string().min(1),
+          pointsTo: z.string().min(1),
+          note: z.string().optional(),
+        })
+      )
+      .min(1),
+    caption: z.string().min(5),
+  }),
+  workedExamples: z
+    .array(
+      z.object({
+        title: z.string().min(1),
+        code: z.string().min(5),
+        steps: z
+          .array(
+            z.object({
+              line: z.number().int().positive(),
+              state: z.string().min(1),
+              note: z.string().min(1),
+            })
+          )
+          .min(2),
+      })
+    )
+    .min(1),
+  interviewFacts: z.array(z.string().min(5)).min(2),
+  linkedChallengeIds: z.array(z.string()),
+});
+
+export const RungItemSchema = z.object({
+  id: z.string().min(1),
+  skillId: z.string().min(1),
+  type: z.enum([
+    "predict_output",
+    "parsons_reorder",
+    "fix_bug",
+    "fill_blank",
+    "concept_mcq",
+    "write_code",
+    "explain_back",
+    "unaided_check",
+  ]),
+  difficulty: z.enum(["Beginner", "Intermediate", "Job-Ready"]),
+  isCheck: z.boolean().optional(),
+  prompt: z.string().min(5),
+  code: z.string().optional(),
+  options: z.array(z.string()).optional(),
+  correctOptionIndex: z.number().int().nonnegative().optional(),
+  linesToOrder: z.array(z.string()).optional(),
+  starterCode: z.string().optional(),
+  tests: z.array(ChallengeTestCaseSchema).optional(),
+  requiresNumpy: z.boolean().optional(),
+  rubricKeywords: z.array(z.string()).optional(),
+  sampleAnswer: z.string().optional(),
+  hintLadder: z.tuple([z.string(), z.string(), z.string(), z.string()]).optional(),
+  explanation: z.string().min(5),
+});
+
+export const PlacementQuestionSchema = z.object({
+  id: z.string().min(1),
+  skillId: z.string().min(1),
+  difficultyRank: z.number().int().nonnegative(),
+  type: z.enum(["predict_output", "concept_mcq", "fix_bug", "parsons_reorder"]),
+  prompt: z.string().min(5),
+  code: z.string().optional(),
+  options: z.array(z.string()).optional(),
+  correctOptionIndex: z.number().int().nonnegative().optional(),
+  linesToOrder: z.array(z.string()).optional(),
+  starterCode: z.string().optional(),
+  tests: z.array(ChallengeTestCaseSchema).optional(),
+  explanation: z.string().min(5),
+});

@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "content:validate": "vitest run tests/smoke.test.ts tests/content.test.ts tests/grading.test.ts"
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",
