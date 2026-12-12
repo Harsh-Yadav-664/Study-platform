@@ -181,3 +181,131 @@ export interface AiSettings {
   model: string;
   ollamaUrl: string;
 }
+
+// --- Pedagogical Skill Map, BKT, FSRS & 9-Rung Ladder Types ---
+
+export type PathId = "python-fundamentals" | "python-intermediate" | "dsa-python" | "ml-python";
+
+export type MasteryStatus = "not_learned" | "shaky" | "known";
+
+export interface SkillNode {
+  id: string;
+  slug: string;
+  title: string;
+  path: PathId;
+  order: number;
+  prerequisites: string[];
+  whyItMatters: string;
+  explainMarkdown: string;
+  memoryDiagram: {
+    title: string;
+    variables: { name: string; pointsTo: string; note?: string }[];
+    caption: string;
+  };
+  workedExamples: {
+    title: string;
+    code: string;
+    steps: { line: number; state: string; note: string }[];
+  }[];
+  interviewFacts: string[];
+  linkedChallengeIds: string[];
+}
+
+export type RungItemType =
+  | "predict_output"
+  | "parsons_reorder"
+  | "fix_bug"
+  | "fill_blank"
+  | "concept_mcq"
+  | "write_code"
+  | "explain_back"
+  | "unaided_check";
+
+export interface RungItem {
+  id: string;
+  skillId: string;
+  type: RungItemType;
+  difficulty: Difficulty;
+  isCheck?: boolean;
+  prompt: string;
+  code?: string;
+  /** For predict_output / concept_mcq */
+  options?: string[];
+  correctOptionIndex?: number;
+  /** For parsons_reorder */
+  linesToOrder?: string[];
+  /** For fix_bug / fill_blank / write_code / unaided_check */
+  starterCode?: string;
+  tests?: ChallengeTestCase[];
+  astRules?: AstRules;
+  requiresNumpy?: boolean;
+  /** For explain_back */
+  rubricKeywords?: string[];
+  sampleAnswer?: string;
+  /** 4-level hint ladder: nudge, concept, pseudocode, partial code */
+  hintLadder?: [string, string, string, string];
+  explanation: string;
+}
+
+export interface BktState {
+  skillId: string;
+  pKnown: number;
+  pLearn: number;
+  pGuess: number;
+  pSlip: number;
+  status: MasteryStatus;
+  observations: number;
+  lastErrorKind?: "syntax" | "logic" | "none";
+  updatedAt: number;
+}
+
+export interface SerializedFsrsCard {
+  skillId: string;
+  due: string; // ISO date
+  stability: number;
+  difficulty: number;
+  elapsed_days: number;
+  scheduled_days: number;
+  learning_steps: number;
+  reps: number;
+  lapses: number;
+  state: number;
+  last_review?: string;
+}
+
+export type SelfRating = "never_seen" | "seen_it" | "comfortable";
+
+export interface PlacementQuestion {
+  id: string;
+  skillId: string;
+  difficultyRank: number;
+  type: "predict_output" | "concept_mcq" | "fix_bug" | "parsons_reorder";
+  prompt: string;
+  code?: string;
+  options?: string[];
+  correctOptionIndex?: number;
+  linesToOrder?: string[];
+  starterCode?: string;
+  tests?: ChallengeTestCase[];
+  explanation: string;
+}
+
+export interface PlacementAnswerRecord {
+  questionId: string;
+  skillId: string;
+  correct: boolean;
+  skipped: boolean;
+  timeMs: number;
+  errorKind: "syntax" | "logic" | "none";
+}
+
+export interface TodayTaskItem {
+  id: string;
+  kind: "review" | "lesson" | "mixed_practice";
+  title: string;
+  subtitle: string;
+  skillId: string;
+  challengeId?: string;
+  estimatedMinutes: number;
+}
+
