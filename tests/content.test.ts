@@ -1,59 +1,37 @@
 import { describe, expect, it } from "vitest";
-import { PLACEMENT_QUESTIONS, RUNG_ITEMS, SKILL_NODES } from "@/data";
-import { createInitialBktState } from "@/server/learner/bkt";
-import { PlacementQuestionSchema, RungItemSchema, SkillNodeSchema } from "@/lib/schemas";
-import { getOrderedSkillsForPath } from "@/server/learner/skillGraph";
-import { ALL_SERVER_CHALLENGES } from "@/server/challenges";
+import { ALL_PACKS, PATHS, allSkills, curriculumFor, getItemsForSkill } from "@/content/registry";
 
-describe("Skill Graph & Multi-Rung Content Validation", () => {
-  it("validates all 16 SkillNodes against Zod schema and prerequisite references", () => {
-    const ids = new Set(SKILL_NODES.map((s) => s.id));
-    const challengeIds = new Set(ALL_SERVER_CHALLENGES.map((c) => c.id));
-    expect(SKILL_NODES.length).toBe(16);
+describe("content", () => {
+  it("has unique skill and item ids", () => {
+    const skills = allSkills().map((s) => s.id);
+    expect(new Set(skills).size).toBe(skills.length);
+    const items = ALL_PACKS.flatMap((p) => p.items.map((i) => i.id));
+    expect(new Set(items).size).toBe(items.length);
+  });
 
-    for (const skill of SKILL_NODES) {
-      const parsed = SkillNodeSchema.safeParse(skill);
-      expect(parsed.success, `Invalid skill ${skill.id}`).toBe(true);
-      for (const prereq of skill.prerequisites) {
-        expect(ids.has(prereq), `Missing prereq ${prereq} on ${skill.id}`).toBe(true);
-      }
-      for (const cid of skill.linkedChallengeIds) {
-        expect(challengeIds.has(cid), `Unknown linkedChallengeId ${cid}`).toBe(true);
-      }
+  it("only points to prerequisites that exist and come earlier in each path", () => {
+    for (const path of PATHS) {
+      const order = curriculumFor(path.id).map((s) => s.id);
+      order.forEach((id, idx) => {
+        const skill = allSkills().find((s) => s.id === id)!;
+        for (const pre of skill.prerequisites) {
+          expect(order.indexOf(pre), `${id} needs ${pre} earlier in ${path.id}`).toBeGreaterThan(-1);
+          expect(order.indexOf(pre)).toBeLessThan(idx);
+        }
+      });
     }
   });
 
-  it("pulls unmastered Python prerequisites automatically when starting ML path", () => {
-    const orderedFresh = getOrderedSkillsForPath("ml-python", SKILL_NODES, {});
-    expect(orderedFresh[0]?.path).toBe("python-fundamentals");
-    expect(orderedFresh.some((s) => s.id === "py-lists-mutability")).toBe(true);
-    expect(orderedFresh.some((s) => s.id === "ml-numpy-broadcasting")).toBe(true);
-
-    const allKnown = Object.fromEntries(
-      SKILL_NODES.filter((s) => s.path !== "ml-python").map((s) => [
-        s.id,
-        { ...createInitialBktState(s.id), pKnown: 0.98, status: "known" as const },
-      ])
-    );
-    const orderedAfterMastery = getOrderedSkillsForPath("ml-python", SKILL_NODES, allKnown);
-    expect(orderedAfterMastery.every((s) => s.path === "ml-python")).toBe(true);
+  it("gives every skill a hook, a solo check and at least one placement question", () => {
+    for (const s of allSkills()) {
+      const items = getItemsForSkill(s.id);
+      expect(items.some((i) => i.role === "hook"), `${s.id} hook`).toBe(true);
+      expect(items.filter((i) => i.role === "check").length, `${s.id} checks`).toBeGreaterThanOrEqual(2);
+      expect(items.some((i) => i.placement), `${s.id} placement`).toBe(true);
+    }
   });
 
-  it("validates all RungItems and PlacementQuestions with Zod", () => {
-    const skillIds = new Set(SKILL_NODES.map((s) => s.id));
-    for (const item of RUNG_ITEMS) {
-      expect(RungItemSchema.safeParse(item).success, `Invalid rung item ${item.id}`).toBe(true);
-      expect(skillIds.has(item.skillId), `Unknown skill ${item.skillId}`).toBe(true);
-    }
-    for (const q of PLACEMENT_QUESTIONS) {
-      expect(PlacementQuestionSchema.safeParse(q).success, `Invalid placement q ${q.id}`).toBe(
-        true
-      );
-      expect(skillIds.has(q.skillId), `Unknown skill ${q.skillId}`).toBe(true);
-    }
-    for (const s of SKILL_NODES) {
-      const items = RUNG_ITEMS.filter((r) => r.skillId === s.id);
-      expect(items.length, `Skill ${s.id} has fewer than 2 rung items`).toBeGreaterThanOrEqual(2);
-    }
+  it("never gives a check item hints", () => {
+    for (const s of allSkills()) for (const i of getItemsForSkill(s.id)) if (i.role === "check") expect(i.hints ?? []).toHaveLength(0);
   });
 });

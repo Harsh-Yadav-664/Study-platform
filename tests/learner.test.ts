@@ -1,173 +1,96 @@
 import { describe, expect, it } from "vitest";
-import { classifyMastery, createInitialBktState, updateBktState } from "@/server/learner/bkt";
-import { getDueReviews, gradeFromOutcome, scheduleReviewCard } from "@/server/learner/reviews";
-import {
-  buildPlacementDiagnosis,
-  createPlacementSession,
-  selectNextPlacementQuestion,
-  submitPlacementAnswer,
-} from "@/server/learner/placement";
-import { PlacementQuestion, SkillNode } from "@/types/learning";
-import { Rating } from "ts-fsrs";
+import { curriculumFor, getItemsForSkill } from "@/content/registry";
+import { pickInterviewItems, INTERVIEW_QUESTIONS } from "@/server/learner/interview";
+import { answerPlacement, createPlacement, nextPlacementQuestion, placementResult, PLACEMENT_MAX_QUESTIONS } from "@/server/learner/placement";
+import { buildTodayPlan, pickCheckItems } from "@/server/learner/plan";
+import { getItem } from "@/content/registry";
+import type { MasteryStatus } from "@/types/learning";
 
-const MOCK_SKILLS: SkillNode[] = [
-  {
-    id: "s-vars",
-    slug: "vars",
-    title: "Variables & Types",
-    path: "python-fundamentals",
-    order: 1,
-    prerequisites: [],
-    whyItMatters: "",
-    explainMarkdown: "",
-    memoryDiagram: { title: "", variables: [], caption: "" },
-    workedExamples: [],
-    interviewFacts: [],
-    linkedChallengeIds: [],
-  },
-  {
-    id: "s-dicts",
-    slug: "dicts",
-    title: "Dictionaries & Lookup",
-    path: "python-fundamentals",
-    order: 2,
-    prerequisites: ["s-vars"],
-    whyItMatters: "",
-    explainMarkdown: "",
-    memoryDiagram: { title: "", variables: [], caption: "" },
-    workedExamples: [],
-    interviewFacts: [],
-    linkedChallengeIds: [],
-  },
-  {
-    id: "s-oop",
-    slug: "oop",
-    title: "Classes & OOP",
-    path: "python-intermediate",
-    order: 3,
-    prerequisites: ["s-dicts"],
-    whyItMatters: "",
-    explainMarkdown: "",
-    memoryDiagram: { title: "", variables: [], caption: "" },
-    workedExamples: [],
-    interviewFacts: [],
-    linkedChallengeIds: [],
-  },
-];
+const skills = curriculumFor("dsa-python");
 
-const MOCK_QUESTIONS: PlacementQuestion[] = [
-  {
-    id: "q1",
-    skillId: "s-vars",
-    difficultyRank: 0,
-    type: "concept_mcq",
-    prompt: "What does `is` compare?",
-    options: ["Identity", "Equality"],
-    correctOptionIndex: 0,
-    explanation: "",
-  },
-  {
-    id: "q2",
-    skillId: "s-dicts",
-    difficultyRank: 1,
-    type: "predict_output",
-    prompt: "Dict lookup",
-    options: ["A", "B"],
-    correctOptionIndex: 0,
-    explanation: "",
-  },
-  {
-    id: "q3",
-    skillId: "s-oop",
-    difficultyRank: 2,
-    type: "concept_mcq",
-    prompt: "Self param",
-    options: ["Instance", "Class"],
-    correctOptionIndex: 0,
-    explanation: "",
-  },
-];
+function runPlacement(knowsUpTo: number, skip = false) {
+  let s = nextPlacementQuestion(createPlacement(skills), getItemsForSkill);
+  while (!s.done) {
+    const item = getItem(s.currentItemId!)!;
+    if (item.kind !== "mcq") throw new Error("placement items are multiple choice");
+    const idx = skills.findIndex((k) => k.id === item.skillId);
+    const knows = idx <= knowsUpTo;
+    s = answerPlacement(s, { itemId: item.id, correct: knows, skipped: skip }, getItemsForSkill);
+  }
+  return s;
+}
 
-describe("Bayesian Knowledge Tracing (BKT)", () => {
-  it("labels mastery thresholds at 0.40 and 0.95", () => {
-    expect(classifyMastery(0.39)).toBe("not_learned");
-    expect(classifyMastery(0.4)).toBe("shaky");
-    expect(classifyMastery(0.94)).toBe("shaky");
-    expect(classifyMastery(0.95)).toBe("known");
+describe("placement", () => {
+  it("finishes within the question limit", () => {
+    expect(runPlacement(8).history.length).toBeLessThanOrEqual(PLACEMENT_MAX_QUESTIONS);
   });
 
-  it("treats skips and hints as non-independent evidence that does not raise pKnown above failing", () => {
-    const init = createInitialBktState("s-dicts", "seen_it");
-    const afterSkip = updateBktState(init, {
-      correct: false,
-      skipped: true,
-      mode: "placement",
-    });
-    const afterHintCorrect = updateBktState(init, {
-      correct: true,
-      hintsUsed: 1,
-      mode: "placement",
-    });
-    expect(afterSkip.pKnown).toBeLessThan(init.pKnown);
-    expect(afterHintCorrect.pKnown).toBeLessThan(init.pKnown);
+  it("puts the boundary near what the learner knows and never marks anything known", () => {
+    const s = runPlacement(8);
+    const result = placementResult(s);
+    for (const v of Object.values(result)) expect(v).toBeLessThan(0.95);
+    expect(result[skills[0].id]).toBeGreaterThanOrEqual(0.7);
+    expect(result[skills[skills.length - 1].id]).toBeLessThanOrEqual(0.2);
+    expect(Math.abs(s.lo - 9)).toBeLessThanOrEqual(2);
   });
 
-  it("raises pKnown to known after consecutive clean unaided checks", () => {
-    let state = createInitialBktState("s-dicts");
-    for (let i = 0; i < 4; i++) {
-      state = updateBktState(state, { correct: true, mode: "check" });
-    }
-    expect(state.pKnown).toBeGreaterThanOrEqual(0.95);
-    expect(state.status).toBe("known");
+  it("treats skipping as not knowing", () => {
+    const s = runPlacement(skills.length, true);
+    expect(s.lo).toBe(0);
+    expect(Math.max(...Object.values(placementResult(s)))).toBeLessThanOrEqual(0.2);
+  });
+
+  it("ignores an answer for a question that wasn't asked", () => {
+    const s = nextPlacementQuestion(createPlacement(skills), getItemsForSkill);
+    expect(answerPlacement(s, { itemId: "nope", correct: true, skipped: false }, getItemsForSkill)).toBe(s);
   });
 });
 
-describe("FSRS Spaced Repetition", () => {
-  it("schedules future review on Good/Easy and detects due cards", () => {
-    const now = new Date("2026-12-12T10:00:00Z");
-    const card = scheduleReviewCard(undefined, "s-dicts", Rating.Good, now);
-    expect(new Date(card.due).getTime()).toBeGreaterThan(now.getTime());
+describe("today plan", () => {
+  const status = (map: Record<string, MasteryStatus>) => (id: string) => map[id] ?? "not_learned";
 
-    const future = new Date("2027-01-01T10:00:00Z");
-    const dueNow = getDueReviews({ "s-dicts": card }, now);
-    const dueLater = getDueReviews({ "s-dicts": card }, future);
-    expect(dueNow).toHaveLength(0);
-    expect(dueLater).toHaveLength(1);
-    expect(gradeFromOutcome({ passed: false, hintsUsed: 0, timeSeconds: 20 })).toBe(Rating.Again);
+  it("orders reviews, then prove-it, then the next new skill", () => {
+    const plan = buildTodayPlan({
+      curriculum: skills,
+      status: status({ [skills[0].id]: "known", [skills[1].id]: "shaky" }),
+      dueSkillIds: [skills[0].id],
+      itemsFor: getItemsForSkill,
+      attemptsByItem: new Map(),
+      dailyMinutes: 30,
+    });
+    expect(plan.reviews.map((r) => r.skillId)).toEqual([skills[0].id]);
+    expect(plan.prove[0].skillId).toBe(skills[1].id);
+    expect(plan.prove[0].itemIds).toHaveLength(2);
+    expect(plan.learn?.skillId).toBe(skills[2].id);
+    expect(plan.finishedPath).toBe(false);
+  });
+
+  it("does less on a short day", () => {
+    const shaky = Object.fromEntries(skills.slice(0, 5).map((s) => [s.id, "shaky" as const]));
+    const plan = buildTodayPlan({
+      curriculum: skills,
+      status: status(shaky),
+      dueSkillIds: skills.slice(0, 5).map((s) => s.id),
+      itemsFor: getItemsForSkill,
+      attemptsByItem: new Map(),
+      dailyMinutes: 15,
+    });
+    expect(plan.reviews.length).toBeLessThanOrEqual(2);
+    expect(plan.prove.length).toBe(1);
+  });
+
+  it("picks the least-tried check items first", () => {
+    const checks = getItemsForSkill(skills[0].id).filter((i) => i.role === "check");
+    const tries = new Map([[checks[0].id, 3]]);
+    expect(pickCheckItems(getItemsForSkill(skills[0].id), tries, 1)[0]).not.toBe(checks[0].id);
   });
 });
 
-describe("Adaptive Placement Engine", () => {
-  it("adapts binary-search cursor and produces a plain-English gap diagnosis", () => {
-    let session = createPlacementSession({
-      pathId: "python-fundamentals",
-      orderedSkills: MOCK_SKILLS,
-      questionsPool: MOCK_QUESTIONS,
-      maxQuestions: 10,
-    });
-
-    const first = selectNextPlacementQuestion(session);
-    expect(first?.skillId).toBe("s-dicts"); // middle skill first!
-
-    // Fail/skip dicts -> moves easier (vars)
-    session = submitPlacementAnswer(session, {
-      questionId: first!.id,
-      skillId: first!.skillId,
-      correct: false,
-      skipped: true,
-      timeMs: 4000,
-      errorKind: "none",
-    });
-
-    const second = selectNextPlacementQuestion(session);
-    expect(second?.skillId).toBe("s-vars");
-
-    const diag = buildPlacementDiagnosis(
-      MOCK_SKILLS,
-      session.masteryBySkill,
-      session.answered
-    );
-    expect(diag.recommendedStartSkill?.id).toBe("s-vars");
-    expect(diag.summaryLines[1]).toContain("Variables & Types");
+describe("interview picker", () => {
+  it("picks distinct code questions", () => {
+    const ids = pickInterviewItems(skills, () => "known", getItemsForSkill, () => 0.3);
+    expect(ids).toHaveLength(INTERVIEW_QUESTIONS);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of ids) expect(getItem(id)?.kind).toBe("code");
   });
 });

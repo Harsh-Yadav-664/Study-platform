@@ -17,6 +17,8 @@ export const user = pgTable("user", {
   email: text("email").notNull().unique(),
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
+  // Better Auth anonymous plugin: guests can learn without an account, then link one later
+  isAnonymous: boolean("is_anonymous").default(false),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
@@ -126,12 +128,14 @@ export const tests = pgTable("tests", {
   hidden: boolean("hidden").notNull().default(false),
 });
 
+// Content (skills, items, tests) is versioned in src/content and validated in CI.
+// Learner tables reference content ids as plain text, so content can ship without a seed step.
 export const enrollments = pgTable("enrollments", {
   id: text("id").primaryKey(),
   userId: text("user_id")
     .notNull()
+    .unique()
     .references(() => user.id, { onDelete: "cascade" }),
-  // TODO(question): add FK to paths.id once Phase 2 content:seed populates paths
   pathId: text("path_id").notNull(),
   targetRole: text("target_role").notNull().default("AI/ML Engineer"),
   timelineDays: integer("timeline_days").notNull().default(14),
@@ -145,7 +149,6 @@ export const attempts = pgTable("attempts", {
   userId: text("user_id")
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),
-  // TODO(question): add FK to items.id once Phase 2 content:seed populates items
   itemId: text("item_id").notNull(),
   mode: text("mode").notNull(),
   code: text("code").notNull().default(""),
@@ -163,8 +166,7 @@ export const mastery = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    // TODO(question): add FK to skills.id once Phase 2 content:seed populates skills
-    skillId: text("skill_id").notNull(),
+      skillId: text("skill_id").notNull(),
     pKnown: real("p_known").notNull().default(0.25),
     pLearn: real("p_learn").notNull().default(0.24),
     pGuess: real("p_guess").notNull().default(0.15),
@@ -183,8 +185,7 @@ export const reviews = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    // TODO(question): add FK to skills.id once Phase 2 content:seed populates skills
-    skillId: text("skill_id").notNull(),
+      skillId: text("skill_id").notNull(),
     due: timestamp("due").notNull(),
     stability: real("stability").notNull().default(0),
     difficulty: real("difficulty").notNull().default(0),
@@ -228,6 +229,45 @@ export const coachMessages = pgTable("coach_messages", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+/** One adaptive placement check. State holds the per-skill BKT estimates and question cursor. */
+export const placementRuns = pgTable("placement_runs", {
+  id: text("id").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  pathId: text("path_id").notNull(),
+  state: jsonb("state").$type<Record<string, unknown>>().notNull(),
+  done: boolean("done").notNull().default(false),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  finishedAt: timestamp("finished_at"),
+});
+
+/** Hint and solution reveals, recorded on the server so "solved alone" can't be faked. */
+export const itemEvents = pgTable("item_events", {
+  id: text("id").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  itemId: text("item_id").notNull(),
+  kind: text("kind").notNull(), // "hint" | "solution"
+  level: integer("level").notNull().default(0),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+/** Timed, no-help mock interview. */
+export const interviewSessions = pgTable("interview_sessions", {
+  id: text("id").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  pathId: text("path_id").notNull(),
+  itemIds: jsonb("item_ids").$type<string[]>().notNull(),
+  startedAt: timestamp("started_at").notNull().defaultNow(),
+  endsAt: timestamp("ends_at").notNull(),
+  finishedAt: timestamp("finished_at"),
+  report: jsonb("report").$type<Record<string, unknown>>(),
+});
+
 export const schema = {
   user,
   session,
@@ -245,4 +285,7 @@ export const schema = {
   reviews,
   mistakes,
   coachMessages,
+  placementRuns,
+  itemEvents,
+  interviewSessions,
 };

@@ -1,0 +1,475 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import type { PublicItem } from "@/server/content/public";
+import type { SubmitResult } from "@/server/actions";
+import { coach, getHint, getRevealedHints, revealSolution, submitAnswer } from "@/server/actions";
+import { ERROR_MEANINGS } from "@/lib/errors";
+import { runInBrowser, warmBrowserPython, type BrowserRunOutcome } from "@/lib/pyodideClient";
+import { CodeBlock } from "./Markdown";
+import { CodeEditor } from "./CodeEditor";
+
+export type RunnerContext = "lesson" | "review" | "prove" | "interview";
+
+const LETTERS = ["A", "B", "C", "D", "E"];
+
+function useTimer() {
+  const start = useRef<number>(0);
+  useEffect(() => {
+    start.current = Date.now();
+  }, []);
+  return () => Date.now() - start.current;
+}
+
+function Verdict({ correct, held }: { correct: boolean; held?: boolean }) {
+  if (held) return <span className="stamp text-ink-2">Saved</span>;
+  return correct ? (
+    <span className="stamp text-moss">Got it</span>
+  ) : (
+    <span className="stamp text-red">Not yet</span>
+  );
+}
+
+export function ItemRunner({
+  item,
+  context,
+  interviewId,
+  onResult,
+  codeDraft,
+  onCodeDraft,
+}: {
+  item: PublicItem;
+  context: RunnerContext;
+  interviewId?: string;
+  onResult?: (r: SubmitResult) => void;
+  codeDraft?: string;
+  onCodeDraft?: (code: string) => void;
+}) {
+  const elapsed = useTimer();
+  const [pending, start] = useTransition();
+  const [result, setResult] = useState<SubmitResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [choice, setChoice] = useState<number | null>(null);
+  const [order, setOrder] = useState(item.kind === "order" ? item.lines : []);
+  const [text, setText] = useState("");
+  const [code, setCode] = useState(item.kind === "code" ? codeDraft ?? item.starter : "");
+  const [run, setRun] = useState<BrowserRunOutcome | null>(null);
+  const [running, setRunning] = useState(false);
+  const [fails, setFails] = useState(0);
+  const solo = item.role === "check" || context === "interview" || context === "prove" || context === "review";
+  const locked = Boolean(result) && item.kind !== "code";
+
+  useEffect(() => {
+    if (item.kind === "code") warmBrowserPython();
+  }, [item.kind]);
+
+  const submit = () => {
+    setError(null);
+    let answer: Parameters<typeof submitAnswer>[0]["answer"];
+    if (item.kind === "mcq") {
+      if (choice === null) return;
+      answer = { kind: "mcq", choice };
+    } else if (item.kind === "order") answer = { kind: "order", ids: order.map((l) => l.id) };
+    else if (item.kind === "code") answer = { kind: "code", code };
+    else answer = { kind: "explain", text };
+    start(async () => {
+      const r = await submitAnswer({ itemId: item.id, answer, timeMs: elapsed(), context, interviewId });
+      if (!r.ok) {
+        setError(r.error);
+        return;
+      }
+      setResult(r.data);
+      if (!r.data.grade.correct) setFails((f) => f + 1);
+      onResult?.(r.data);
+    });
+  };
+
+  const runVisible = async () => {
+    if (item.kind !== "code") return;
+    setRunning(true);
+    setRun(await runInBrowser(code, item.visibleTests, item.needsNumpy));
+    setRunning(false);
+  };
+
+  const g = result?.grade;
+
+  return (
+    <div className="enter">
+      <p className="text-[17px] leading-relaxed text-ink max-w-[68ch] whitespace-pre-line">{item.prompt}</p>
+
+      {item.kind === "mcq" && (
+        <>
+          {item.code && <CodeBlock code={item.code} className="mt-4 max-w-[720px]" />}
+          <div className="mt-5 grid gap-3 sm:grid-cols-2 max-w-[720px]" role="radiogroup">
+            {item.options.map((opt, i) => {
+              const state = g
+                ? i === g.correctChoice
+                  ? "right"
+                  : i === choice
+                    ? "wrong"
+                    : undefined
+                : undefined;
+              return (
+                <button
+                  key={i}
+                  type="button"
+                  role="radio"
+                  aria-checked={choice === i}
+                  className="choice"
+                  data-selected={choice === i && !g}
+                  data-state={state}
+                  disabled={locked || pending}
+                  onClick={() => setChoice(i)}
+                >
+                  <span className="letter">{LETTERS[i]}</span>
+                  <span className="pt-0.5">{opt}</span>
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
+
+      {item.kind === "order" && (
+        <ol className="mt-5 max-w-[720px] space-y-2">
+          {order.map((line, i) => {
+            const right = g?.correctOrder ? g.correctOrder[i] === line.id : undefined;
+            return (
+              <li
+                key={line.id}
+                className="flex items-stretch border-[1.5px] border-ink bg-paper-2"
+                data-state={right === undefined ? undefined : right ? "right" : "wrong"}
+                style={right === undefined ? undefined : { background: right ? "var(--color-moss-soft)" : "var(--color-red-soft)" }}
+              >
+                <span className="w-9 flex items-center justify-center border-r border-rule font-mono text-xs text-ink-3">{i + 1}</span>
+                <code className="flex-1 px-3 py-2 font-mono text-[14px] whitespace-pre overflow-x-auto">{line.text}</code>
+                {!locked && (
+                  <span className="flex flex-col border-l border-rule">
+                    <button
+                      type="button"
+                      aria-label={`Move line ${i + 1} up`}
+                      className="px-3 text-sm hover:bg-paper-3 disabled:opacity-30 flex-1"
+                      disabled={i === 0}
+                      onClick={() => setOrder((o) => swap(o, i, i - 1))}
+                    >
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Move line ${i + 1} down`}
+                      className="px-3 text-sm hover:bg-paper-3 border-t border-rule disabled:opacity-30 flex-1"
+                      disabled={i === order.length - 1}
+                      onClick={() => setOrder((o) => swap(o, i, i + 1))}
+                    >
+                      ↓
+                    </button>
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      )}
+
+      {item.kind === "explain" && (
+        <textarea
+          className="field mt-5 max-w-[720px] min-h-[120px]"
+          placeholder="In your own words, as if explaining to a friend…"
+          value={text}
+          disabled={locked || pending}
+          onChange={(e) => setText(e.target.value)}
+          aria-label="Your explanation"
+        />
+      )}
+
+      {item.kind === "code" && (
+        <div className="mt-5 max-w-[860px]">
+          <CodeEditor
+            value={code}
+            onChange={(v) => {
+              setCode(v);
+              onCodeDraft?.(v);
+            }}
+            height={300}
+          />
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-ink-3 font-mono">
+            <span>{item.visibleTests.length} visible test{item.visibleTests.length === 1 ? "" : "s"}</span>
+            <span>+ {item.hiddenTestCount} hidden</span>
+            {item.needsNumpy && <span>uses numpy (first run downloads it)</span>}
+          </div>
+          {run && <BrowserRunPanel run={run} />}
+        </div>
+      )}
+
+      <div className="mt-6 flex flex-wrap items-center gap-3">
+        {item.kind === "code" ? (
+          <>
+            <button type="button" className="btn btn-paper" onClick={runVisible} disabled={running || pending}>
+              {running ? "Running…" : "Run visible tests"}
+            </button>
+            <button type="button" className="btn" onClick={submit} disabled={pending}>
+              {pending ? "Checking…" : context === "interview" ? "Submit" : "Submit for grading"}
+            </button>
+          </>
+        ) : (
+          !locked && (
+            <button
+              type="button"
+              className="btn"
+              onClick={submit}
+              disabled={pending || (item.kind === "mcq" && choice === null) || (item.kind === "explain" && text.trim().length < 5)}
+            >
+              {pending ? "Checking…" : item.kind === "mcq" && choice !== null ? `Lock in ${LETTERS[choice]}` : "Check"}
+            </button>
+          )
+        )}
+        {g && <Verdict correct={g.correct} held={result?.interviewHeld} />}
+        {result?.soloCounted && <span className="font-mono text-xs text-moss">+1 solved alone</span>}
+      </div>
+
+      {error && <p className="mt-4 border-l-4 border-red pl-3 text-[14px] text-ink-2">{error}</p>}
+
+      {g && <Feedback result={result!} itemKind={item.kind} />}
+
+      {!solo && item.kind !== "explain" && (
+        <HelpPanel
+          item={item}
+          code={code}
+          fails={fails}
+          lastError={g?.error ?? (run?.kind === "result" ? run.result.error : null)}
+          failedTests={(g?.tests ?? []).filter((t) => !t.passed).map((t) => t.name)}
+        />
+      )}
+      {solo && context !== "interview" && (
+        <p className="mt-8 text-[13px] text-ink-3 font-mono">SOLO: no hints, no coach. That&apos;s what makes this count.</p>
+      )}
+    </div>
+  );
+}
+
+function swap<T>(arr: T[], a: number, b: number): T[] {
+  const out = [...arr];
+  [out[a], out[b]] = [out[b], out[a]];
+  return out;
+}
+
+function ErrorExplain({ error }: { error: { type: string; message: string; line: number | null } }) {
+  return (
+    <div className="border-l-4 border-red bg-red-soft/50 px-4 py-3">
+      <p className="font-mono text-[13.5px]">
+        {error.type}
+        {error.line ? ` (line ${error.line})` : ""}: {error.message}
+      </p>
+      {ERROR_MEANINGS[error.type] && <p className="mt-1 text-[14px] text-ink-2">{ERROR_MEANINGS[error.type]}</p>}
+    </div>
+  );
+}
+
+function BrowserRunPanel({ run }: { run: BrowserRunOutcome }) {
+  if (run.kind === "timeout") {
+    return <p className="mt-3 border-l-4 border-red pl-3 text-sm">Stopped after 5 seconds. Is there a loop that never ends?</p>;
+  }
+  if (run.kind === "error") return <p className="mt-3 border-l-4 border-red pl-3 text-sm">{run.message}</p>;
+  const r = run.result;
+  return (
+    <div className="mt-3 space-y-2">
+      {r.error && <ErrorExplain error={r.error} />}
+      {r.tests.length > 0 && (
+        <ul className="font-mono text-[13px] space-y-1">
+          {r.tests.map((t) => (
+            <li key={t.name} className="flex gap-2">
+              <span className={t.passed ? "text-moss" : "text-red"}>{t.passed ? "✓" : "✗"}</span>
+              <span>{t.name}</span>
+              {!t.passed && t.message && <span className="text-ink-3">· {t.message}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {r.stdout && (
+        <pre className="sheet-soft px-3 py-2 font-mono text-[13px] whitespace-pre-wrap max-h-40 overflow-auto">{r.stdout}</pre>
+      )}
+      <p className="text-[12.5px] text-ink-3">Practice run in your browser. Only &ldquo;Submit&rdquo; counts, and it also runs the hidden tests.</p>
+    </div>
+  );
+}
+
+function Feedback({ result, itemKind }: { result: SubmitResult; itemKind: PublicItem["kind"] }) {
+  const g = result.grade;
+  return (
+    <div className="mt-6 max-w-[760px] space-y-3 enter">
+      {g.judgeMessage && <p className="border-l-4 border-red pl-3 text-[14px]">{g.judgeMessage}</p>}
+      {g.error && <ErrorExplain error={g.error} />}
+      {g.tests && g.tests.length > 0 && (
+        <ul className="font-mono text-[13px] space-y-1">
+          {g.tests.map((t, i) => (
+            <li key={i} className="flex gap-2">
+              <span className={t.passed ? "text-moss" : "text-red"}>{t.passed ? "✓" : "✗"}</span>
+              <span>
+                {t.name}
+                {t.hidden ? " (hidden)" : ""}
+              </span>
+              {!t.passed && (t.message || t.error) && <span className="text-ink-3">· {t.message || t.error}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {g.stdout && itemKind === "code" && (
+        <pre className="sheet-soft px-3 py-2 font-mono text-[13px] whitespace-pre-wrap max-h-40 overflow-auto">{g.stdout}</pre>
+      )}
+      {g.feedback && <p className="text-[15px]">{g.feedback}</p>}
+      {g.explanation && (
+        <div className="sheet-soft px-4 py-3">
+          <p className="kicker mb-1">Why</p>
+          <p className="text-[15px] text-ink-2">{g.explanation}</p>
+        </div>
+      )}
+      {g.sample && (
+        <div className="sheet-soft px-4 py-3">
+          <p className="kicker mb-1">One good answer</p>
+          <p className="text-[15px] text-ink-2 italic">{g.sample}</p>
+        </div>
+      )}
+      {!result.firstTry && !result.interviewHeld && (
+        <p className="text-[12.5px] text-ink-3">Retries help you learn, but only your first try moves your map.</p>
+      )}
+    </div>
+  );
+}
+
+function HelpPanel({
+  item,
+  code,
+  fails,
+  lastError,
+  failedTests,
+}: {
+  item: PublicItem;
+  code: string;
+  fails: number;
+  lastError: { type: string; message: string; line: number | null } | null | undefined;
+  failedTests: string[];
+}) {
+  const [hints, setHints] = useState<string[]>([]);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [q, setQ] = useState("");
+  const [thread, setThread] = useState<{ who: "you" | "coach"; text: string }[]>([]);
+  const [solution, setSolution] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  useEffect(() => {
+    if (!item.hasHints) return;
+    let alive = true;
+    void getRevealedHints({ itemId: item.id }).then((r) => {
+      if (alive && r.ok) setHints(r.data);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [item.id, item.hasHints]);
+
+  const nextHint = () =>
+    start(async () => {
+      const r = await getHint({ itemId: item.id });
+      if (!r.ok) return setMsg(r.error);
+      setHints((h) => (h.length >= r.data.level ? h : [...h, r.data.text]));
+    });
+
+  const ask = () => {
+    const question = q.trim();
+    if (!question) return;
+    setQ("");
+    setThread((t) => [...t, { who: "you", text: question }]);
+    start(async () => {
+      const r = await coach({
+        itemId: item.id,
+        question,
+        code: item.kind === "code" ? code : undefined,
+        lastError: lastError ?? null,
+        failedTests,
+      });
+      setThread((t) => [...t, { who: "coach", text: r.ok ? r.data.text : r.error }]);
+    });
+  };
+
+  const showSolution = () =>
+    start(async () => {
+      const r = await revealSolution({ itemId: item.id });
+      if (!r.ok) return setMsg(r.error);
+      setSolution(r.data.solution);
+    });
+
+  const labels = ["A nudge", "The concept", "Pseudocode", "Part of the code"];
+  const hintLevels = useMemo(() => hints.length, [hints]);
+
+  return (
+    <div className="mt-10 border-t-[1.5px] border-dashed border-ink pt-5 max-w-[760px]">
+      <p className="kicker">Stuck? Help comes in small steps</p>
+      {hints.length > 0 && (
+        <ol className="mt-3 space-y-2">
+          {hints.map((h, i) => (
+            <li key={i} className="margin-note text-[16px]">
+              <span className="kicker not-italic block mb-0.5">{labels[i]}</span>
+              {h}
+            </li>
+          ))}
+        </ol>
+      )}
+      <div className="mt-4 flex flex-wrap gap-3 items-center">
+        {item.hasHints && hintLevels < 4 && (
+          <button type="button" className="btn btn-paper btn-sm" onClick={nextHint} disabled={pending}>
+            {hintLevels === 0 ? "Give me a nudge" : `Next hint (${hintLevels + 1} of 4)`}
+          </button>
+        )}
+        {item.kind === "code" && fails >= 2 && !solution && (
+          <button type="button" className="link-quiet text-sm" onClick={showSolution} disabled={pending}>
+            Show a solution (this skill stays unconfirmed)
+          </button>
+        )}
+      </div>
+      {msg && <p className="mt-3 text-[14px] text-ink-2">{msg}</p>}
+      {solution && (
+        <div className="mt-4">
+          <p className="kicker mb-1">A solution. Read it, close it, then write it again from memory.</p>
+          <CodeBlock code={solution} />
+        </div>
+      )}
+      <div className="mt-6">
+        <p className="kicker mb-2">Ask the coach (it won&apos;t write it for you)</p>
+        {thread.length > 0 && (
+          <div className="mb-3 space-y-3">
+            {thread.map((m, i) =>
+              m.who === "you" ? (
+                <p key={i} className="text-[14px] text-ink-3">
+                  You: {m.text}
+                </p>
+              ) : (
+                <p key={i} className="margin-note text-[16px] whitespace-pre-line">
+                  {m.text}
+                </p>
+              )
+            )}
+          </div>
+        )}
+        <form
+          className="flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            ask();
+          }}
+        >
+          <input
+            className="field"
+            placeholder="e.g. why does my loop stop early?"
+            value={q}
+            maxLength={600}
+            onChange={(e) => setQ(e.target.value)}
+            aria-label="Question for the coach"
+          />
+          <button className="btn btn-ink btn-sm" disabled={pending || !q.trim()}>
+            Ask
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}

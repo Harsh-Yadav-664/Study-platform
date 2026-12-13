@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-13 — MVP (`mvp` branch, based on `v2`)
+
+- Runs locally with no keys: embedded Postgres (PGlite) in `.data/`, a generated auth secret, guest sign-in, and a local Pyodide grading sandbox bound to localhost (`npm run demo`).
+- Content rebuilt as typed packs in `src/content/`: 35 skills and 401 items across four paths, each skill with a 9-step ladder and two solo checks; a validator runs every reference solution.
+- Closed leaks: answers, hidden tests, solutions, rubrics and hints no longer reach the browser; the old API routes are replaced by server actions with session checks, Zod and rate limits.
+- New learner engine: placement by binary search (never marks a skill known), Today plan, "prove it" checks, first-try-only mastery updates, FSRS reviews, solved-alone metric, mistake profile, interview room.
+- Coach: built-in Socratic coach with no key; optional Gemini, OpenAI or Groq on the server; strips code from replies; off during checks and interviews.
+- New notebook-style UI (three directions compared at `/directions`), guest-to-email account linking, settings, sign-in and proof pages.
+- Tests: 29 unit tests including real sandbox runs; CI adds the content check and the build; `npm run e2e` drives a full learner flow.
+
 ## 2026-12-13 — Phase 1 (`v2` branch): Foundation, Postgres + Drizzle, Better Auth (Google), Sentry & Locked APIs
 
 - Created `v2` branch from `main`, moved build plan to `docs/SPEC.md`, and aligned `AGENTS.md` (Postgres-only learner state, Judge0-only graded execution with `503` stub until Phase 6, per-skill mastery map).

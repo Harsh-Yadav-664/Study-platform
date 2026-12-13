@@ -3,6 +3,8 @@ import { withSentryConfig } from "@sentry/nextjs/config";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // Pyodide and PGlite load WASM from their own package folders, so they must not be bundled.
+  serverExternalPackages: ["pyodide", "@electric-sql/pglite"],
 };
 
 export default withSentryConfig(nextConfig, {

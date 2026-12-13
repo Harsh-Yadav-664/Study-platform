@@ -1,38 +1,23 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
+import { anonymous } from "better-auth/plugins";
 import { headers } from "next/headers";
-import { getDb, isDatabaseConfigured } from "@/server/db";
+import { getDb } from "@/server/db";
+import { getServerSecret } from "@/server/secret";
 import { schema } from "@/server/db/schema";
 
 export function isGoogleOAuthConfigured(): boolean {
-  return Boolean(
-    process.env.GOOGLE_CLIENT_ID?.trim() &&
-      process.env.GOOGLE_CLIENT_SECRET?.trim()
-  );
+  return Boolean(process.env.GOOGLE_CLIENT_ID?.trim() && process.env.GOOGLE_CLIENT_SECRET?.trim());
 }
 
-export function isAuthConfigured(): boolean {
-  return (
-    isDatabaseConfigured() &&
-    isGoogleOAuthConfigured() &&
-    Boolean(process.env.BETTER_AUTH_SECRET?.trim())
-  );
-}
-
-function createAuthInstance() {
-  const secret = process.env.BETTER_AUTH_SECRET?.trim();
-  if (!secret) {
-    throw new Error("BETTER_AUTH_SECRET is not configured in server environment.");
-  }
-
+async function createAuthInstance() {
+  const db = await getDb();
   return betterAuth({
-    secret,
+    secret: getServerSecret(),
     baseURL: process.env.BETTER_AUTH_URL || "http://localhost:3000",
-    database: drizzleAdapter(getDb(), {
-      provider: "pg",
-      schema,
-    }),
+    database: drizzleAdapter(db, { provider: "pg", schema }),
+    emailAndPassword: { enabled: true, minPasswordLength: 8 },
     socialProviders: isGoogleOAuthConfigured()
       ? {
           google: {
@@ -41,28 +26,40 @@ function createAuthInstance() {
           },
         }
       : {},
-    plugins: [nextCookies()],
+    plugins: [
+      // "Start without an account": a guest user that can later be linked to email or Google
+      // without losing progress.
+      anonymous({
+        emailDomainName: "guest.logicforge.local",
+        onLinkAccount: async ({ anonymousUser, newUser }) => {
+          const { moveLearnerData } = await import("@/server/learner/store");
+          await moveLearnerData(anonymousUser.user.id, newUser.user.id);
+        },
+      }),
+      nextCookies(),
+    ],
   });
 }
 
-let cachedAuth: ReturnType<typeof createAuthInstance> | null = null;
+type Auth = Awaited<ReturnType<typeof createAuthInstance>>;
+const globalForAuth = globalThis as unknown as { __lfAuth?: Promise<Auth> };
 
-export function getAuth() {
-  if (!cachedAuth) {
-    cachedAuth = createAuthInstance();
+export function getAuth(): Promise<Auth> {
+  if (!globalForAuth.__lfAuth) {
+    globalForAuth.__lfAuth = createAuthInstance().catch((err) => {
+      globalForAuth.__lfAuth = undefined;
+      throw err;
+    });
   }
-  return cachedAuth;
+  return globalForAuth.__lfAuth;
 }
 
 export async function getServerSession() {
-  if (!isDatabaseConfigured() || !process.env.BETTER_AUTH_SECRET?.trim()) {
-    return null;
-  }
   try {
-    const hdrs = await headers();
-    const res = await getAuth().api.getSession({ headers: hdrs });
-    return res;
-  } catch {
+    const auth = await getAuth();
+    return await auth.api.getSession({ headers: await headers() });
+  } catch (err) {
+    console.error("[auth] session lookup failed", err);
     return null;
   }
 }
