@@ -9,6 +9,10 @@ import { ItemRunner } from "./ItemRunner";
 import { Markdown } from "./Markdown";
 import { TraceStepper } from "./TraceStepper";
 import { JudgeNotice, STATUS_LABEL, Swatch } from "./bits";
+import { Diagram } from "./media/Diagram";
+import { VideoClip } from "./media/VideoClip";
+
+type Panel = "theory" | "coach" | null;
 
 type Step = { type: "item"; index: number } | { type: "idea" };
 
@@ -74,6 +78,10 @@ export function LessonPlayer({ view }: { view: LessonView }) {
   const [justAnswered, setJustAnswered] = useState<string | null>(null);
   const center = useRef<HTMLElement>(null);
   const [helpSlot, setHelpSlot] = useState<HTMLDivElement | null>(null);
+  const needed = view.theory.filter((t) => t.reason === "needed");
+  const [panel, setPanel] = useState<Panel>(null);
+  const [theoryDismissed, setTheoryDismissed] = useState(false);
+  const [stuck, setStuck] = useState<string | null>(null);
 
   const firstOpen = steps.findIndex((s) =>
     s.type === "idea" ? !ideaSeen : !(passed[view.steps[s.index].item.id] || (view.steps[s.index].item.role === "hook" && tried[view.steps[s.index].item.id]))
@@ -94,11 +102,15 @@ export function LessonPlayer({ view }: { view: LessonView }) {
     if (r.grade.correct) setPassed((p) => ({ ...p, [itemId]: true }));
     setStatus(r.skillStatus);
     setJustAnswered(itemId);
+    setStuck(r.grade.correct ? null : itemId);
   };
 
   const go = (i: number) => {
     setJustAnswered(null);
+    setStuck(null);
     setCursor(i);
+    // Hints belong to one question, so the coach closes when the question changes.
+    setPanel((p) => (p === "coach" ? null : p));
     // Desktop: only the middle pane scrolls. Phone: the page does.
     const pane = center.current;
     if (pane && pane.scrollHeight > pane.clientHeight) pane.scrollTo({ top: 0, behavior: "smooth" });
@@ -122,13 +134,27 @@ export function LessonPlayer({ view }: { view: LessonView }) {
       (tried[currentItem.item.id] && currentItem.item.role === "check") ||
       justAnswered === currentItem.item.id);
 
+  const solo = currentItem?.item.role === "check";
+  const coachOk = Boolean(currentItem) && !solo;
+  const shown: Panel =
+    panel ?? (needed.length > 0 && !theoryDismissed && current?.type === "item" ? "theory" : null);
+  const close = () => {
+    if (shown === "theory") setTheoryDismissed(true);
+    setPanel(null);
+  };
+  const open = (p: Exclude<Panel, null>) => (shown === p ? close() : setPanel(p));
+  const ownMedia = view.theory.filter((t) => t.reason === "this").flatMap((t) => t.media);
+
   return (
-    <div className="workspace mx-auto max-w-[1480px] grid lg:grid-cols-[260px_minmax(0,1fr)_360px]">
+    <div className="lesson-shell mx-auto max-w-[1480px]" data-panel={shown ? "open" : "closed"}>
       <aside className="pane lg:border-r-[1.5px] border-ink bg-paper-3/80 px-5 py-6 lg:py-8">
         <p className="kicker">{view.pathTitle}</p>
         <h1 className="display text-[23px] mt-2 leading-tight">{view.skill.title}</h1>
         <p className="mt-2 flex items-center gap-2 text-[13px] text-ink-2">
           <Swatch status={status} /> {STATUS_LABEL[status]}
+        </p>
+        <p className="mt-3 text-[13px] text-ink-3 hidden lg:block">
+          <span className="text-ink-2">Goal:</span> {view.skill.outcome}
         </p>
         <ol className="mt-5 hidden lg:block">
           {steps.map((s, i) => {
@@ -161,141 +187,245 @@ export function LessonPlayer({ view }: { view: LessonView }) {
         </p>
       </aside>
 
-      <section ref={center} className="pane px-5 md:px-12 py-8 lg:py-10 min-w-0">
-        {current?.type === "idea" && (
-          <div className="enter max-w-[760px]">
-            <span className="tag">RUNG {cursor + 1} · THE IDEA</span>
-            <h2 className="display text-[34px] md:text-[40px] mt-4">
-              {view.skill.title}. <em>In three minutes.</em>
-            </h2>
-            <p className="mt-3 text-[15px] text-ink-3">{view.skill.why}</p>
-            <Markdown text={view.skill.idea} className="mt-6 text-[16.5px] leading-relaxed" />
-            <div className="mt-6 dashed p-4">
-              <p className="kicker mb-1">Think of it like this</p>
-              <p className="font-display italic text-[19px] leading-snug">{view.skill.analogy}</p>
-            </div>
-            <div className="mt-8">
-              <TraceStepper trace={view.skill.trace} />
-            </div>
-            <button
-              className="btn mt-8"
-              onClick={() => {
-                setIdeaSeen(true);
-                go(cursor + 1);
-              }}
-            >
-              Got it. Let me try.
-            </button>
-          </div>
-        )}
-
-        {currentItem && intro && (
-          <div key={currentItem.item.id}>
+      <section ref={center} className="pane min-w-0">
+        {!done && (
+          <div className="lesson-bar">
             <span className="tag">
-              RUNG {cursor + 1} · {currentItem.label.toUpperCase()}
+              STEP {cursor + 1} · {current?.type === "idea" ? "THE IDEA" : currentItem?.label.toUpperCase()}
             </span>
-            <h2 className="display text-[30px] md:text-[38px] mt-4">
-              {intro.title} <em>{intro.em}</em>
-            </h2>
-            <p className="mt-2 mb-6 text-[14px] text-ink-3 max-w-[64ch]">{intro.margin}</p>
-            {currentItem.item.kind === "code" && view.judge === "off" && (
-              <div className="mb-5">
-                <JudgeNotice judge={view.judge} />
-              </div>
-            )}
-            <ItemRunner
-              item={currentItem.item}
-              context="lesson"
-              onResult={(r) => onResult(currentItem.item.id, r)}
-              helpTarget={helpSlot}
-            />
-            {canAdvance && (
-              <div className="mt-8 flex items-center gap-4">
-                <button className="btn btn-ink" onClick={() => go(cursor + 1)}>
-                  {cursor + 1 < steps.length ? "Next step →" : "Finish"}
+            <div className="flex items-center gap-2">
+              {view.theory.length > 0 && (
+                <button
+                  type="button"
+                  className="pill"
+                  aria-pressed={shown === "theory"}
+                  onClick={() => open("theory")}
+                  title="Short explanations of what this step uses"
+                >
+                  Theory
+                  {needed.length > 0 && <span className="pill-dot" aria-label="something here you haven't learned yet" />}
                 </button>
-                {!passed[currentItem.item.id] && currentItem.item.role !== "hook" && currentItem.item.role !== "check" && (
-                  <span className="text-[13px] text-ink-3">You can come back to this one.</span>
-                )}
-              </div>
-            )}
-          </div>
-        )}
-
-        {done && (
-          <div className="enter max-w-[680px]">
-            <span className="tag">LADDER DONE</span>
-            <h2 className="display text-[38px] mt-4">
-              {status === "known" ? (
-                <>
-                  Proven. <em>You did that alone.</em>
-                </>
-              ) : (
-                <>
-                  Ladder finished. <em>Not proven yet.</em>
-                </>
               )}
-            </h2>
-            <p className="mt-4 text-[16px] text-ink-2">
-              {status === "known"
-                ? "This skill is green on your map. It will come back as a short review before you'd forget it."
-                : "That's normal. It'll come back as a review soon, and you can prove it then. Every retry still counts as practice."}
-            </p>
-            <div className="mt-8 flex flex-wrap gap-4">
-              {view.next ? (
-                <Link href={`/learn/${view.next.id}`} className="btn" onClick={() => router.refresh()}>
-                  Next: {view.next.title}
-                </Link>
-              ) : (
-                <Link href="/interview" className="btn">
-                  Try the interview room
-                </Link>
+              {coachOk && (
+                <button
+                  type="button"
+                  className="pill"
+                  aria-pressed={shown === "coach"}
+                  onClick={() => open("coach")}
+                  title="Hints one at a time, a coach to ask, and the answer if you choose"
+                >
+                  Hints &amp; coach
+                </button>
               )}
-              <Link href="/today" className="btn btn-paper" onClick={() => router.refresh()}>
-                Back to today
-              </Link>
+              {solo && <span className="font-mono text-[11.5px] text-ink-3">Solo: no hints</span>}
             </div>
           </div>
         )}
+
+        <div className="px-5 md:px-12 pt-6 pb-10">
+          {current?.type === "idea" && (
+            <div className="enter max-w-[760px]">
+              <h2 className="display text-[34px] md:text-[40px]">
+                {view.skill.title}. <em>In three minutes.</em>
+              </h2>
+              <p className="mt-3 text-[15px] text-ink-3">{view.skill.why}</p>
+              <Markdown text={view.skill.idea} className="mt-6 text-[16.5px] leading-relaxed" />
+              {ownMedia
+                .filter((m) => m.kind === "diagram")
+                .slice(0, 1)
+                .map((d) => (
+                  <div key={d.title} className="mt-7">
+                    <Diagram d={d} />
+                  </div>
+                ))}
+              <div className="mt-6 dashed p-4">
+                <p className="kicker mb-1">Think of it like this</p>
+                <p className="font-display italic text-[19px] leading-snug">{view.skill.analogy}</p>
+              </div>
+              <div className="mt-8">
+                <p className="text-[13.5px] text-ink-3 mb-3">Step through it one line at a time. Say what each variable holds before you press Next.</p>
+                <TraceStepper trace={view.skill.trace} />
+              </div>
+              <button
+                className="btn mt-8"
+                onClick={() => {
+                  setIdeaSeen(true);
+                  go(cursor + 1);
+                }}
+              >
+                Got it. Let me try.
+              </button>
+            </div>
+          )}
+
+          {currentItem && intro && (
+            <div key={currentItem.item.id} className="max-w-[860px]">
+              <h2 className="display text-[28px] md:text-[34px]">
+                {intro.title} <em>{intro.em}</em>
+              </h2>
+              <p className="mt-2 mb-6 text-[14px] text-ink-3 max-w-[64ch]">{intro.margin}</p>
+              {currentItem.item.kind === "code" && view.judge === "off" && (
+                <div className="mb-5">
+                  <JudgeNotice judge={view.judge} />
+                </div>
+              )}
+              <ItemRunner
+                item={currentItem.item}
+                context="lesson"
+                onResult={(r) => onResult(currentItem.item.id, r)}
+                helpTarget={helpSlot}
+              />
+              {stuck === currentItem.item.id && coachOk && shown !== "coach" && (
+                <button type="button" className="link-quiet text-[14px] mt-4 enter" onClick={() => setPanel("coach")}>
+                  Stuck? Get a hint →
+                </button>
+              )}
+              {canAdvance && (
+                <div className="mt-8 flex items-center gap-4">
+                  <button className="btn btn-ink" onClick={() => go(cursor + 1)}>
+                    {cursor + 1 < steps.length ? "Next step →" : "Finish"}
+                  </button>
+                  {!passed[currentItem.item.id] && currentItem.item.role !== "hook" && currentItem.item.role !== "check" && (
+                    <span className="text-[13px] text-ink-3">You can come back to this one.</span>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {done && (
+            <div className="enter max-w-[680px]">
+              <span className="tag">LADDER DONE</span>
+              <h2 className="display text-[38px] mt-4">
+                {status === "known" ? (
+                  <>
+                    Proven. <em>You did that alone.</em>
+                  </>
+                ) : (
+                  <>
+                    Ladder finished. <em>Not proven yet.</em>
+                  </>
+                )}
+              </h2>
+              <p className="mt-4 text-[16px] text-ink-2">
+                {status === "known"
+                  ? "This skill is green on your map. It will come back as a short review before you'd forget it."
+                  : "That's normal. It'll come back as a review soon, and you can prove it then. Every retry still counts as practice."}
+              </p>
+              <div className="mt-8 flex flex-wrap gap-4">
+                {view.next ? (
+                  <Link href={`/learn/${view.next.id}`} className="btn" onClick={() => router.refresh()}>
+                    Next: {view.next.title}
+                  </Link>
+                ) : (
+                  <Link href="/interview" className="btn">
+                    Try the interview room
+                  </Link>
+                )}
+                <Link href="/today" className="btn btn-paper" onClick={() => router.refresh()}>
+                  Back to today
+                </Link>
+              </div>
+            </div>
+          )}
+        </div>
       </section>
 
-      <aside className="pane lg:border-l-[1.5px] border-ink bg-paper-2/60 px-5 md:px-7 py-8 lg:py-10 space-y-8">
-        {current?.type === "idea" && (
-          <p className="margin-note">Step through the trace one line at a time. Say what each variable holds before you click Next.</p>
-        )}
-        <div ref={setHelpSlot} className="empty:hidden pb-8 border-b border-rule" />
-        <div>
-          <p className="kicker">You&apos;ll be able to</p>
-          <p className="mt-2 text-[15px]">{view.skill.outcome}</p>
-        </div>
-        {view.prerequisites.length > 0 && (
-          <div>
-            <p className="kicker">Builds on</p>
-            <ul className="mt-2 space-y-1.5">
-              {view.prerequisites.map((p) => (
-                <li key={p.id} className="flex items-center gap-2 text-[14px]">
-                  <Swatch status={p.status} />
-                  <Link href={`/learn/${p.id}`} className="hover:text-red">
-                    {p.title}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+      {shown && <button type="button" className="side-backdrop lg:hidden" aria-label="Close panel" onClick={close} />}
+      <aside className="side-panel" aria-hidden={!shown} inert={!shown}>
+        <div className="side-head">
+          <div className="flex gap-1" role="tablist" aria-label="Side panel">
+            {view.theory.length > 0 && (
+              <button type="button" role="tab" aria-selected={shown === "theory"} className="side-tab" onClick={() => setPanel("theory")}>
+                Theory
+              </button>
+            )}
+            {coachOk && (
+              <button type="button" role="tab" aria-selected={shown === "coach"} className="side-tab" onClick={() => setPanel("coach")}>
+                Hints &amp; coach
+              </button>
+            )}
           </div>
-        )}
-        <div>
-          <p className="kicker">Interviewers ask</p>
-          <ul className="mt-2 space-y-2 text-[14px] text-ink-2">
-            {view.skill.interview.map((f) => (
-              <li key={f} className="border-l-2 border-rule pl-3">
-                {f}
-              </li>
-            ))}
-          </ul>
+          <button type="button" className="side-close" onClick={close} aria-label="Close panel">
+            ×
+          </button>
         </div>
-        <p className="text-[12.5px] text-ink-3">
-          Coach: {view.coachKind === "llm" ? "AI tutor, hints first" : "built-in hints (no AI key set)"}
-        </p>
+
+        <div className="side-body">
+          <div hidden={shown !== "theory"}>
+            {needed.length > 0 && (
+              <p className="text-[13.5px] text-ink-2 mb-4">
+                This step uses things you haven&apos;t learned here yet. Here&apos;s the short version.
+              </p>
+            )}
+            <div className="space-y-6">
+              {view.theory.map((t) => (
+                <details key={t.id} className="theory-item" open={t.reason === "needed"}>
+                  <summary>
+                    <span className="kicker block">
+                      {t.reason === "needed" ? "You'll need this" : t.reason === "refresh" ? "Worth a quick refresh" : "This lesson"}
+                    </span>
+                    <span className="font-semibold">{t.title}</span>
+                  </summary>
+                  <div className="mt-3">
+                    {t.media
+                      .filter((m) => m.kind === "diagram")
+                      .slice(0, 1)
+                      .map((d) => (
+                        <div key={d.title} className="mb-4">
+                          <Diagram d={d} />
+                        </div>
+                      ))}
+                    <Markdown text={t.brief} className="text-[14.5px] leading-relaxed" />
+                    {t.media
+                      .filter((m) => m.kind === "video")
+                      .slice(0, 1)
+                      .map((v) => (
+                        <div key={v.youtube} className="mt-4">
+                          <VideoClip v={v} compact />
+                        </div>
+                      ))}
+                    <Link href={`/roadmap/${t.id}`} className="link-quiet text-[13px] mt-3 inline-block">
+                      Full topic, in depth →
+                    </Link>
+                  </div>
+                </details>
+              ))}
+            </div>
+            {view.prerequisites.length > 0 && (
+              <div className="mt-8">
+                <p className="kicker">Builds on</p>
+                <ul className="mt-2 space-y-1.5">
+                  {view.prerequisites.map((p) => (
+                    <li key={p.id} className="flex items-center gap-2 text-[14px]">
+                      <Swatch status={p.status} />
+                      <Link href={`/learn/${p.id}`} className="hover:text-red">
+                        {p.title}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <div className="mt-8">
+              <p className="kicker">Interviewers ask</p>
+              <ul className="mt-2 space-y-2 text-[14px] text-ink-2">
+                {view.skill.interview.map((f) => (
+                  <li key={f} className="border-l-2 border-rule pl-3">
+                    {f}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          <div hidden={shown !== "coach"}>
+            <div ref={setHelpSlot} />
+            <p className="mt-6 text-[12px] text-ink-3">
+              {view.coachKind === "llm" ? "AI tutor. It gives hints, not answers, unless you ask for the answer." : "Built-in coach (no AI key set). It reads your error and failing tests and asks guiding questions."}
+            </p>
+          </div>
+        </div>
       </aside>
     </div>
   );

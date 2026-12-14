@@ -108,7 +108,8 @@
       }
      ],
      "skill": null,
-     "docs": "https://docs.python.org/3/using/cmdline.html"
+     "docs": "https://docs.python.org/3/using/cmdline.html",
+     "media": []
     },
     {
      "id": "setup-venv",
@@ -229,7 +230,82 @@
       }
      ],
      "skill": null,
-     "docs": "https://docs.python.org/3/library/venv.html"
+     "docs": "https://docs.python.org/3/library/venv.html",
+     "media": [
+      {
+       "kind": "diagram",
+       "title": "One virtual environment per project",
+       "caption": "Each project gets its own folder of packages, so upgrading one project never breaks another.",
+       "boxes": [
+        {
+         "id": "p1",
+         "label": "project A",
+         "sub": null,
+         "col": 0,
+         "row": 0,
+         "tone": "name"
+        },
+        {
+         "id": "p2",
+         "label": "project B",
+         "sub": null,
+         "col": 0,
+         "row": 1,
+         "tone": "name"
+        },
+        {
+         "id": "v1",
+         "label": "A/.venv",
+         "sub": "requests 2.31",
+         "col": 2,
+         "row": 0,
+         "tone": "object"
+        },
+        {
+         "id": "v2",
+         "label": "B/.venv",
+         "sub": "requests 2.20",
+         "col": 2,
+         "row": 1,
+         "tone": "object"
+        },
+        {
+         "id": "py",
+         "label": "Python itself",
+         "sub": "shared",
+         "col": 4,
+         "row": 0,
+         "tone": "muted"
+        }
+       ],
+       "arrows": [
+        {
+         "from": "p1",
+         "to": "v1",
+         "label": null,
+         "dashed": false
+        },
+        {
+         "from": "p2",
+         "to": "v2",
+         "label": null,
+         "dashed": false
+        },
+        {
+         "from": "v1",
+         "to": "py",
+         "label": null,
+         "dashed": true
+        },
+        {
+         "from": "v2",
+         "to": "py",
+         "label": null,
+         "dashed": true
+        }
+       ]
+      }
+     ]
     },
     {
      "id": "setup-tracebacks",
@@ -350,7 +426,8 @@
       }
      ],
      "skill": "py-errors",
-     "docs": "https://docs.python.org/3/library/pdb.html"
+     "docs": "https://docs.python.org/3/library/pdb.html",
+     "media": []
     }
    ]
   },
@@ -481,7 +558,85 @@
       }
      ],
      "skill": "py-basics",
-     "docs": "https://docs.python.org/3/reference/simple_stmts.html#assignment-statements"
+     "docs": "https://docs.python.org/3/reference/simple_stmts.html#assignment-statements",
+     "media": [
+      {
+       "kind": "diagram",
+       "title": "Names point at objects",
+       "caption": "Assignment attaches a name. b = a adds a second name to the same list; it copies nothing.",
+       "boxes": [
+        {
+         "id": "a",
+         "label": "a",
+         "sub": null,
+         "col": 0,
+         "row": 0,
+         "tone": "name"
+        },
+        {
+         "id": "b",
+         "label": "b",
+         "sub": null,
+         "col": 0,
+         "row": 1,
+         "tone": "name"
+        },
+        {
+         "id": "lst",
+         "label": "[1, 2, 3]",
+         "sub": "list object",
+         "col": 2,
+         "row": 0,
+         "tone": "object"
+        },
+        {
+         "id": "x",
+         "label": "x",
+         "sub": null,
+         "col": 0,
+         "row": 2,
+         "tone": "name"
+        },
+        {
+         "id": "five",
+         "label": "5",
+         "sub": "int object",
+         "col": 2,
+         "row": 2,
+         "tone": "object"
+        }
+       ],
+       "arrows": [
+        {
+         "from": "a",
+         "to": "lst",
+         "label": null,
+         "dashed": false
+        },
+        {
+         "from": "b",
+         "to": "lst",
+         "label": "b = a",
+         "dashed": false
+        },
+        {
+         "from": "x",
+         "to": "five",
+         "label": null,
+         "dashed": false
+        }
+       ]
+      },
+      {
+       "kind": "video",
+       "youtube": "_AEJHKGk9ns",
+       "title": "Facts and myths about Python names and values",
+       "by": "Ned Batchelder, PyCon 2015",
+       "why": "The clearest explanation of names, objects and aliasing there is.",
+       "start": null,
+       "end": null
+      }
+     ]
     },
     {
      "id": "basics-numbers",
@@ -603,7 +758,8 @@
       }
      ],
      "skill": "py-basics",
-     "docs": "https://docs.python.org/3/library/stdtypes.html#numeric-types-int-float-complex"
+     "docs": "https://docs.python.org/3/library/stdtypes.html#numeric-types-int-float-complex",
+     "media": []
     },
     {
      "id": "basics-bool-none",
@@ -726,7 +882,8 @@
       }
      ],
      "skill": "py-conditions",
-     "docs": "https://docs.python.org/3/library/stdtypes.html#truth-value-testing"
+     "docs": "https://docs.python.org/3/library/stdtypes.html#truth-value-testing",
+     "media": []
     },
     {
      "id": "basics-strings",
@@ -847,7 +1004,8 @@
       }
      ],
      "skill": "py-strings",
-     "docs": "https://docs.python.org/3/library/stdtypes.html#text-sequence-type-str"
+     "docs": "https://docs.python.org/3/library/stdtypes.html#text-sequence-type-str",
+     "media": []
     },
     {
      "id": "basics-string-methods",
@@ -969,7 +1127,8 @@
       }
      ],
      "skill": "py-strings",
-     "docs": "https://docs.python.org/3/library/stdtypes.html#string-methods"
+     "docs": "https://docs.python.org/3/library/stdtypes.html#string-methods",
+     "media": []
     },
     {
      "id": "basics-io",
@@ -1085,7 +1244,8 @@
       }
      ],
      "skill": "py-basics",
-     "docs": "https://docs.python.org/3/library/functions.html#input"
+     "docs": "https://docs.python.org/3/library/functions.html#input",
+     "media": []
     },
     {
      "id": "basics-conditions",
@@ -1189,7 +1349,8 @@
       }
      ],
      "skill": "py-conditions",
-     "docs": "https://docs.python.org/3/reference/compound_stmts.html#the-if-statement"
+     "docs": "https://docs.python.org/3/reference/compound_stmts.html#the-if-statement",
+     "media": []
     },
     {
      "id": "basics-loops",
@@ -1310,7 +1471,18 @@
       }
      ],
      "skill": "py-loops",
-     "docs": "https://docs.python.org/3/tutorial/controlflow.html"
+     "docs": "https://docs.python.org/3/tutorial/controlflow.html",
+     "media": [
+      {
+       "kind": "video",
+       "youtube": "EnSu9hHGq5o",
+       "title": "Loop like a native",
+       "by": "Ned Batchelder, PyCon 2013",
+       "why": "How for loops really work, and how to stop writing index loops.",
+       "start": null,
+       "end": null
+      }
+     ]
     },
     {
      "id": "basics-style",
@@ -1412,7 +1584,18 @@
       }
      ],
      "skill": null,
-     "docs": "https://peps.python.org/pep-0008/"
+     "docs": "https://peps.python.org/pep-0008/",
+     "media": [
+      {
+       "kind": "video",
+       "youtube": "wf-BqAjZb8M",
+       "title": "Beyond PEP 8: best practices for beautiful, intelligible code",
+       "by": "Raymond Hettinger, PyCon 2015",
+       "why": "Why style rules matter less than clear code, with a real refactor.",
+       "start": null,
+       "end": null
+      }
+     ]
     }
    ]
   },
@@ -1534,7 +1717,8 @@
       }
      ],
      "skill": "py-lists",
-     "docs": "https://docs.python.org/3/tutorial/datastructures.html#more-on-lists"
+     "docs": "https://docs.python.org/3/tutorial/datastructures.html#more-on-lists",
+     "media": []
     },
     {
      "id": "ds-sorting",
@@ -1658,7 +1842,8 @@
       }
      ],
      "skill": "py-comprehensions",
-     "docs": "https://docs.python.org/3/howto/sorting.html"
+     "docs": "https://docs.python.org/3/howto/sorting.html",
+     "media": []
     },
     {
      "id": "ds-tuples",
@@ -1780,7 +1965,8 @@
       }
      ],
      "skill": "py-tuples-sets",
-     "docs": "https://docs.python.org/3/tutorial/datastructures.html#tuples-and-sequences"
+     "docs": "https://docs.python.org/3/tutorial/datastructures.html#tuples-and-sequences",
+     "media": []
     },
     {
      "id": "ds-dicts",
@@ -1912,7 +2098,91 @@
       }
      ],
      "skill": "py-dicts",
-     "docs": "https://docs.python.org/3/library/stdtypes.html#mapping-types-dict"
+     "docs": "https://docs.python.org/3/library/stdtypes.html#mapping-types-dict",
+     "media": [
+      {
+       "kind": "diagram",
+       "title": "How a dict finds a key",
+       "caption": "The key is hashed, the hash picks a slot, then == confirms it is really the same key. That's why lookups are O(1) on average.",
+       "boxes": [
+        {
+         "id": "key",
+         "label": "'apple'",
+         "sub": "key",
+         "col": 0,
+         "row": 0,
+         "tone": "name"
+        },
+        {
+         "id": "hash",
+         "label": "hash('apple')",
+         "sub": "big integer",
+         "col": 1,
+         "row": 0,
+         "tone": "plain"
+        },
+        {
+         "id": "slot",
+         "label": "slot 5",
+         "sub": "hash % table size",
+         "col": 2,
+         "row": 0,
+         "tone": "plain"
+        },
+        {
+         "id": "eq",
+         "label": "key == 'apple'?",
+         "sub": "check for a collision",
+         "col": 3,
+         "row": 0,
+         "tone": "plain"
+        },
+        {
+         "id": "val",
+         "label": "value",
+         "sub": null,
+         "col": 4,
+         "row": 0,
+         "tone": "object"
+        }
+       ],
+       "arrows": [
+        {
+         "from": "key",
+         "to": "hash",
+         "label": null,
+         "dashed": false
+        },
+        {
+         "from": "hash",
+         "to": "slot",
+         "label": null,
+         "dashed": false
+        },
+        {
+         "from": "slot",
+         "to": "eq",
+         "label": null,
+         "dashed": false
+        },
+        {
+         "from": "eq",
+         "to": "val",
+         "label": "yes",
+         "dashed": false
+        }
+       ]
+      },
+      {
+       "kind": "video",
+       "youtube": "npw4s1QTmPg",
+       "title": "Modern Python dictionaries",
+       "by": "Raymond Hettinger, PyCon 2017",
+       "why": "How dicts got fast and compact, from the person who explains it best.",
+       "start": null,
+       "end": null
+      }
+     ]
     },
     {
      "id": "ds-sets",
@@ -2031,7 +2301,8 @@
       }
      ],
      "skill": "py-tuples-sets",
-     "docs": "https://docs.python.org/3/library/stdtypes.html#set-types-set-frozenset"
+     "docs": "https://docs.python.org/3/library/stdtypes.html#set-types-set-frozenset",
+     "media": []
     },
     {
      "id": "ds-comprehensions",
@@ -2155,7 +2426,8 @@
       }
      ],
      "skill": "py-comprehensions",
-     "docs": "https://docs.python.org/3/tutorial/datastructures.html#list-comprehensions"
+     "docs": "https://docs.python.org/3/tutorial/datastructures.html#list-comprehensions",
+     "media": []
     },
     {
      "id": "ds-looping",
@@ -2275,7 +2547,18 @@
       }
      ],
      "skill": "py-comprehensions",
-     "docs": "https://docs.python.org/3/tutorial/datastructures.html#looping-techniques"
+     "docs": "https://docs.python.org/3/tutorial/datastructures.html#looping-techniques",
+     "media": [
+      {
+       "kind": "video",
+       "youtube": "OSGv2VnC0go",
+       "title": "Transforming code into beautiful, idiomatic Python",
+       "by": "Raymond Hettinger, PyCon 2013",
+       "why": "Dozens of small rewrites: enumerate, zip, dict tricks and more.",
+       "start": null,
+       "end": null
+      }
+     ]
     },
     {
      "id": "ds-mutability",
@@ -2405,7 +2688,105 @@
       }
      ],
      "skill": "pyi-mutability",
-     "docs": "https://docs.python.org/3/library/copy.html"
+     "docs": "https://docs.python.org/3/library/copy.html",
+     "media": [
+      {
+       "kind": "diagram",
+       "title": "Alias, shallow copy, deep copy",
+       "caption": "A shallow copy makes a new outer list but shares the inner ones. Only deepcopy copies all the way down.",
+       "boxes": [
+        {
+         "id": "a",
+         "label": "a",
+         "sub": null,
+         "col": 0,
+         "row": 0,
+         "tone": "name"
+        },
+        {
+         "id": "alias",
+         "label": "alias = a",
+         "sub": null,
+         "col": 0,
+         "row": 1,
+         "tone": "name"
+        },
+        {
+         "id": "shallow",
+         "label": "s = a.copy()",
+         "sub": null,
+         "col": 0,
+         "row": 2,
+         "tone": "name"
+        },
+        {
+         "id": "outer",
+         "label": "outer list",
+         "sub": "[ •, • ]",
+         "col": 2,
+         "row": 0,
+         "tone": "object"
+        },
+        {
+         "id": "outer2",
+         "label": "new outer list",
+         "sub": "[ •, • ]",
+         "col": 2,
+         "row": 2,
+         "tone": "object"
+        },
+        {
+         "id": "inner",
+         "label": "inner lists",
+         "sub": "[1, 2]  [3, 4]",
+         "col": 4,
+         "row": 1,
+         "tone": "accent"
+        }
+       ],
+       "arrows": [
+        {
+         "from": "a",
+         "to": "outer",
+         "label": null,
+         "dashed": false
+        },
+        {
+         "from": "alias",
+         "to": "outer",
+         "label": null,
+         "dashed": false
+        },
+        {
+         "from": "shallow",
+         "to": "outer2",
+         "label": null,
+         "dashed": false
+        },
+        {
+         "from": "outer",
+         "to": "inner",
+         "label": null,
+         "dashed": false
+        },
+        {
+         "from": "outer2",
+         "to": "inner",
+         "label": "shared",
+         "dashed": false
+        }
+       ]
+      },
+      {
+       "kind": "video",
+       "youtube": "_AEJHKGk9ns",
+       "title": "Facts and myths about Python names and values",
+       "by": "Ned Batchelder, PyCon 2015",
+       "why": "The clearest explanation of names, objects and aliasing there is.",
+       "start": null,
+       "end": null
+      }
+     ]
     },
     {
      "id": "ds-identity",
@@ -2526,7 +2907,8 @@
       }
      ],
      "skill": "pyi-mutability",
-     "docs": "https://docs.python.org/3/reference/expressions.html#is-not"
+     "docs": "https://docs.python.org/3/reference/expressions.html#is-not",
+     "media": []
     },
     {
      "id": "ds-complexity",
@@ -2657,7 +3039,66 @@
       }
      ],
      "skill": "dsa-complexity",
-     "docs": "https://docs.python.org/3/faq/design.html#how-are-lists-implemented-in-cpython"
+     "docs": "https://docs.python.org/3/faq/design.html#how-are-lists-implemented-in-cpython",
+     "media": [
+      {
+       "kind": "diagram",
+       "title": "Common costs",
+       "caption": "Membership in a set or dict is O(1) on average. In a list it is O(n): Python checks each item.",
+       "boxes": [
+        {
+         "id": "set",
+         "label": "x in set / dict",
+         "sub": "O(1)",
+         "col": 0,
+         "row": 0,
+         "tone": "accent"
+        },
+        {
+         "id": "app",
+         "label": "list.append",
+         "sub": "O(1)",
+         "col": 0,
+         "row": 1,
+         "tone": "plain"
+        },
+        {
+         "id": "lin",
+         "label": "x in list",
+         "sub": "O(n)",
+         "col": 2,
+         "row": 0,
+         "tone": "object"
+        },
+        {
+         "id": "ins",
+         "label": "list.insert(0, x)",
+         "sub": "O(n)",
+         "col": 2,
+         "row": 1,
+         "tone": "object"
+        },
+        {
+         "id": "sort",
+         "label": "sorted(items)",
+         "sub": "O(n log n)",
+         "col": 4,
+         "row": 0,
+         "tone": "plain"
+        }
+       ],
+       "arrows": []
+      },
+      {
+       "kind": "video",
+       "youtube": "duvZ-2UK0fc",
+       "title": "Big-O: how code slows as data grows",
+       "by": "Ned Batchelder, PyCon 2018",
+       "why": "Big-O explained without maths jargon, with Python examples.",
+       "start": null,
+       "end": null
+      }
+     ]
     },
     {
      "id": "ds-unicode-bytes",
@@ -2781,7 +3222,18 @@
       }
      ],
      "skill": null,
-     "docs": "https://docs.python.org/3/howto/unicode.html"
+     "docs": "https://docs.python.org/3/howto/unicode.html",
+     "media": [
+      {
+       "kind": "video",
+       "youtube": "sgHbC6udIqc",
+       "title": "Pragmatic Unicode, or, how do I stop the pain?",
+       "by": "Ned Batchelder, PyCon 2012",
+       "why": "Bytes vs text, and the rules that end encoding errors.",
+       "start": null,
+       "end": null
+      }
+     ]
     }
    ]
   },
@@ -2913,7 +3365,18 @@
       }
      ],
      "skill": "py-functions",
-     "docs": "https://docs.python.org/3/tutorial/controlflow.html#defining-functions"
+     "docs": "https://docs.python.org/3/tutorial/controlflow.html#defining-functions",
+     "media": [
+      {
+       "kind": "video",
+       "youtube": "rrBJVMyD-Gs",
+       "title": "HOWTO write a function",
+       "by": "Jack Diederich, PyCon 2018",
+       "why": "What makes a function easy to read, call and change.",
+       "start": null,
+       "end": null
+      }
+     ]
     },
     {
      "id": "fn-arguments",
@@ -3029,7 +3492,8 @@
       }
      ],
      "skill": "py-functions",
-     "docs": "https://docs.python.org/3/tutorial/controlflow.html#special-parameters"
+     "docs": "https://docs.python.org/3/tutorial/controlflow.html#special-parameters",
+     "media": []
     },
     {
      "id": "fn-varargs",
@@ -3143,7 +3607,8 @@
       }
      ],
      "skill": "py-functions",
-     "docs": "https://docs.python.org/3/tutorial/controlflow.html#arbitrary-argument-lists"
+     "docs": "https://docs.python.org/3/tutorial/controlflow.html#arbitrary-argument-lists",
+     "media": []
     },
     {
      "id": "fn-mutable-default",
@@ -3257,7 +3722,8 @@
       }
      ],
      "skill": "pyi-mutability",
-     "docs": "https://docs.python.org/3/reference/compound_stmts.html#function-definitions"
+     "docs": "https://docs.python.org/3/reference/compound_stmts.html#function-definitions",
+     "media": []
     },
     {
      "id": "fn-scope",
@@ -3382,7 +3848,91 @@
       }
      ],
      "skill": "py-scope",
-     "docs": "https://docs.python.org/3/reference/executionmodel.html#resolution-of-names"
+     "docs": "https://docs.python.org/3/reference/executionmodel.html#resolution-of-names",
+     "media": [
+      {
+       "kind": "diagram",
+       "title": "Where Python looks up a name",
+       "caption": "Local first, then any enclosing functions, then the module's globals, then built-ins. First match wins.",
+       "boxes": [
+        {
+         "id": "l",
+         "label": "Local",
+         "sub": "inside this function",
+         "col": 0,
+         "row": 0,
+         "tone": "accent"
+        },
+        {
+         "id": "e",
+         "label": "Enclosing",
+         "sub": "outer functions",
+         "col": 1,
+         "row": 0,
+         "tone": "plain"
+        },
+        {
+         "id": "g",
+         "label": "Global",
+         "sub": "the module",
+         "col": 2,
+         "row": 0,
+         "tone": "plain"
+        },
+        {
+         "id": "b",
+         "label": "Built-in",
+         "sub": "len, print, list ...",
+         "col": 3,
+         "row": 0,
+         "tone": "plain"
+        },
+        {
+         "id": "err",
+         "label": "NameError",
+         "sub": null,
+         "col": 4,
+         "row": 0,
+         "tone": "muted"
+        }
+       ],
+       "arrows": [
+        {
+         "from": "l",
+         "to": "e",
+         "label": "not found",
+         "dashed": false
+        },
+        {
+         "from": "e",
+         "to": "g",
+         "label": null,
+         "dashed": false
+        },
+        {
+         "from": "g",
+         "to": "b",
+         "label": null,
+         "dashed": false
+        },
+        {
+         "from": "b",
+         "to": "err",
+         "label": null,
+         "dashed": false
+        }
+       ]
+      },
+      {
+       "kind": "video",
+       "youtube": "QVdf0LgmICw",
+       "title": "Variable scope: the LEGB rule, global and nonlocal",
+       "by": "Corey Schafer",
+       "why": "Walks through each scope with small examples.",
+       "start": null,
+       "end": null
+      }
+     ]
     },
     {
      "id": "fn-closures",
@@ -3497,7 +4047,68 @@
       }
      ],
      "skill": "py-scope",
-     "docs": "https://docs.python.org/3/reference/executionmodel.html#binding-of-names"
+     "docs": "https://docs.python.org/3/reference/executionmodel.html#binding-of-names",
+     "media": [
+      {
+       "kind": "diagram",
+       "title": "A closure keeps its variables",
+       "caption": "make_counter returns inner. inner still reaches count through a cell, after make_counter has finished.",
+       "boxes": [
+        {
+         "id": "outer",
+         "label": "make_counter()",
+         "sub": "has finished",
+         "col": 0,
+         "row": 0,
+         "tone": "plain"
+        },
+        {
+         "id": "inner",
+         "label": "inner",
+         "sub": "the returned function",
+         "col": 0,
+         "row": 1,
+         "tone": "name"
+        },
+        {
+         "id": "cell",
+         "label": "cell",
+         "sub": "shared box",
+         "col": 2,
+         "row": 1,
+         "tone": "plain"
+        },
+        {
+         "id": "count",
+         "label": "count = 3",
+         "sub": null,
+         "col": 4,
+         "row": 1,
+         "tone": "object"
+        }
+       ],
+       "arrows": [
+        {
+         "from": "outer",
+         "to": "inner",
+         "label": "returns",
+         "dashed": true
+        },
+        {
+         "from": "inner",
+         "to": "cell",
+         "label": "__closure__",
+         "dashed": false
+        },
+        {
+         "from": "cell",
+         "to": "count",
+         "label": null,
+         "dashed": false
+        }
+       ]
+      }
+     ]
     },
     {
      "id": "fn-lambda-hof",
@@ -3613,7 +4224,8 @@
       }
      ],
      "skill": "py-comprehensions",
-     "docs": "https://docs.python.org/3/howto/functional.html"
+     "docs": "https://docs.python.org/3/howto/functional.html",
+     "media": []
     },
     {
      "id": "fn-recursion",
@@ -3736,7 +4348,82 @@
       }
      ],
      "skill": "dsa-recursion",
-     "docs": "https://docs.python.org/3/library/functools.html#functools.cache"
+     "docs": "https://docs.python.org/3/library/functools.html#functools.cache",
+     "media": [
+      {
+       "kind": "diagram",
+       "title": "The call stack for fact(3)",
+       "caption": "Each call gets its own frame on top. Frames return in reverse order. Too many frames: RecursionError.",
+       "boxes": [
+        {
+         "id": "f1",
+         "label": "fact(1)",
+         "sub": "returns 1",
+         "col": 0,
+         "row": 0,
+         "tone": "accent"
+        },
+        {
+         "id": "f2",
+         "label": "fact(2)",
+         "sub": "waits, then 2 * 1",
+         "col": 0,
+         "row": 1,
+         "tone": "plain"
+        },
+        {
+         "id": "f3",
+         "label": "fact(3)",
+         "sub": "waits, then 3 * 2",
+         "col": 0,
+         "row": 2,
+         "tone": "plain"
+        },
+        {
+         "id": "main",
+         "label": "<module>",
+         "sub": "print(fact(3))",
+         "col": 0,
+         "row": 3,
+         "tone": "muted"
+        },
+        {
+         "id": "r",
+         "label": "6",
+         "sub": "printed",
+         "col": 2,
+         "row": 3,
+         "tone": "object"
+        }
+       ],
+       "arrows": [
+        {
+         "from": "f1",
+         "to": "f2",
+         "label": "1",
+         "dashed": false
+        },
+        {
+         "from": "f2",
+         "to": "f3",
+         "label": "2",
+         "dashed": false
+        },
+        {
+         "from": "f3",
+         "to": "main",
+         "label": "6",
+         "dashed": false
+        },
+        {
+         "from": "main",
+         "to": "r",
+         "label": null,
+         "dashed": false
+        }
+       ]
+      }
+     ]
     },
     {
      "id": "fn-decorators",
@@ -3861,7 +4548,63 @@
       }
      ],
      "skill": "pyi-decorators",
-     "docs": "https://docs.python.org/3/glossary.html#term-decorator"
+     "docs": "https://docs.python.org/3/glossary.html#term-decorator",
+     "media": [
+      {
+       "kind": "diagram",
+       "title": "@timer is just f = timer(f)",
+       "caption": "The decorator takes your function and returns a wrapper. Calls now go to the wrapper, which calls the original.",
+       "boxes": [
+        {
+         "id": "call",
+         "label": "f(x)",
+         "sub": "your call",
+         "col": 0,
+         "row": 0,
+         "tone": "name"
+        },
+        {
+         "id": "wrapper",
+         "label": "wrapper(*args)",
+         "sub": "before / after code",
+         "col": 2,
+         "row": 0,
+         "tone": "accent"
+        },
+        {
+         "id": "orig",
+         "label": "original f",
+         "sub": "the real work",
+         "col": 4,
+         "row": 0,
+         "tone": "object"
+        }
+       ],
+       "arrows": [
+        {
+         "from": "call",
+         "to": "wrapper",
+         "label": null,
+         "dashed": false
+        },
+        {
+         "from": "wrapper",
+         "to": "orig",
+         "label": "calls",
+         "dashed": false
+        }
+       ]
+      },
+      {
+       "kind": "video",
+       "youtube": "FsAPt_9Bf3U",
+       "title": "Decorators",
+       "by": "Corey Schafer",
+       "why": "Builds a decorator step by step, from closures to real use.",
+       "start": null,
+       "end": null
+      }
+     ]
     }
    ]
   },
@@ -3999,7 +4742,74 @@
       }
      ],
      "skill": "py-errors",
-     "docs": "https://docs.python.org/3/tutorial/errors.html"
+     "docs": "https://docs.python.org/3/tutorial/errors.html",
+     "media": [
+      {
+       "kind": "diagram",
+       "title": "try, except, else, finally",
+       "caption": "else runs only when nothing was raised. finally runs no matter what, even after return.",
+       "boxes": [
+        {
+         "id": "try",
+         "label": "try:",
+         "sub": "risky code",
+         "col": 0,
+         "row": 1,
+         "tone": "plain"
+        },
+        {
+         "id": "exc",
+         "label": "except E:",
+         "sub": "if E was raised",
+         "col": 2,
+         "row": 0,
+         "tone": "accent"
+        },
+        {
+         "id": "els",
+         "label": "else:",
+         "sub": "if nothing was raised",
+         "col": 2,
+         "row": 2,
+         "tone": "plain"
+        },
+        {
+         "id": "fin",
+         "label": "finally:",
+         "sub": "always runs",
+         "col": 4,
+         "row": 1,
+         "tone": "object"
+        }
+       ],
+       "arrows": [
+        {
+         "from": "try",
+         "to": "exc",
+         "label": "raised",
+         "dashed": false
+        },
+        {
+         "from": "try",
+         "to": "els",
+         "label": "ok",
+         "dashed": false
+        },
+        {
+         "from": "exc",
+         "to": "fin",
+         "label": null,
+         "dashed": false
+        },
+        {
+         "from": "els",
+         "to": "fin",
+         "label": null,
+         "dashed": false
+        }
+       ]
+      }
+     ]
     },
     {
      "id": "err-raise-custom",
@@ -4123,7 +4933,8 @@
       }
      ],
      "skill": "py-errors",
-     "docs": "https://docs.python.org/3/tutorial/errors.html#raising-exceptions"
+     "docs": "https://docs.python.org/3/tutorial/errors.html#raising-exceptions",
+     "media": []
     },
     {
      "id": "err-context-managers",
@@ -4241,7 +5052,63 @@
       }
      ],
      "skill": "py-files-modules",
-     "docs": "https://docs.python.org/3/library/contextlib.html"
+     "docs": "https://docs.python.org/3/library/contextlib.html",
+     "media": [
+      {
+       "kind": "diagram",
+       "title": "What with does",
+       "caption": "__exit__ always runs, even if the body raises. It gets the exception and can choose to swallow it.",
+       "boxes": [
+        {
+         "id": "enter",
+         "label": "__enter__()",
+         "sub": "open, lock, connect",
+         "col": 0,
+         "row": 0,
+         "tone": "plain"
+        },
+        {
+         "id": "body",
+         "label": "with block",
+         "sub": "your code",
+         "col": 2,
+         "row": 0,
+         "tone": "accent"
+        },
+        {
+         "id": "exit",
+         "label": "__exit__(exc)",
+         "sub": "close, unlock",
+         "col": 4,
+         "row": 0,
+         "tone": "object"
+        }
+       ],
+       "arrows": [
+        {
+         "from": "enter",
+         "to": "body",
+         "label": "as f",
+         "dashed": false
+        },
+        {
+         "from": "body",
+         "to": "exit",
+         "label": "done or raised",
+         "dashed": false
+        }
+       ]
+      },
+      {
+       "kind": "video",
+       "youtube": "-aKFBoZpiqA",
+       "title": "Context managers",
+       "by": "Corey Schafer",
+       "why": "Writes a context manager as a class and with contextlib.",
+       "start": null,
+       "end": null
+      }
+     ]
     },
     {
      "id": "files-text",
@@ -4364,7 +5231,8 @@
       }
      ],
      "skill": "py-files-modules",
-     "docs": "https://docs.python.org/3/library/functions.html#open"
+     "docs": "https://docs.python.org/3/library/functions.html#open",
+     "media": []
     },
     {
      "id": "files-pathlib",
@@ -4488,7 +5356,8 @@
       }
      ],
      "skill": null,
-     "docs": "https://docs.python.org/3/library/pathlib.html"
+     "docs": "https://docs.python.org/3/library/pathlib.html",
+     "media": []
     },
     {
      "id": "files-json-csv",
@@ -4611,7 +5480,8 @@
       }
      ],
      "skill": "py-files-modules",
-     "docs": "https://docs.python.org/3/library/json.html"
+     "docs": "https://docs.python.org/3/library/json.html",
+     "media": []
     }
    ]
   },
@@ -4745,7 +5615,88 @@
       }
      ],
      "skill": "py-files-modules",
-     "docs": "https://docs.python.org/3/tutorial/modules.html"
+     "docs": "https://docs.python.org/3/tutorial/modules.html",
+     "media": [
+      {
+       "kind": "diagram",
+       "title": "What import does",
+       "caption": "The first import runs the module once and caches it in sys.modules. Every later import gets the cached module.",
+       "boxes": [
+        {
+         "id": "imp",
+         "label": "import shop",
+         "sub": null,
+         "col": 0,
+         "row": 0,
+         "tone": "name"
+        },
+        {
+         "id": "cache",
+         "label": "sys.modules",
+         "sub": "already loaded?",
+         "col": 2,
+         "row": 0,
+         "tone": "plain"
+        },
+        {
+         "id": "find",
+         "label": "search sys.path",
+         "sub": "find shop.py",
+         "col": 2,
+         "row": 1,
+         "tone": "plain"
+        },
+        {
+         "id": "run",
+         "label": "run the file once",
+         "sub": null,
+         "col": 4,
+         "row": 1,
+         "tone": "accent"
+        },
+        {
+         "id": "mod",
+         "label": "module object",
+         "sub": null,
+         "col": 4,
+         "row": 0,
+         "tone": "object"
+        }
+       ],
+       "arrows": [
+        {
+         "from": "imp",
+         "to": "cache",
+         "label": null,
+         "dashed": false
+        },
+        {
+         "from": "cache",
+         "to": "mod",
+         "label": "yes",
+         "dashed": false
+        },
+        {
+         "from": "cache",
+         "to": "find",
+         "label": "no",
+         "dashed": false
+        },
+        {
+         "from": "find",
+         "to": "run",
+         "label": null,
+         "dashed": false
+        },
+        {
+         "from": "run",
+         "to": "mod",
+         "label": "store",
+         "dashed": false
+        }
+       ]
+      }
+     ]
     },
     {
      "id": "mod-packages",
@@ -4870,7 +5821,18 @@
       }
      ],
      "skill": null,
-     "docs": "https://docs.python.org/3/reference/import.html#packages"
+     "docs": "https://docs.python.org/3/reference/import.html#packages",
+     "media": [
+      {
+       "kind": "video",
+       "youtube": "0oTh1CXRaQ0",
+       "title": "Modules and packages: live and let die!",
+       "by": "David Beazley, PyCon 2015",
+       "why": "Everything about import, packages and the module cache.",
+       "start": null,
+       "end": null
+      }
+     ]
     },
     {
      "id": "mod-import-system",
@@ -5001,7 +5963,97 @@
       }
      ],
      "skill": null,
-     "docs": "https://docs.python.org/3/reference/import.html"
+     "docs": "https://docs.python.org/3/reference/import.html",
+     "media": [
+      {
+       "kind": "diagram",
+       "title": "What import does",
+       "caption": "The first import runs the module once and caches it in sys.modules. Every later import gets the cached module.",
+       "boxes": [
+        {
+         "id": "imp",
+         "label": "import shop",
+         "sub": null,
+         "col": 0,
+         "row": 0,
+         "tone": "name"
+        },
+        {
+         "id": "cache",
+         "label": "sys.modules",
+         "sub": "already loaded?",
+         "col": 2,
+         "row": 0,
+         "tone": "plain"
+        },
+        {
+         "id": "find",
+         "label": "search sys.path",
+         "sub": "find shop.py",
+         "col": 2,
+         "row": 1,
+         "tone": "plain"
+        },
+        {
+         "id": "run",
+         "label": "run the file once",
+         "sub": null,
+         "col": 4,
+         "row": 1,
+         "tone": "accent"
+        },
+        {
+         "id": "mod",
+         "label": "module object",
+         "sub": null,
+         "col": 4,
+         "row": 0,
+         "tone": "object"
+        }
+       ],
+       "arrows": [
+        {
+         "from": "imp",
+         "to": "cache",
+         "label": null,
+         "dashed": false
+        },
+        {
+         "from": "cache",
+         "to": "mod",
+         "label": "yes",
+         "dashed": false
+        },
+        {
+         "from": "cache",
+         "to": "find",
+         "label": "no",
+         "dashed": false
+        },
+        {
+         "from": "find",
+         "to": "run",
+         "label": null,
+         "dashed": false
+        },
+        {
+         "from": "run",
+         "to": "mod",
+         "label": "store",
+         "dashed": false
+        }
+       ]
+      },
+      {
+       "kind": "video",
+       "youtube": "0oTh1CXRaQ0",
+       "title": "Modules and packages: live and let die!",
+       "by": "David Beazley, PyCon 2015",
+       "why": "Everything about import, packages and the module cache.",
+       "start": null,
+       "end": null
+      }
+     ]
     }
    ]
   },
@@ -5111,7 +6163,27 @@
       }
      ],
      "skill": "py-classes",
-     "docs": "https://docs.python.org/3/tutorial/classes.html"
+     "docs": "https://docs.python.org/3/tutorial/classes.html",
+     "media": [
+      {
+       "kind": "video",
+       "youtube": "HTLu2DFOdTg",
+       "title": "Python's class development toolkit",
+       "by": "Raymond Hettinger, PyCon 2013",
+       "why": "Instance, class and static methods and properties, shown on one evolving class.",
+       "start": null,
+       "end": null
+      },
+      {
+       "kind": "video",
+       "youtube": "o9pEzgHorH0",
+       "title": "Stop writing classes",
+       "by": "Jack Diederich, PyCon 2012",
+       "why": "When a function beats a class. A good check on over-engineering.",
+       "start": null,
+       "end": null
+      }
+     ]
     },
     {
      "id": "oop-attributes",
@@ -5209,7 +6281,82 @@
       }
      ],
      "skill": "py-classes",
-     "docs": "https://docs.python.org/3/tutorial/classes.html#class-and-instance-variables"
+     "docs": "https://docs.python.org/3/tutorial/classes.html#class-and-instance-variables",
+     "media": [
+      {
+       "kind": "diagram",
+       "title": "Instance first, then class",
+       "caption": "obj.x looks in the instance's __dict__, then the class, then the parents. Assigning obj.x always writes to the instance.",
+       "boxes": [
+        {
+         "id": "obj",
+         "label": "obj.x",
+         "sub": null,
+         "col": 0,
+         "row": 0,
+         "tone": "name"
+        },
+        {
+         "id": "inst",
+         "label": "obj.__dict__",
+         "sub": "instance attributes",
+         "col": 1,
+         "row": 0,
+         "tone": "accent"
+        },
+        {
+         "id": "cls",
+         "label": "Dog.__dict__",
+         "sub": "class attributes, methods",
+         "col": 2,
+         "row": 0,
+         "tone": "plain"
+        },
+        {
+         "id": "base",
+         "label": "Animal ... object",
+         "sub": "parents, by MRO",
+         "col": 3,
+         "row": 0,
+         "tone": "plain"
+        },
+        {
+         "id": "err",
+         "label": "AttributeError",
+         "sub": null,
+         "col": 4,
+         "row": 0,
+         "tone": "muted"
+        }
+       ],
+       "arrows": [
+        {
+         "from": "obj",
+         "to": "inst",
+         "label": null,
+         "dashed": false
+        },
+        {
+         "from": "inst",
+         "to": "cls",
+         "label": "not found",
+         "dashed": false
+        },
+        {
+         "from": "cls",
+         "to": "base",
+         "label": null,
+         "dashed": false
+        },
+        {
+         "from": "base",
+         "to": "err",
+         "label": null,
+         "dashed": false
+        }
+       ]
+      }
+     ]
     },
     {
      "id": "oop-methods",
@@ -5306,7 +6453,18 @@
       }
      ],
      "skill": "pyi-oop-deeper",
-     "docs": "https://docs.python.org/3/library/functions.html#classmethod"
+     "docs": "https://docs.python.org/3/library/functions.html#classmethod",
+     "media": [
+      {
+       "kind": "video",
+       "youtube": "HTLu2DFOdTg",
+       "title": "Python's class development toolkit",
+       "by": "Raymond Hettinger, PyCon 2013",
+       "why": "Instance, class and static methods and properties, shown on one evolving class.",
+       "start": null,
+       "end": null
+      }
+     ]
     },
     {
      "id": "oop-properties",
@@ -5413,7 +6571,8 @@
       }
      ],
      "skill": "pyi-oop-deeper",
-     "docs": "https://docs.python.org/3/library/functions.html#property"
+     "docs": "https://docs.python.org/3/library/functions.html#property",
+     "media": []
     },
     {
      "id": "oop-inheritance",
@@ -5532,7 +6691,18 @@
       }
      ],
      "skill": "py-classes",
-     "docs": "https://docs.python.org/3/tutorial/classes.html#inheritance"
+     "docs": "https://docs.python.org/3/tutorial/classes.html#inheritance",
+     "media": [
+      {
+       "kind": "video",
+       "youtube": "EiOglTERPEo",
+       "title": "Super considered super!",
+       "by": "Raymond Hettinger, PyCon 2015",
+       "why": "What super() actually does, and why the MRO makes it powerful.",
+       "start": null,
+       "end": null
+      }
+     ]
     },
     {
      "id": "oop-mro",
@@ -5638,7 +6808,91 @@
       }
      ],
      "skill": "pyi-oop-deeper",
-     "docs": "https://docs.python.org/3/howto/mro.html"
+     "docs": "https://docs.python.org/3/howto/mro.html",
+     "media": [
+      {
+       "kind": "diagram",
+       "title": "The diamond and the MRO",
+       "caption": "class D(B, C). Python looks in D, B, C, then A, each once. super() follows this order, not just the parent.",
+       "boxes": [
+        {
+         "id": "a",
+         "label": "A",
+         "sub": null,
+         "col": 1,
+         "row": 0,
+         "tone": "muted"
+        },
+        {
+         "id": "b",
+         "label": "B(A)",
+         "sub": null,
+         "col": 0,
+         "row": 1,
+         "tone": "plain"
+        },
+        {
+         "id": "c",
+         "label": "C(A)",
+         "sub": null,
+         "col": 2,
+         "row": 1,
+         "tone": "plain"
+        },
+        {
+         "id": "d",
+         "label": "D(B, C)",
+         "sub": null,
+         "col": 1,
+         "row": 2,
+         "tone": "accent"
+        },
+        {
+         "id": "mro",
+         "label": "D → B → C → A → object",
+         "sub": "D.__mro__",
+         "col": 3,
+         "row": 2,
+         "tone": "object"
+        }
+       ],
+       "arrows": [
+        {
+         "from": "d",
+         "to": "b",
+         "label": null,
+         "dashed": false
+        },
+        {
+         "from": "d",
+         "to": "c",
+         "label": null,
+         "dashed": false
+        },
+        {
+         "from": "b",
+         "to": "a",
+         "label": null,
+         "dashed": false
+        },
+        {
+         "from": "c",
+         "to": "a",
+         "label": null,
+         "dashed": false
+        }
+       ]
+      },
+      {
+       "kind": "video",
+       "youtube": "EiOglTERPEo",
+       "title": "Super considered super!",
+       "by": "Raymond Hettinger, PyCon 2015",
+       "why": "What super() actually does, and why the MRO makes it powerful.",
+       "start": null,
+       "end": null
+      }
+     ]
     },
     {
      "id": "oop-dunder",
@@ -5768,7 +7022,8 @@
       }
      ],
      "skill": "pyi-oop-deeper",
-     "docs": "https://docs.python.org/3/reference/datamodel.html#special-method-names"
+     "docs": "https://docs.python.org/3/reference/datamodel.html#special-method-names",
+     "media": []
     },
     {
      "id": "oop-dataclasses-enum",
@@ -5891,7 +7146,18 @@
       }
      ],
      "skill": null,
-     "docs": "https://docs.python.org/3/library/dataclasses.html"
+     "docs": "https://docs.python.org/3/library/dataclasses.html",
+     "media": [
+      {
+       "kind": "video",
+       "youtube": "T-TwcmT6Rcw",
+       "title": "Dataclasses: the code generator to end all code generators",
+       "by": "Raymond Hettinger, PyCon 2018",
+       "why": "What @dataclass writes for you, and when to use it.",
+       "start": null,
+       "end": null
+      }
+     ]
     },
     {
      "id": "oop-abc-protocols",
@@ -6011,7 +7277,8 @@
       }
      ],
      "skill": null,
-     "docs": "https://docs.python.org/3/library/abc.html"
+     "docs": "https://docs.python.org/3/library/abc.html",
+     "media": []
     },
     {
      "id": "oop-slots",
@@ -6124,7 +7391,8 @@
       }
      ],
      "skill": null,
-     "docs": "https://docs.python.org/3/reference/datamodel.html#slots"
+     "docs": "https://docs.python.org/3/reference/datamodel.html#slots",
+     "media": []
     }
    ]
   },
@@ -6255,7 +7523,77 @@
       }
      ],
      "skill": "pyi-iterators-generators",
-     "docs": "https://docs.python.org/3/library/stdtypes.html#iterator-types"
+     "docs": "https://docs.python.org/3/library/stdtypes.html#iterator-types",
+     "media": [
+      {
+       "kind": "diagram",
+       "title": "The iterator protocol",
+       "caption": "for x in items calls iter() once, then next() until StopIteration. A list can be looped again; an iterator is used up.",
+       "boxes": [
+        {
+         "id": "it",
+         "label": "iterable",
+         "sub": "list, str, dict, file",
+         "col": 0,
+         "row": 0,
+         "tone": "object"
+        },
+        {
+         "id": "iter",
+         "label": "iterator",
+         "sub": "remembers position",
+         "col": 2,
+         "row": 0,
+         "tone": "accent"
+        },
+        {
+         "id": "val",
+         "label": "next value",
+         "sub": null,
+         "col": 4,
+         "row": 0,
+         "tone": "plain"
+        },
+        {
+         "id": "stop",
+         "label": "StopIteration",
+         "sub": "loop ends",
+         "col": 4,
+         "row": 1,
+         "tone": "muted"
+        }
+       ],
+       "arrows": [
+        {
+         "from": "it",
+         "to": "iter",
+         "label": "iter()",
+         "dashed": false
+        },
+        {
+         "from": "iter",
+         "to": "val",
+         "label": "next()",
+         "dashed": false
+        },
+        {
+         "from": "iter",
+         "to": "stop",
+         "label": "nothing left",
+         "dashed": true
+        }
+       ]
+      },
+      {
+       "kind": "video",
+       "youtube": "EnSu9hHGq5o",
+       "title": "Loop like a native",
+       "by": "Ned Batchelder, PyCon 2013",
+       "why": "How for loops really work, and how to stop writing index loops.",
+       "start": null,
+       "end": null
+      }
+     ]
     },
     {
      "id": "it-generators",
@@ -6378,7 +7716,74 @@
       }
      ],
      "skill": "pyi-iterators-generators",
-     "docs": "https://docs.python.org/3/howto/functional.html#generators"
+     "docs": "https://docs.python.org/3/howto/functional.html#generators",
+     "media": [
+      {
+       "kind": "diagram",
+       "title": "A generator pauses at yield",
+       "caption": "Calling the function runs nothing. Each next() resumes it until the next yield, keeping its local variables.",
+       "boxes": [
+        {
+         "id": "call",
+         "label": "gen = count_up()",
+         "sub": "no code runs yet",
+         "col": 0,
+         "row": 0,
+         "tone": "name"
+        },
+        {
+         "id": "run",
+         "label": "runs to yield",
+         "sub": null,
+         "col": 2,
+         "row": 0,
+         "tone": "accent"
+        },
+        {
+         "id": "paused",
+         "label": "paused",
+         "sub": "locals kept",
+         "col": 4,
+         "row": 0,
+         "tone": "plain"
+        },
+        {
+         "id": "done",
+         "label": "StopIteration",
+         "sub": "function returned",
+         "col": 4,
+         "row": 1,
+         "tone": "muted"
+        }
+       ],
+       "arrows": [
+        {
+         "from": "call",
+         "to": "run",
+         "label": "next()",
+         "dashed": false
+        },
+        {
+         "from": "run",
+         "to": "paused",
+         "label": "yield value",
+         "dashed": false
+        },
+        {
+         "from": "paused",
+         "to": "run",
+         "label": "next()",
+         "dashed": true
+        },
+        {
+         "from": "paused",
+         "to": "done",
+         "label": "return",
+         "dashed": true
+        }
+       ]
+      }
+     ]
     },
     {
      "id": "it-generators-advanced",
@@ -6493,7 +7898,8 @@
       }
      ],
      "skill": null,
-     "docs": "https://peps.python.org/pep-0380/"
+     "docs": "https://peps.python.org/pep-0380/",
+     "media": []
     },
     {
      "id": "it-itertools",
@@ -6613,7 +8019,8 @@
       }
      ],
      "skill": null,
-     "docs": "https://docs.python.org/3/library/itertools.html"
+     "docs": "https://docs.python.org/3/library/itertools.html",
+     "media": []
     },
     {
      "id": "it-functools",
@@ -6737,7 +8144,8 @@
       }
      ],
      "skill": null,
-     "docs": "https://docs.python.org/3/library/functools.html"
+     "docs": "https://docs.python.org/3/library/functools.html",
+     "media": []
     }
    ]
   },
@@ -6877,7 +8285,8 @@
       }
      ],
      "skill": "dsa-hashing",
-     "docs": "https://docs.python.org/3/library/collections.html"
+     "docs": "https://docs.python.org/3/library/collections.html",
+     "media": []
     },
     {
      "id": "std-heapq-bisect",
@@ -6984,7 +8393,8 @@
       }
      ],
      "skill": "dsa-heaps",
-     "docs": "https://docs.python.org/3/library/heapq.html"
+     "docs": "https://docs.python.org/3/library/heapq.html",
+     "media": []
     },
     {
      "id": "std-datetime",
@@ -7097,7 +8507,8 @@
       }
      ],
      "skill": null,
-     "docs": "https://docs.python.org/3/library/datetime.html"
+     "docs": "https://docs.python.org/3/library/datetime.html",
+     "media": []
     },
     {
      "id": "std-re",
@@ -7219,7 +8630,8 @@
       }
      ],
      "skill": null,
-     "docs": "https://docs.python.org/3/library/re.html"
+     "docs": "https://docs.python.org/3/library/re.html",
+     "media": []
     },
     {
      "id": "std-math",
@@ -7340,7 +8752,8 @@
       }
      ],
      "skill": null,
-     "docs": "https://docs.python.org/3/library/decimal.html"
+     "docs": "https://docs.python.org/3/library/decimal.html",
+     "media": []
     },
     {
      "id": "std-os-sys",
@@ -7460,7 +8873,8 @@
       }
      ],
      "skill": null,
-     "docs": "https://docs.python.org/3/library/subprocess.html"
+     "docs": "https://docs.python.org/3/library/subprocess.html",
+     "media": []
     },
     {
      "id": "std-cli-logging",
@@ -7580,7 +8994,8 @@
       }
      ],
      "skill": null,
-     "docs": "https://docs.python.org/3/howto/logging.html"
+     "docs": "https://docs.python.org/3/howto/logging.html",
+     "media": []
     },
     {
      "id": "std-data-formats",
@@ -7700,7 +9115,8 @@
       }
      ],
      "skill": null,
-     "docs": "https://docs.python.org/3/library/pickle.html"
+     "docs": "https://docs.python.org/3/library/pickle.html",
+     "media": []
     }
    ]
   },
@@ -7829,7 +9245,8 @@
       }
      ],
      "skill": null,
-     "docs": "https://docs.python.org/3/library/typing.html"
+     "docs": "https://docs.python.org/3/library/typing.html",
+     "media": []
     },
     {
      "id": "qa-typing-advanced",
@@ -7958,7 +9375,8 @@
       }
      ],
      "skill": null,
-     "docs": "https://docs.python.org/3/reference/compound_stmts.html#type-params"
+     "docs": "https://docs.python.org/3/reference/compound_stmts.html#type-params",
+     "media": []
     },
     {
      "id": "qa-pytest",
@@ -8086,7 +9504,18 @@
       }
      ],
      "skill": null,
-     "docs": "https://docs.pytest.org/en/stable/how-to/index.html"
+     "docs": "https://docs.pytest.org/en/stable/how-to/index.html",
+     "media": [
+      {
+       "kind": "video",
+       "youtube": "FxSsnHeWQBY",
+       "title": "Getting started testing",
+       "by": "Ned Batchelder, PyCon 2014",
+       "why": "Why and how to write tests, from zero.",
+       "start": null,
+       "end": null
+      }
+     ]
     },
     {
      "id": "qa-mocking",
@@ -8208,7 +9637,8 @@
       }
      ],
      "skill": null,
-     "docs": "https://docs.python.org/3/library/unittest.mock.html"
+     "docs": "https://docs.python.org/3/library/unittest.mock.html",
+     "media": []
     },
     {
      "id": "qa-debug-profile",
@@ -8329,7 +9759,8 @@
       }
      ],
      "skill": null,
-     "docs": "https://docs.python.org/3/library/debug.html"
+     "docs": "https://docs.python.org/3/library/debug.html",
+     "media": []
     }
    ]
   },
@@ -8447,7 +9878,71 @@
       }
      ],
      "skill": null,
-     "docs": "https://docs.python.org/3/howto/free-threading-python.html"
+     "docs": "https://docs.python.org/3/howto/free-threading-python.html",
+     "media": [
+      {
+       "kind": "diagram",
+       "title": "Threads, processes, asyncio",
+       "caption": "Threads share one interpreter and (usually) one GIL: good for waiting on I/O. Processes each get their own: good for CPU work.",
+       "boxes": [
+        {
+         "id": "io",
+         "label": "Waiting on I/O",
+         "sub": "network, disk",
+         "col": 0,
+         "row": 0,
+         "tone": "plain"
+        },
+        {
+         "id": "cpu",
+         "label": "Heavy CPU work",
+         "sub": "maths, parsing",
+         "col": 0,
+         "row": 1,
+         "tone": "plain"
+        },
+        {
+         "id": "thr",
+         "label": "threads or asyncio",
+         "sub": "one process",
+         "col": 2,
+         "row": 0,
+         "tone": "accent"
+        },
+        {
+         "id": "proc",
+         "label": "processes",
+         "sub": "one GIL each",
+         "col": 2,
+         "row": 1,
+         "tone": "object"
+        }
+       ],
+       "arrows": [
+        {
+         "from": "io",
+         "to": "thr",
+         "label": "use",
+         "dashed": false
+        },
+        {
+         "from": "cpu",
+         "to": "proc",
+         "label": "use",
+         "dashed": false
+        }
+       ]
+      },
+      {
+       "kind": "video",
+       "youtube": "MCs5OvhV9S4",
+       "title": "Python concurrency from the ground up: LIVE!",
+       "by": "David Beazley, PyCon 2015",
+       "why": "Threads, processes and coroutines built live from scratch.",
+       "start": null,
+       "end": null
+      }
+     ]
     },
     {
      "id": "conc-threading",
@@ -8566,7 +10061,18 @@
       }
      ],
      "skill": null,
-     "docs": "https://docs.python.org/3/library/threading.html"
+     "docs": "https://docs.python.org/3/library/threading.html",
+     "media": [
+      {
+       "kind": "video",
+       "youtube": "MCs5OvhV9S4",
+       "title": "Python concurrency from the ground up: LIVE!",
+       "by": "David Beazley, PyCon 2015",
+       "why": "Threads, processes and coroutines built live from scratch.",
+       "start": null,
+       "end": null
+      }
+     ]
     },
     {
      "id": "conc-processes",
@@ -8686,7 +10192,8 @@
       }
      ],
      "skill": null,
-     "docs": "https://docs.python.org/3/library/concurrent.futures.html"
+     "docs": "https://docs.python.org/3/library/concurrent.futures.html",
+     "media": []
     },
     {
      "id": "conc-asyncio",
@@ -8808,7 +10315,83 @@
       }
      ],
      "skill": null,
-     "docs": "https://docs.python.org/3/library/asyncio-task.html"
+     "docs": "https://docs.python.org/3/library/asyncio-task.html",
+     "media": [
+      {
+       "kind": "diagram",
+       "title": "The event loop",
+       "caption": "One thread runs one task at a time. At each await the task hands control back, and the loop runs whatever is ready.",
+       "boxes": [
+        {
+         "id": "loop",
+         "label": "event loop",
+         "sub": "one thread",
+         "col": 2,
+         "row": 0,
+         "tone": "accent"
+        },
+        {
+         "id": "t1",
+         "label": "task A",
+         "sub": "await fetch()",
+         "col": 0,
+         "row": 1,
+         "tone": "plain"
+        },
+        {
+         "id": "t2",
+         "label": "task B",
+         "sub": "running now",
+         "col": 2,
+         "row": 1,
+         "tone": "object"
+        },
+        {
+         "id": "t3",
+         "label": "task C",
+         "sub": "await sleep(1)",
+         "col": 4,
+         "row": 1,
+         "tone": "plain"
+        }
+       ],
+       "arrows": [
+        {
+         "from": "loop",
+         "to": "t1",
+         "label": null,
+         "dashed": true
+        },
+        {
+         "from": "loop",
+         "to": "t2",
+         "label": null,
+         "dashed": false
+        },
+        {
+         "from": "loop",
+         "to": "t3",
+         "label": null,
+         "dashed": true
+        },
+        {
+         "from": "t2",
+         "to": "loop",
+         "label": "await",
+         "dashed": false
+        }
+       ]
+      },
+      {
+       "kind": "video",
+       "youtube": "MCs5OvhV9S4",
+       "title": "Python concurrency from the ground up: LIVE!",
+       "by": "David Beazley, PyCon 2015",
+       "why": "Threads, processes and coroutines built live from scratch.",
+       "start": null,
+       "end": null
+      }
+     ]
     },
     {
      "id": "conc-asyncio-advanced",
@@ -8930,7 +10513,18 @@
       }
      ],
      "skill": null,
-     "docs": "https://docs.python.org/3/library/asyncio-task.html#task-groups"
+     "docs": "https://docs.python.org/3/library/asyncio-task.html#task-groups",
+     "media": [
+      {
+       "kind": "video",
+       "youtube": "ZzfHjytDceU",
+       "title": "Topics of interest (Python asyncio)",
+       "by": "David Beazley, keynote",
+       "why": "A frank look at how async works and where it gets hard.",
+       "start": null,
+       "end": null
+      }
+     ]
     }
    ]
   },
@@ -9062,7 +10656,82 @@
       }
      ],
      "skill": null,
-     "docs": "https://docs.python.org/3/reference/datamodel.html"
+     "docs": "https://docs.python.org/3/reference/datamodel.html",
+     "media": [
+      {
+       "kind": "diagram",
+       "title": "Instance first, then class",
+       "caption": "obj.x looks in the instance's __dict__, then the class, then the parents. Assigning obj.x always writes to the instance.",
+       "boxes": [
+        {
+         "id": "obj",
+         "label": "obj.x",
+         "sub": null,
+         "col": 0,
+         "row": 0,
+         "tone": "name"
+        },
+        {
+         "id": "inst",
+         "label": "obj.__dict__",
+         "sub": "instance attributes",
+         "col": 1,
+         "row": 0,
+         "tone": "accent"
+        },
+        {
+         "id": "cls",
+         "label": "Dog.__dict__",
+         "sub": "class attributes, methods",
+         "col": 2,
+         "row": 0,
+         "tone": "plain"
+        },
+        {
+         "id": "base",
+         "label": "Animal ... object",
+         "sub": "parents, by MRO",
+         "col": 3,
+         "row": 0,
+         "tone": "plain"
+        },
+        {
+         "id": "err",
+         "label": "AttributeError",
+         "sub": null,
+         "col": 4,
+         "row": 0,
+         "tone": "muted"
+        }
+       ],
+       "arrows": [
+        {
+         "from": "obj",
+         "to": "inst",
+         "label": null,
+         "dashed": false
+        },
+        {
+         "from": "inst",
+         "to": "cls",
+         "label": "not found",
+         "dashed": false
+        },
+        {
+         "from": "cls",
+         "to": "base",
+         "label": null,
+         "dashed": false
+        },
+        {
+         "from": "base",
+         "to": "err",
+         "label": null,
+         "dashed": false
+        }
+       ]
+      }
+     ]
     },
     {
      "id": "adv-descriptors",
@@ -9185,7 +10854,8 @@
       }
      ],
      "skill": null,
-     "docs": "https://docs.python.org/3/howto/descriptor.html"
+     "docs": "https://docs.python.org/3/howto/descriptor.html",
+     "media": []
     },
     {
      "id": "adv-metaclasses",
@@ -9306,7 +10976,8 @@
       }
      ],
      "skill": null,
-     "docs": "https://docs.python.org/3/reference/datamodel.html#metaclasses"
+     "docs": "https://docs.python.org/3/reference/datamodel.html#metaclasses",
+     "media": []
     },
     {
      "id": "adv-memory",
@@ -9431,7 +11102,77 @@
       }
      ],
      "skill": null,
-     "docs": "https://docs.python.org/3/library/gc.html"
+     "docs": "https://docs.python.org/3/library/gc.html",
+     "media": [
+      {
+       "kind": "diagram",
+       "title": "Reference counting",
+       "caption": "Each object counts the names and containers that point at it. At zero it is freed at once; the cycle collector handles loops.",
+       "boxes": [
+        {
+         "id": "a",
+         "label": "a",
+         "sub": null,
+         "col": 0,
+         "row": 0,
+         "tone": "name"
+        },
+        {
+         "id": "lst",
+         "label": "items[0]",
+         "sub": null,
+         "col": 0,
+         "row": 1,
+         "tone": "name"
+        },
+        {
+         "id": "obj",
+         "label": "object",
+         "sub": "refcount = 2",
+         "col": 2,
+         "row": 0,
+         "tone": "object"
+        },
+        {
+         "id": "freed",
+         "label": "freed",
+         "sub": "when count hits 0",
+         "col": 4,
+         "row": 0,
+         "tone": "muted"
+        }
+       ],
+       "arrows": [
+        {
+         "from": "a",
+         "to": "obj",
+         "label": null,
+         "dashed": false
+        },
+        {
+         "from": "lst",
+         "to": "obj",
+         "label": null,
+         "dashed": false
+        },
+        {
+         "from": "obj",
+         "to": "freed",
+         "label": "del a; items.clear()",
+         "dashed": true
+        }
+       ]
+      },
+      {
+       "kind": "video",
+       "youtube": "F6u5rhUQ6dU",
+       "title": "Memory management in Python: the basics",
+       "by": "Nina Zakharenko, PyCon 2016",
+       "why": "Reference counting, garbage collection and the GIL, with drawings.",
+       "start": null,
+       "end": null
+      }
+     ]
     },
     {
      "id": "adv-pattern-matching",
@@ -9551,7 +11292,8 @@
       }
      ],
      "skill": null,
-     "docs": "https://peps.python.org/pep-0636/"
+     "docs": "https://peps.python.org/pep-0636/",
+     "media": []
     },
     {
      "id": "adv-operators",
@@ -9680,7 +11422,8 @@
       }
      ],
      "skill": null,
-     "docs": "https://docs.python.org/3/reference/expressions.html#operator-precedence"
+     "docs": "https://docs.python.org/3/reference/expressions.html#operator-precedence",
+     "media": []
     },
     {
      "id": "adv-floats",
@@ -9812,7 +11555,54 @@
       }
      ],
      "skill": null,
-     "docs": "https://docs.python.org/3/tutorial/floatingpoint.html"
+     "docs": "https://docs.python.org/3/tutorial/floatingpoint.html",
+     "media": [
+      {
+       "kind": "diagram",
+       "title": "Why 0.1 + 0.2 != 0.3",
+       "caption": "Floats are stored in binary. 0.1 has no exact binary form, so tiny errors appear. Compare with math.isclose.",
+       "boxes": [
+        {
+         "id": "dec",
+         "label": "0.1",
+         "sub": "decimal",
+         "col": 0,
+         "row": 0,
+         "tone": "name"
+        },
+        {
+         "id": "bin",
+         "label": "0.000110011001100...",
+         "sub": "binary, cut off",
+         "col": 2,
+         "row": 0,
+         "tone": "plain"
+        },
+        {
+         "id": "sum",
+         "label": "0.30000000000000004",
+         "sub": "0.1 + 0.2",
+         "col": 4,
+         "row": 0,
+         "tone": "accent"
+        }
+       ],
+       "arrows": [
+        {
+         "from": "dec",
+         "to": "bin",
+         "label": "stored as",
+         "dashed": false
+        },
+        {
+         "from": "bin",
+         "to": "sum",
+         "label": "rounding adds up",
+         "dashed": false
+        }
+       ]
+      }
+     ]
     },
     {
      "id": "adv-bytecode",
@@ -9939,7 +11729,8 @@
       }
      ],
      "skill": null,
-     "docs": "https://docs.python.org/3/library/dis.html"
+     "docs": "https://docs.python.org/3/library/dis.html",
+     "media": []
     },
     {
      "id": "adv-performance",
@@ -10070,7 +11861,8 @@
       }
      ],
      "skill": "dsa-complexity",
-     "docs": "https://docs.python.org/3/library/profile.html"
+     "docs": "https://docs.python.org/3/library/profile.html",
+     "media": []
     }
    ]
   },
@@ -10194,7 +11986,8 @@
       }
      ],
      "skill": null,
-     "docs": "https://peps.python.org/pep-0621/"
+     "docs": "https://peps.python.org/pep-0621/",
+     "media": []
     },
     {
      "id": "eco-http-apis",
@@ -10319,7 +12112,8 @@
       }
      ],
      "skill": null,
-     "docs": "https://docs.python.org/3/library/urllib.parse.html"
+     "docs": "https://docs.python.org/3/library/urllib.parse.html",
+     "media": []
     },
     {
      "id": "eco-pydantic",
@@ -10449,7 +12243,8 @@
       }
      ],
      "skill": null,
-     "docs": "https://docs.python.org/3/library/dataclasses.html"
+     "docs": "https://docs.python.org/3/library/dataclasses.html",
+     "media": []
     },
     {
      "id": "eco-data",
@@ -10582,7 +12377,8 @@
       }
      ],
      "skill": "ml-pandas",
-     "docs": null
+     "docs": null,
+     "media": []
     },
     {
      "id": "eco-tooling",
@@ -10688,7 +12484,8 @@
       }
      ],
      "skill": null,
-     "docs": "https://docs.python.org/3/library/typing.html"
+     "docs": "https://docs.python.org/3/library/typing.html",
+     "media": []
     },
     {
      "id": "eco-llm-apps",
@@ -10816,7 +12613,8 @@
       }
      ],
      "skill": null,
-     "docs": "https://docs.python.org/3/library/os.html#os.environ"
+     "docs": "https://docs.python.org/3/library/os.html#os.environ",
+     "media": []
     }
    ]
   }

@@ -5,6 +5,8 @@ import { useRef, useState, useTransition } from "react";
 import { markTopicRead } from "@/server/actions/roadmap";
 import type { TopicView } from "@/server/roadmap";
 import { Markdown, headings } from "../Markdown";
+import { Diagram } from "../media/Diagram";
+import { VideoClip } from "../media/VideoClip";
 import { CheckRunner } from "./CheckRunner";
 import { DEPTH_LABEL, TIER_LABEL } from "./labels";
 import { QuestionCard } from "./QuestionCard";
@@ -19,6 +21,8 @@ export function TopicPlayer({ t }: { t: TopicView }) {
   const center = useRef<HTMLDivElement>(null);
   const checkRef = useRef<HTMLDivElement>(null);
   const toc = headings(t.deep);
+  const diagrams = t.media.filter((m) => m.kind === "diagram");
+  const videos = t.media.filter((m) => m.kind === "video");
 
   function switchTab(next: Tab) {
     setTab(next);
@@ -97,6 +101,11 @@ export function TopicPlayer({ t }: { t: TopicView }) {
             />
           </div>
           <div key={tab} className="enter mt-6">
+            {diagrams.map((d) => (
+              <div key={d.title} className="mb-7">
+                <Diagram d={d} />
+              </div>
+            ))}
             <Markdown text={tab === "brief" ? t.brief : t.deep} className="text-[16px] leading-relaxed" />
           </div>
 
@@ -142,6 +151,16 @@ export function TopicPlayer({ t }: { t: TopicView }) {
               {t.skill.status === "known" ? "Already proven. Open it to practise anyway." : "Write real code for this, with the coach beside you."}
             </p>
           </Link>
+        )}
+        {videos.length > 0 && (
+          <>
+            <p className="kicker mt-7">Watch</p>
+            <div className="mt-3 space-y-4">
+              {videos.map((v) => (
+                <VideoClip key={v.youtube} v={v} />
+              ))}
+            </div>
+          </>
         )}
         <p className="kicker mt-7">Interview questions</p>
         <p className="text-[13px] text-ink-3 mt-1">Answer in your head first. They come back in Questions, worded differently.</p>

@@ -19,6 +19,7 @@ SKILLS_DIR = ROOT / "src" / "content" / "skills"
 
 sys.path.insert(0, str(HERE))
 import lib  # noqa: E402
+import media  # noqa: E402
 
 
 def known_skill_ids() -> set[str]:
@@ -46,8 +47,10 @@ def main() -> int:
                 errors.append(f"duplicate topic id {t['id']}")
             seen.add(t["id"])
             lib.validate_topic(t, no, errors, skills)
+            t["media"] = media.MEDIA.get(t["id"], [])
         st["topics"] = mod.TOPICS
         stages.append(st)
+    media.validate(seen, errors)
     nums = [s["no"] for s in stages]
     if nums != sorted(set(nums)):
         errors.append(f"stage numbers must be unique and ordered: {nums}")
@@ -61,7 +64,12 @@ def main() -> int:
     topics = sum(len(s["topics"]) for s in stages)
     checks = sum(len(t["checks"]) for s in stages for t in s["topics"])
     cards = sum(len(t["interview"]) for s in stages for t in s["topics"])
-    summary = f"{len(stages)} stages, {topics} topics, {cards} interview cards, {checks} checks (all predict answers executed)"
+    diagrams = sum(m["kind"] == "diagram" for s in stages for t in s["topics"] for m in t["media"])
+    videos = sum(m["kind"] == "video" for s in stages for t in s["topics"] for m in t["media"])
+    summary = (
+        f"{len(stages)} stages, {topics} topics, {cards} interview cards, {checks} checks (all predict answers executed), "
+        f"{diagrams} diagrams, {videos} videos"
+    )
     if check:
         if not OUT.exists() or OUT.read_text() != text:
             print("src/content/roadmap/python.json is out of date. Run: python3 content-src/python-roadmap/build.py")
