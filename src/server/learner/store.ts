@@ -4,6 +4,7 @@ import type { PathId } from "@/content/schema";
 import { getDb } from "@/server/db";
 import {
   attempts,
+  cardReviews,
   coachMessages,
   enrollments,
   interviewSessions,
@@ -12,6 +13,8 @@ import {
   mistakes,
   placementRuns,
   reviews,
+  studyPlans,
+  topicProgress,
 } from "@/server/db/schema";
 import { createInitialBktState, classifyMastery, updateBktState, type BktObservation } from "./bkt";
 import { gradeFromOutcome, scheduleReviewCard } from "./reviews";
@@ -116,7 +119,7 @@ export async function seedMastery(userId: string, pKnownBySkill: Record<string, 
 
 /* ---------------- attempts & item events ---------------- */
 
-export type AttemptMode = "practice" | "check" | "review" | "placement" | "interview";
+export type AttemptMode = "practice" | "check" | "review" | "placement" | "interview" | "topic";
 
 export async function recordAttempt(input: {
   userId: string;
@@ -483,5 +486,20 @@ export async function moveLearnerData(fromUserId: string, toUserId: string): Pro
       select ${toUserId}, tag, count, last_seen, example_attempt_id
       from ${mistakes} where user_id = ${fromUserId}
       on conflict (user_id, tag) do update set count = ${mistakes}.count + excluded.count`);
+    await tx.execute(sql`
+      insert into ${studyPlans} (user_id, goal, source, days, minutes_per_day, started_at, updated_at)
+      select ${toUserId}, goal, source, days, minutes_per_day, started_at, updated_at
+      from ${studyPlans} where user_id = ${fromUserId}
+      on conflict do nothing`);
+    await tx.execute(sql`
+      insert into ${topicProgress} (user_id, topic_id, brief_read, deep_read, checks_right, checks_total, completed_at, review_count, last_review_at, updated_at)
+      select ${toUserId}, topic_id, brief_read, deep_read, checks_right, checks_total, completed_at, review_count, last_review_at, updated_at
+      from ${topicProgress} where user_id = ${fromUserId}
+      on conflict do nothing`);
+    await tx.execute(sql`
+      insert into ${cardReviews} (user_id, card_id, due, stability, difficulty, elapsed_days, scheduled_days, learning_steps, reps, lapses, state, last_review)
+      select ${toUserId}, card_id, due, stability, difficulty, elapsed_days, scheduled_days, learning_steps, reps, lapses, state, last_review
+      from ${cardReviews} where user_id = ${fromUserId}
+      on conflict do nothing`);
   });
 }

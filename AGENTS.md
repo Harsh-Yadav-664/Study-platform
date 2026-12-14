@@ -23,7 +23,8 @@ src/lib/              shared pure helpers
 src/server/actions/   server actions (session check, Zod, rate limit)
 src/server/views.ts   data for pages, read on the server
 src/server/content/   what the browser may see of an item
-src/content/          skills and items (src/content/skills/*.ts)
+src/content/          skills and items (src/content/skills/*.ts), roadmap JSON (src/content/roadmap/)
+content-src/          roadmap source in Python (python-roadmap/s*.py); build.py runs every predict check
 drizzle/              migrations
 tests/                vitest unit tests
 scripts/e2e/          end-to-end check against a running local demo
@@ -44,7 +45,9 @@ scripts/e2e/          end-to-end check against a running local demo
 
 ## AI coach rules
 - All prompts live in src/server/coach/prompts.ts.
-- Never return a full solution. Hint levels: nudge, concept, pseudocode, partial code.
+- The coach never writes a solution. Hint levels: nudge, concept, pseudocode, partial code.
+- The learner may reveal the stored answer on any practice item ("Show the answer"). It is logged as
+  solution seen, so that attempt counts as assisted. Never on solo checks or in the interview room.
 - Log model, tokens_in, tokens_out and cost for every call.
 - AI is called only on the triggers in the spec, never on every keystroke.
 
@@ -53,8 +56,10 @@ scripts/e2e/          end-to-end check against a running local demo
 - DB changes only through Drizzle migrations.
 - Every feature: Vitest tests for logic, one Playwright test for the main flow.
 - Content files must pass `npm run content:validate`.
+- Roadmap content is edited in content-src/python-roadmap/*.py, never in python.json. Run `npm run roadmap:build`.
+  Original wording only; see docs/CONTENT-PLAN.md for which sources may be imported and under what licence.
 - One PR per task, conventional commit messages, update docs/CHANGELOG.md.
 - Do not rewrite or delete files outside the task.
 
 ## Commands
-npm run demo | dev | lint | typecheck | test | e2e | db:generate | db:migrate | content:validate | build
+npm run demo | dev | lint | typecheck | test | e2e | db:generate | db:migrate | content:validate | roadmap:build | build

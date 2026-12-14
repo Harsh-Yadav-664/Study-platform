@@ -296,16 +296,26 @@ export async function getRevealedHints(input: z.infer<typeof itemOnly>): Promise
   });
 }
 
+/**
+ * The learner's choice: the answer is always one tap away on practice items.
+ * Seeing it is logged, so that attempt counts as assisted and the skill map doesn't move on it.
+ * Solo checks and the interview room stay no-help, because they're the proof.
+ */
 export async function revealSolution(input: z.infer<typeof itemOnly>): Promise<ActionResult<{ solution: string; explanation: string }>> {
   return run(async () => {
-    const user = await requireUser("solution", 10);
+    const user = await requireUser("solution", 20);
     const { itemId } = itemOnly.parse(input);
     const item = await assertHelpAllowed(user.id, itemId);
-    if (item.kind !== "code") throw new ActionError("Answer the question to see the answer.", "invalid");
-    const fails = await store.failedPracticeAttempts(user.id, itemId);
-    if (fails < 2) throw new ActionError("Give it two real tries first. The struggle is where the learning happens.", "forbidden");
     await store.logItemEvent(user.id, itemId, "solution");
-    return { solution: item.solution, explanation: item.explanation };
+    const solution =
+      item.kind === "code"
+        ? item.solution
+        : item.kind === "mcq"
+          ? `${String.fromCharCode(65 + item.answer)}. ${item.options[item.answer]}`
+          : item.kind === "order"
+            ? item.lines.join("\n")
+            : item.sample;
+    return { solution, explanation: item.explanation };
   });
 }
 

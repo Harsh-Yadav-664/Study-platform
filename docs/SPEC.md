@@ -16,6 +16,16 @@ LogicForge finds out where you actually stand, teaches only what you're missing 
 
 The AI coach gives hints and asks questions, never full solutions, and remembers the mistakes you keep repeating.
 
+## v2 additions (Dec 14, 2026)
+
+- **Who it's for:** anyone learning Python, from zero, for work or interviews. The edge is that it adapts to what you know and the time you have.
+- **Roadmap:** the whole of Python in 13 stages (setup, basics, data structures, functions, errors and files, modules, OOP, iteration, standard library, code quality, concurrency, internals, ecosystem), tagged core, interview or mastery. Each topic has a brief view (a few minutes) and an in-depth view, a covers checklist, interview questions with rewordings, and a quick check. Linked skills give hands-on ladders.
+- **Two ways to follow it:** fitted to you (skims what you've proven) or the full roadmap, the same for everyone.
+- **Time plans:** 1 to 365 days and 15 to 600 minutes a day. Every topic in the goal is always in the plan; time decides depth: glance, skim, brief, or in depth plus practice. 15 to 25 % of each day is recall. The plan re-fits to the days left each day.
+- **Spacing to the deadline:** first recall the next day, then gaps of about 30 % of the time left for a week-long plan, 15 % for a month, 8 % for longer (Cepeda et al. 2008). Interview questions use FSRS with retention 0.93 and the interval capped at the plan's last day.
+- **Interview questions:** each comes back in a different wording, because interviewers rephrase.
+- **Content sources:** see `docs/CONTENT-PLAN.md`.
+
 ## Why people get stuck, and the fix for each
 
 The biggest finding: AI that solves problems for you raises practice scores but not what you can do alone. Every feature below exists to fix one of these problems.
@@ -87,7 +97,7 @@ Each skill is a 15 to 30 minute ladder that moves from reading code to writing i
 
 **Adapting:** ace rungs 4 to 6 and the ladder jumps to 7; fail twice on a rung and it inserts another worked example.
 
-**Hint ladder:** a question that nudges, then a concept reminder, then pseudocode, then partial code. A full solution appears only after real attempts, marks the item as assisted and queues a similar fresh problem.
+**Hint ladder:** a question that nudges, then a concept reminder, then pseudocode, then partial code. The learner can choose "Show the answer" at any time on practice items (after one soft "one more hint?" prompt). It marks the attempt as assisted. Solo checks and the interview room have no help.
 
 **When the AI coach runs (the only paid calls):**
 

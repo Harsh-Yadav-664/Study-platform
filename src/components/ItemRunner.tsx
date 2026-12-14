@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import type { PublicItem } from "@/server/content/public";
 import type { SubmitResult } from "@/server/actions";
 import { coach, getHint, getRevealedHints, revealSolution, submitAnswer } from "@/server/actions";
@@ -37,6 +38,7 @@ export function ItemRunner({
   onResult,
   codeDraft,
   onCodeDraft,
+  helpTarget,
 }: {
   item: PublicItem;
   context: RunnerContext;
@@ -44,6 +46,8 @@ export function ItemRunner({
   onResult?: (r: SubmitResult) => void;
   codeDraft?: string;
   onCodeDraft?: (code: string) => void;
+  /** Where the hints, solution and coach go. Without one they sit under the exercise. */
+  helpTarget?: HTMLElement | null;
 }) {
   const elapsed = useTimer();
   const [pending, start] = useTransition();
@@ -55,7 +59,6 @@ export function ItemRunner({
   const [code, setCode] = useState(item.kind === "code" ? codeDraft ?? item.starter : "");
   const [run, setRun] = useState<BrowserRunOutcome | null>(null);
   const [running, setRunning] = useState(false);
-  const [fails, setFails] = useState(0);
   const solo = item.role === "check" || context === "interview" || context === "prove" || context === "review";
   const locked = Boolean(result) && item.kind !== "code";
 
@@ -79,7 +82,6 @@ export function ItemRunner({
         return;
       }
       setResult(r.data);
-      if (!r.data.grade.correct) setFails((f) => f + 1);
       onResult?.(r.data);
     });
   };
@@ -231,15 +233,20 @@ export function ItemRunner({
 
       {g && <Feedback result={result!} itemKind={item.kind} />}
 
-      {!solo && item.kind !== "explain" && (
-        <HelpPanel
-          item={item}
-          code={code}
-          fails={fails}
-          lastError={g?.error ?? (run?.kind === "result" ? run.result.error : null)}
-          failedTests={(g?.tests ?? []).filter((t) => !t.passed).map((t) => t.name)}
-        />
-      )}
+      {!solo &&
+        (() => {
+          const panel = (
+            <HelpPanel
+              key={item.id}
+              item={item}
+              code={code}
+              inPane={Boolean(helpTarget)}
+              lastError={g?.error ?? (run?.kind === "result" ? run.result.error : null)}
+              failedTests={(g?.tests ?? []).filter((t) => !t.passed).map((t) => t.name)}
+            />
+          );
+          return helpTarget ? createPortal(panel, helpTarget) : panel;
+        })()}
       {solo && context !== "interview" && (
         <p className="mt-8 text-[13px] text-ink-3 font-mono">SOLO: no hints, no coach. That&apos;s what makes this count.</p>
       )}
@@ -339,13 +346,13 @@ function Feedback({ result, itemKind }: { result: SubmitResult; itemKind: Public
 function HelpPanel({
   item,
   code,
-  fails,
+  inPane,
   lastError,
   failedTests,
 }: {
   item: PublicItem;
   code: string;
-  fails: number;
+  inPane: boolean;
   lastError: { type: string; message: string; line: number | null } | null | undefined;
   failedTests: string[];
 }) {
@@ -354,7 +361,9 @@ function HelpPanel({
   const [q, setQ] = useState("");
   const [thread, setThread] = useState<{ who: "you" | "coach"; text: string }[]>([]);
   const [solution, setSolution] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
   const [pending, start] = useTransition();
+  const threadEnd = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!item.hasHints) return;
@@ -367,8 +376,13 @@ function HelpPanel({
     };
   }, [item.id, item.hasHints]);
 
+  useEffect(() => {
+    threadEnd.current?.scrollIntoView({ block: "nearest" });
+  }, [thread.length, hints.length, solution]);
+
   const nextHint = () =>
     start(async () => {
+      setConfirming(false);
       const r = await getHint({ itemId: item.id });
       if (!r.ok) return setMsg(r.error);
       setHints((h) => (h.length >= r.data.level ? h : [...h, r.data.text]));
@@ -393,6 +407,7 @@ function HelpPanel({
 
   const showSolution = () =>
     start(async () => {
+      setConfirming(false);
       const r = await revealSolution({ itemId: item.id });
       if (!r.ok) return setMsg(r.error);
       setSolution(r.data.solution);
@@ -400,14 +415,16 @@ function HelpPanel({
 
   const labels = ["A nudge", "The concept", "Pseudocode", "Part of the code"];
   const hintLevels = useMemo(() => hints.length, [hints]);
+  const moreHints = item.hasHints && hintLevels < 4;
 
   return (
-    <div className="mt-10 border-t-[1.5px] border-dashed border-ink pt-5 max-w-[760px]">
-      <p className="kicker">Stuck? Help comes in small steps</p>
+    <div className={inPane ? "enter" : "mt-10 border-t-[1.5px] border-dashed border-ink pt-5 max-w-[760px]"}>
+      <p className="kicker">Coach</p>
+      <p className="text-[13px] text-ink-3 mt-1">Hints first, in small steps. The answer is your call.</p>
       {hints.length > 0 && (
-        <ol className="mt-3 space-y-2">
+        <ol className="mt-4 space-y-3">
           {hints.map((h, i) => (
-            <li key={i} className="margin-note text-[16px]">
+            <li key={i} className="margin-note text-[16px] enter">
               <span className="kicker not-italic block mb-0.5">{labels[i]}</span>
               {h}
             </li>
@@ -415,26 +432,48 @@ function HelpPanel({
         </ol>
       )}
       <div className="mt-4 flex flex-wrap gap-3 items-center">
-        {item.hasHints && hintLevels < 4 && (
+        {moreHints && (
           <button type="button" className="btn btn-paper btn-sm" onClick={nextHint} disabled={pending}>
             {hintLevels === 0 ? "Give me a nudge" : `Next hint (${hintLevels + 1} of 4)`}
           </button>
         )}
-        {item.kind === "code" && fails >= 2 && !solution && (
-          <button type="button" className="link-quiet text-sm" onClick={showSolution} disabled={pending}>
-            Show a solution (this skill stays unconfirmed)
+        {!solution && !confirming && (
+          <button type="button" className="link-quiet text-[13px]" onClick={() => (moreHints ? setConfirming(true) : showSolution())} disabled={pending}>
+            Show the answer
           </button>
         )}
       </div>
+      <div className="reveal" data-open={confirming}>
+        <div>
+          <div className="mt-3 dashed p-3 text-[13.5px]">
+            <p>A hint often gets you there, and solving it yourself is what makes it stick. Your call.</p>
+            <div className="mt-2 flex gap-3">
+              <button type="button" className="btn btn-sm" onClick={showSolution} disabled={pending}>
+                Show it
+              </button>
+              <button type="button" className="btn btn-sm btn-paper" onClick={nextHint} disabled={pending}>
+                One more hint
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
       {msg && <p className="mt-3 text-[14px] text-ink-2">{msg}</p>}
       {solution && (
-        <div className="mt-4">
-          <p className="kicker mb-1">A solution. Read it, close it, then write it again from memory.</p>
-          <CodeBlock code={solution} />
+        <div className="mt-4 enter">
+          <p className="kicker mb-1">The answer</p>
+          {item.kind === "code" || item.kind === "order" ? (
+            <CodeBlock code={solution} className="text-[13px]" />
+          ) : (
+            <p className="sheet-soft px-3 py-2 text-[14.5px]">{solution}</p>
+          )}
+          <p className="mt-2 text-[12.5px] text-ink-3">
+            {item.kind === "code" ? "Read it, close it, then write it again from memory. " : ""}This one counts as practice, not proof.
+          </p>
         </div>
       )}
       <div className="mt-6">
-        <p className="kicker mb-2">Ask the coach (it won&apos;t write it for you)</p>
+        <p className="kicker mb-2">Ask the coach</p>
         {thread.length > 0 && (
           <div className="mb-3 space-y-3">
             {thread.map((m, i) =>
@@ -443,7 +482,7 @@ function HelpPanel({
                   You: {m.text}
                 </p>
               ) : (
-                <p key={i} className="margin-note text-[16px] whitespace-pre-line">
+                <p key={i} className="margin-note text-[16px] whitespace-pre-line enter">
                   {m.text}
                 </p>
               )
@@ -459,7 +498,7 @@ function HelpPanel({
         >
           <input
             className="field"
-            placeholder="e.g. why does my loop stop early?"
+            placeholder="Why does my loop stop early?"
             value={q}
             maxLength={600}
             onChange={(e) => setQ(e.target.value)}
@@ -469,6 +508,7 @@ function HelpPanel({
             Ask
           </button>
         </form>
+        <div ref={threadEnd} />
       </div>
     </div>
   );

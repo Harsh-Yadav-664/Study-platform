@@ -15,6 +15,13 @@
       "when": 1797180708820,
       "tag": "0001_mvp_learner_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797267600000,
+      "tag": "0002_roadmap_plans",
+      "breakpoints": true
     }
   ]
 }

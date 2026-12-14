@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-14 — v2: Python roadmap, time-based plans, answer on request
+
+- Python roadmap: 13 stages, 89 topics from setup to internals and the ecosystem, each with a brief and an in-depth view, a "covers" checklist, 3 or more interview questions with twisted rewordings (450 questions in all), and quick checks (344, including "an AI wrote this" code review). Written in `content-src/python-roadmap/`; the build runs every predict snippet to confirm its answer.
+- Time-based plans (`/plan`): goal (basics, interview, mastery), fitted to you or the full roadmap, 1 to 365 days, 15 to 600 minutes a day. Every topic in the goal is always scheduled; time sets the depth (glance, skim, brief, in depth with practice). Rebuilt daily from what's left. Topic recall and question reviews are spaced against the deadline (Cepeda 2008 ratios; FSRS capped at the plan's last day).
+- New pages: `/roadmap` (for me / everything), `/roadmap/[topic]`, `/questions` (spaced interview questions, a new wording each time), `/drills/ai-code`. Today shows the day's roadmap blocks and what's due.
+- "Show the answer" on every practice item, any time, after a soft "one more hint?" prompt. Logged as solution seen. Still off for solo checks and the interview room. The coach says the choice is the learner's.
+- Lessons and topics use a full-height workspace: the steps, the exercise and the coach scroll separately on desktop. The coach, hints and answer moved to the right pane.
+- Motion: sliding tab underline, staggered lists, smooth open and close, animated meters; all off with reduced motion.
+- Copy: positioned for anyone learning Python, not only people who build with AI; trimmed repeated notes in lessons.
+- Migration `0002_roadmap_plans`: `study_plans`, `topic_progress`, `card_reviews`; guest-to-account moves include them.
+- `docs/CONTENT-PLAN.md`: learning-science basis, market-trend and interview-question sources with licences, and an import pipeline.
+
 ## 2026-12-13 — MVP (`mvp` branch, based on `v2`)
 
 - Runs locally with no keys: embedded Postgres (PGlite) in `.data/`, a generated auth secret, guest sign-in, and a local Pyodide grading sandbox bound to localhost (`npm run demo`).

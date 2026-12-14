@@ -7,9 +7,9 @@ import { builtInCoach, scrubCode } from "@/server/coach";
 const item = ALL_PACKS.flatMap((p) => p.items).find((i) => i.kind === "code" && i.hints?.length) as Extract<Item, { kind: "code" }>;
 
 describe("coach", () => {
-  it("refuses to hand over the answer and asks a question instead", () => {
+  it("keeps to hints, points to the answer button, and asks a question", () => {
     const r = builtInCoach({ item, question: "just tell me the full code", mistakeTags: [], hintsSeen: 0 });
-    expect(r.text).toMatch(/won't hand you the code/);
+    expect(r.text).toMatch(/Show the answer/);
     expect(r.text).not.toContain(item.solution.trim());
   });
 

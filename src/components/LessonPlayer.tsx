@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { LessonView } from "@/server/views";
 import type { SubmitResult } from "@/server/actions";
 import { ItemRunner } from "./ItemRunner";
@@ -72,6 +72,8 @@ export function LessonPlayer({ view }: { view: LessonView }) {
   const [ideaSeen, setIdeaSeen] = useState(view.steps.some((s) => s.tried && s.item.role !== "hook"));
   const [status, setStatus] = useState(view.status);
   const [justAnswered, setJustAnswered] = useState<string | null>(null);
+  const center = useRef<HTMLElement>(null);
+  const [helpSlot, setHelpSlot] = useState<HTMLDivElement | null>(null);
 
   const firstOpen = steps.findIndex((s) =>
     s.type === "idea" ? !ideaSeen : !(passed[view.steps[s.index].item.id] || (view.steps[s.index].item.role === "hook" && tried[view.steps[s.index].item.id]))
@@ -97,7 +99,10 @@ export function LessonPlayer({ view }: { view: LessonView }) {
   const go = (i: number) => {
     setJustAnswered(null);
     setCursor(i);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    // Desktop: only the middle pane scrolls. Phone: the page does.
+    const pane = center.current;
+    if (pane && pane.scrollHeight > pane.clientHeight) pane.scrollTo({ top: 0, behavior: "smooth" });
+    else window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const roleCount: Record<string, number> = {};
@@ -118,8 +123,8 @@ export function LessonPlayer({ view }: { view: LessonView }) {
       justAnswered === currentItem.item.id);
 
   return (
-    <div className="mx-auto max-w-[1360px] grid lg:grid-cols-[270px_1fr_320px]">
-      <aside className="lg:border-r-[1.5px] border-ink bg-paper-3/80 px-5 py-6 lg:py-8">
+    <div className="workspace mx-auto max-w-[1480px] grid lg:grid-cols-[260px_minmax(0,1fr)_360px]">
+      <aside className="pane lg:border-r-[1.5px] border-ink bg-paper-3/80 px-5 py-6 lg:py-8">
         <p className="kicker">{view.pathTitle}</p>
         <h1 className="display text-[23px] mt-2 leading-tight">{view.skill.title}</h1>
         <p className="mt-2 flex items-center gap-2 text-[13px] text-ink-2">
@@ -133,13 +138,13 @@ export function LessonPlayer({ view }: { view: LessonView }) {
               <li key={i}>
                 <button
                   onClick={() => go(i)}
-                  className={`w-full flex gap-3 items-center py-2 border-b border-dashed border-rule text-left text-[14px] ${
+                  className={`w-full flex gap-3 items-center py-2 border-b border-dashed border-rule text-left text-[14px] transition-colors hover:text-red ${
                     now ? "font-semibold" : d ? "" : "text-ink-4"
                   }`}
                   aria-current={now ? "step" : undefined}
                 >
                   <span
-                    className={`w-6 h-6 rounded-full border-[1.5px] flex items-center justify-center font-mono text-[11px] flex-none ${
+                    className={`w-6 h-6 rounded-full border-[1.5px] flex items-center justify-center font-mono text-[11px] flex-none transition-colors duration-300 ${
                       now ? "bg-red border-red text-white" : d ? "bg-ink border-ink text-paper" : "border-ink"
                     }`}
                   >
@@ -156,7 +161,7 @@ export function LessonPlayer({ view }: { view: LessonView }) {
         </p>
       </aside>
 
-      <section className="px-5 md:px-12 py-8 lg:py-10 min-w-0">
+      <section ref={center} className="pane px-5 md:px-12 py-8 lg:py-10 min-w-0">
         {current?.type === "idea" && (
           <div className="enter max-w-[760px]">
             <span className="tag">RUNG {cursor + 1} · THE IDEA</span>
@@ -189,15 +194,21 @@ export function LessonPlayer({ view }: { view: LessonView }) {
             <span className="tag">
               RUNG {cursor + 1} · {currentItem.label.toUpperCase()}
             </span>
-            <h2 className="display text-[30px] md:text-[38px] mt-4 mb-5">
+            <h2 className="display text-[30px] md:text-[38px] mt-4">
               {intro.title} <em>{intro.em}</em>
             </h2>
+            <p className="mt-2 mb-6 text-[14px] text-ink-3 max-w-[64ch]">{intro.margin}</p>
             {currentItem.item.kind === "code" && view.judge === "off" && (
               <div className="mb-5">
                 <JudgeNotice judge={view.judge} />
               </div>
             )}
-            <ItemRunner item={currentItem.item} context="lesson" onResult={(r) => onResult(currentItem.item.id, r)} />
+            <ItemRunner
+              item={currentItem.item}
+              context="lesson"
+              onResult={(r) => onResult(currentItem.item.id, r)}
+              helpTarget={helpSlot}
+            />
             {canAdvance && (
               <div className="mt-8 flex items-center gap-4">
                 <button className="btn btn-ink" onClick={() => go(cursor + 1)}>
@@ -248,15 +259,11 @@ export function LessonPlayer({ view }: { view: LessonView }) {
         )}
       </section>
 
-      <aside className="lg:border-l-[1.5px] border-ink bg-paper-2/60 px-5 md:px-7 py-8 lg:py-10 space-y-8">
-        <div>
-          <p className="kicker">Coach, in the margin</p>
-          <p className="margin-note mt-3">
-            {current?.type === "idea"
-              ? "Step through the trace one line at a time. Say what each variable holds before you click Next."
-              : intro?.margin ?? "Nice work. Reviews will bring this back at the right time."}
-          </p>
-        </div>
+      <aside className="pane lg:border-l-[1.5px] border-ink bg-paper-2/60 px-5 md:px-7 py-8 lg:py-10 space-y-8">
+        {current?.type === "idea" && (
+          <p className="margin-note">Step through the trace one line at a time. Say what each variable holds before you click Next.</p>
+        )}
+        <div ref={setHelpSlot} className="empty:hidden pb-8 border-b border-rule" />
         <div>
           <p className="kicker">You&apos;ll be able to</p>
           <p className="mt-2 text-[15px]">{view.skill.outcome}</p>
@@ -287,7 +294,7 @@ export function LessonPlayer({ view }: { view: LessonView }) {
           </ul>
         </div>
         <p className="text-[12.5px] text-ink-3">
-          Coach: {view.coachKind === "llm" ? "AI tutor (explains, never solves)" : "built-in hints (no AI key set)"}
+          Coach: {view.coachKind === "llm" ? "AI tutor, hints first" : "built-in hints (no AI key set)"}
         </p>
       </aside>
     </div>

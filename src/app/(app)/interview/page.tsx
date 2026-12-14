@@ -23,6 +23,18 @@ export default async function InterviewLobby() {
       <div className="mt-8">
         {judge === "off" ? <JudgeNotice judge={judge} /> : <StartInterviewButton />}
       </div>
+      <div className="mt-10 grid sm:grid-cols-2 gap-4">
+        <Link href="/questions" className="sheet p-5 block lift">
+          <span className="kicker">Warm up</span>
+          <p className="display text-[21px] mt-1">Spoken questions</p>
+          <p className="text-[14px] text-ink-2 mt-1">The theory questions, including the twisted wordings.</p>
+        </Link>
+        <Link href="/drills/ai-code" className="sheet p-5 block lift">
+          <span className="kicker">Warm up</span>
+          <p className="display text-[21px] mt-1">Review AI code</p>
+          <p className="text-[14px] text-ink-2 mt-1">Spot the bug in code that looks right.</p>
+        </Link>
+      </div>
       {past.length > 0 && (
         <section className="mt-14">
           <h2 className="display text-[24px] border-b-[1.5px] border-ink pb-2">Past rounds</h2>

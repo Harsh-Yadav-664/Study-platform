@@ -1,0 +1,65 @@
+import { z } from "zod";
+
+/**
+ * The Python roadmap: every topic from zero to interview level to mastery.
+ *
+ * Source of truth: content-src/python-roadmap/*.py (Python, so every "predict"
+ * answer is executed). `python3 content-src/python-roadmap/build.py` writes
+ * src/content/roadmap/python.json, which this schema validates.
+ * Answers live on the server only; the browser gets sanitized checks.
+ */
+
+export const TIERS = ["core", "interview", "mastery"] as const;
+export type Tier = (typeof TIERS)[number];
+
+export const roadmapCardSchema = z.object({
+  q: z.string().min(5),
+  a: z.string().min(5),
+  twists: z.array(z.string()),
+  trap: z.boolean(),
+});
+
+export const roadmapCheckSchema = z.object({
+  kind: z.enum(["predict", "concept", "review"]),
+  prompt: z.string().min(5),
+  code: z.string().nullable().optional(),
+  options: z.array(z.string()).min(2).max(5),
+  answer: z.number().int().min(0),
+  why: z.string().min(5),
+});
+
+export const roadmapTopicSchema = z.object({
+  id: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
+  title: z.string(),
+  tier: z.enum(TIERS),
+  yield: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+  briefMin: z.number().int().min(2).max(20),
+  deepMin: z.number().int().min(5).max(90),
+  covers: z.array(z.string()).min(3),
+  brief: z.string().min(40),
+  deep: z.string().min(200),
+  interview: z.array(roadmapCardSchema).min(3),
+  checks: z.array(roadmapCheckSchema).min(2),
+  skill: z.string().nullable(),
+  docs: z.string().url().nullable(),
+});
+
+export const roadmapStageSchema = z.object({
+  no: z.number().int().min(0),
+  id: z.string(),
+  title: z.string(),
+  goal: z.string(),
+  topics: z.array(roadmapTopicSchema).min(1),
+});
+
+export const roadmapSchema = z.object({
+  version: z.number().int(),
+  language: z.literal("python"),
+  stages: z.array(roadmapStageSchema).min(1),
+});
+
+export type RoadmapCard = z.infer<typeof roadmapCardSchema>;
+export type RoadmapCheck = z.infer<typeof roadmapCheckSchema>;
+export type RoadmapTopic = z.infer<typeof roadmapTopicSchema>;
+export type RoadmapStage = z.infer<typeof roadmapStageSchema>;
+export type Roadmap = z.infer<typeof roadmapSchema>;

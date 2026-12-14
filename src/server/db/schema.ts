@@ -268,6 +268,61 @@ export const interviewSessions = pgTable("interview_sessions", {
   report: jsonb("report").$type<Record<string, unknown>>(),
 });
 
+/** Time-boxed study plan over the roadmap: goal, how long, how much a day, and whose map it follows. */
+export const studyPlans = pgTable("study_plans", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  goal: text("goal").notNull().default("interview"), // basics | interview | mastery
+  source: text("source").notNull().default("mine"), // mine (skips what you know) | everyone (full roadmap)
+  days: integer("days").notNull().default(30),
+  minutesPerDay: integer("minutes_per_day").notNull().default(60),
+  startedAt: timestamp("started_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+/** Per-topic progress on the roadmap. Quick-check answers are attempts rows (mode "topic"). */
+export const topicProgress = pgTable(
+  "topic_progress",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    topicId: text("topic_id").notNull(),
+    briefRead: boolean("brief_read").notNull().default(false),
+    deepRead: boolean("deep_read").notNull().default(false),
+    checksRight: integer("checks_right").notNull().default(0),
+    checksTotal: integer("checks_total").notNull().default(0),
+    completedAt: timestamp("completed_at"),
+    reviewCount: integer("review_count").notNull().default(0),
+    lastReviewAt: timestamp("last_review_at"),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.topicId] })]
+);
+
+/** Spaced-repetition state for each interview question card (ts-fsrs). */
+export const cardReviews = pgTable(
+  "card_reviews",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    cardId: text("card_id").notNull(),
+    due: timestamp("due").notNull(),
+    stability: real("stability").notNull().default(0),
+    difficulty: real("difficulty").notNull().default(0),
+    elapsedDays: integer("elapsed_days").notNull().default(0),
+    scheduledDays: integer("scheduled_days").notNull().default(0),
+    learningSteps: integer("learning_steps").notNull().default(0),
+    reps: integer("reps").notNull().default(0),
+    lapses: integer("lapses").notNull().default(0),
+    state: integer("state").notNull().default(0),
+    lastReview: timestamp("last_review"),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.cardId] })]
+);
+
 export const schema = {
   user,
   session,
@@ -288,4 +343,7 @@ export const schema = {
   placementRuns,
   itemEvents,
   interviewSessions,
+  studyPlans,
+  topicProgress,
+  cardReviews,
 };

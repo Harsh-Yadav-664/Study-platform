@@ -23,7 +23,7 @@ export const PATHS: PathDef[] = [
   {
     id: "python-foundations",
     title: "Python from zero",
-    blurb: "Variables to classes. For when you can prompt an app into existence but can't write a loop without help.",
+    blurb: "Variables to classes, from the very first line. Skip what you already know.",
     requires: [],
     status: "ready",
   },
@@ -44,7 +44,7 @@ export const PATHS: PathDef[] = [
   {
     id: "python-intermediate",
     title: "Python interview depth",
-    blurb: "Copies, generators, decorators and OOP: the questions that catch people who only ever prompted.",
+    blurb: "Copies, generators, decorators and OOP: the topics interviews like to twist.",
     requires: ["python-foundations"],
     status: "ready",
   },
