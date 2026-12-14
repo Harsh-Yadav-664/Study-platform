@@ -69,11 +69,43 @@ check("mcq right answer graded correct", r["ok"] and r["data"]["grade"]["correct
 r = action("submitAnswer", f"/learn/{items['skill']}", {"itemId": items["code"]["id"], "answer": {"kind": "code", "code": items["code"]["starter"]}, "timeMs": 5000, "context": "lesson"})
 check("code starter graded wrong by local sandbox", r["ok"] and not r["data"]["grade"]["correct"] and not r["data"]["grade"].get("judge"), r["data"]["grade"].get("judgeMessage") if r["ok"] else r)
 r = action("revealSolution", f"/learn/{items['skill']}", {"itemId": items["code"]["id"]})
-check("solution stays locked after 1 failed try", not r["ok"], r.get("error"))
+check("answer shown when the learner chooses it", r["ok"] and items["code"]["solution"].strip()[:20] in r["data"]["solution"], r.get("error"))
 r = action("submitAnswer", f"/learn/{items['skill']}", {"itemId": items["code"]["id"], "answer": {"kind": "code", "code": items["code"]["solution"]}, "timeMs": 9000, "context": "lesson"})
 check("code solution graded correct", r["ok"] and r["data"]["grade"]["correct"], "")
 r = action("coach", f"/learn/{items['skill']}", {"itemId": items["code"]["id"], "question": "just give me the full code"})
-check("coach refuses to write the answer", r["ok"] and "won't hand you the code" in r["data"]["text"], r["data"].get("source") if r["ok"] else r)
+check("coach keeps to hints and points to the answer button", r["ok"] and "Show the answer" in r["data"]["text"], r["data"].get("source") if r["ok"] else r)
+
+# v2: roadmap, plans, topic checks, interview cards, AI-code review
+t = items["topic"]
+for page in ["/roadmap", "/roadmap?view=all", "/plan", "/questions", "/drills/ai-code", f"/roadmap/{t['id']}"]:
+    st, body, url = req(page); check(f"page {page}", st == 200 and url.startswith(BASE + page.split("?")[0]), f"{st} {url}")
+st, body, _ = req(f"/roadmap/{t['id']}")
+check("topic page holds no check explanations", all(c["why"] not in body for c in t["checks"]))
+for days, mins in [(3, 240), (90, 60), (1, 30)]:
+    r = action("saveStudyPlan", "/plan", {"goal": "interview", "source": "mine", "days": days, "minutesPerDay": mins})
+    check(f"save plan {days} days x {mins} min", r["ok"], r.get("error"))
+st, body, _ = req("/plan"); check("plan page shows days", st == 200 and "Today" in body)
+st, body, _ = req("/today"); check("today shows the plan", st == 200 and f"/roadmap/" in body)
+r = action("saveStudyPlan", "/plan", {"goal": "interview", "source": "mine", "days": 0, "minutesPerDay": 60})
+check("plan with 0 days refused", not r["ok"])
+r = action("markTopicRead", f"/roadmap/{t['id']}", {"topicId": t["id"], "depth": "brief"}); check("mark topic read", r["ok"], r.get("error"))
+ids = []
+for j, c in enumerate(t["checks"]):
+    choice = c["answer"] if j else None  # first one: "Not sure, show me"
+    r = action("answerTopicCheck", f"/roadmap/{t['id']}", {"checkId": c["id"], "choice": choice, "timeMs": 4000})
+    ok = r["ok"] and r["data"]["answer"] == c["answer"] and (r["data"]["correct"] == (j > 0))
+    check(f"topic check {j} graded on the server", ok, r.get("error"))
+    if r["ok"]: ids.append(r["data"]["attemptId"])
+r = action("finishTopicCheck", f"/roadmap/{t['id']}", {"topicId": t["id"], "attemptIds": ids[:-1]})
+check("finish refused when a check is missing", not r["ok"])
+r = action("finishTopicCheck", f"/roadmap/{t['id']}", {"topicId": t["id"], "attemptIds": ids})
+check("finish topic records the score", r["ok"] and r["data"]["right"] == len(ids) - 1 and r["data"]["total"] == len(ids), r.get("error") or r.get("data"))
+action("saveStudyPlan", "/plan", {"goal": "interview", "source": "mine", "days": 30, "minutesPerDay": 60})
+r = action("rateInterviewCard", "/questions", {"cardId": t["card"], "rating": "easy"})
+check("rate interview card schedules it days ahead", r["ok"] and r["data"]["dueInDays"] >= 1, r.get("error") or r.get("data"))
+r = action("rateInterviewCard", "/questions", {"cardId": "nope#q0", "rating": "good"})
+check("unknown card refused", not r["ok"])
+st, body, _ = req("/questions"); check("question drill renders after a topic", st == 200)
 
 r = action("startInterview", "/interview"); check("start interview", r["ok"], r.get("error"))
 if r["ok"]:
@@ -91,6 +123,8 @@ action("saveSetup", "/start", {"pathId": "python-foundations", "dailyMinutes": 3
 action("startFromZero", "/check")
 st, body, url = req(f"/interview/{iv}")
 check("another learner can't open someone's interview", st == 404 or "/interview" == url.replace(BASE, ""), f"{st} {url}")
+r = action("finishTopicCheck", f"/roadmap/{t['id']}", {"topicId": t["id"], "attemptIds": ids})
+check("another learner can't reuse someone's check attempts", not r["ok"], r.get("error"))
 r = action("submitAnswer", "/today", {"itemId": "nope", "answer": {"kind": "mcq", "choice": 0}, "timeMs": 1, "context": "lesson"})
 check("unknown item refused", not r["ok"], r.get("error"))
 print("\nALL PASSED" if not check.failed else "\nSOME FAILED")
