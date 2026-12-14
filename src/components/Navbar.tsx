@@ -9,12 +9,22 @@ import {
   Cpu,
   Flame,
   GitBranch,
+  LogIn,
+  LogOut,
   Settings,
   ShieldAlert,
 } from "lucide-react";
+import { authClient } from "@/lib/auth-client";
 import { RuntimeStatus } from "@/lib/pyodideClient";
 
 export type AppView = "today" | "placement" | "hub" | "practice" | "proving" | "report";
+
+export interface SessionUser {
+  id: string;
+  name: string;
+  email: string;
+  image?: string | null;
+}
 
 interface NavbarProps {
   activeView: AppView;
@@ -23,7 +33,8 @@ interface NavbarProps {
   solvedSoloCount: number;
   totalChallenges: number;
   runtimeStatus: RuntimeStatus;
-  aiProvider: string;
+  user: SessionUser | null;
+  authConfigured: boolean;
   onOpenSettings: () => void;
 }
 
@@ -34,7 +45,8 @@ export function Navbar({
   solvedSoloCount,
   totalChallenges,
   runtimeStatus,
-  aiProvider,
+  user,
+  authConfigured,
   onOpenSettings,
 }: NavbarProps) {
   const navItems: { id: AppView; label: string; icon: React.ReactNode; badge?: string }[] = [
@@ -138,12 +150,50 @@ export function Navbar({
             type="button"
             onClick={onOpenSettings}
             className="flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-zinc-700 hover:bg-zinc-800 hover:text-white"
+            title="Study Timeline"
           >
             <Settings className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">
-              {aiProvider === "built-in" ? "Watchdog (Local)" : `AI: ${aiProvider}`}
-            </span>
+            <span className="hidden xl:inline">Sprint</span>
           </button>
+
+          {user ? (
+            <div className="flex items-center gap-2">
+              <span className="hidden rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-300 lg:inline">
+                {user.name.split(" ")[0]}
+              </span>
+              <button
+                type="button"
+                onClick={async () => {
+                  await authClient.signOut();
+                  window.location.reload();
+                }}
+                className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:border-zinc-700 hover:text-white"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Sign Out</span>
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              disabled={!authConfigured}
+              title={
+                authConfigured
+                  ? "Sign in with Google to persist learning state in Postgres"
+                  : "Set DATABASE_URL, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET & BETTER_AUTH_SECRET to enable Google sign-in"
+              }
+              onClick={() =>
+                authClient.signIn.social({
+                  provider: "google",
+                  callbackURL: "/",
+                })
+              }
+              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-400"
+            >
+              <LogIn className="h-3.5 w-3.5" />
+              <span>{authConfigured ? "Sign in" : "Auth Setup Needed"}</span>
+            </button>
+          )}
         </div>
       </div>
     </header>

@@ -1,4 +1,4 @@
-import { createInitialBktState, updateBktState } from "@/lib/bkt";
+import { createInitialBktState, updateBktState } from "./bkt";
 import {
   BktState,
   PathId,

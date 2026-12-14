@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-13 — Phase 1 (`v2` branch): Foundation, Postgres + Drizzle, Better Auth (Google), Sentry & Locked APIs
+
+- Created `v2` branch from `main`, moved build plan to `docs/SPEC.md`, and aligned `AGENTS.md` (Postgres-only learner state, Judge0-only graded execution with `503` stub until Phase 6, per-skill mastery map).
+- Moved pure learner logic (`bkt.ts`, `placement.ts`, `reviews.ts`, `skillGraph.ts`) into `src/server/learner/` without rewriting algorithms, and removed all `localStorage` persistence.
+- Added Drizzle ORM + Postgres 16-table schema (`src/server/db/schema.ts`), migration scripts (`npm run db:generate`, `npm run db:migrate`), and initial SQL migration (`drizzle/0000_wild_wild_pack.sql`).
+- Integrated Better Auth (`src/server/auth/index.ts`, `/api/auth/[...all]`) with Google OAuth support and Sign-In/Sign-Out UI.
+- Integrated Sentry (`@sentry/nextjs`), fixed Next 16 `lint` (`eslint .` with `eslint-config-next`), and added GitHub Actions CI (`.github/workflows/ci.yml`).
+- Locked `/api/grade` (401 auth + Zod + rate limit + `503` Judge0 stub in `src/server/judge/`), `/api/coach` (401 auth + strict Zod rejecting client keys/URLs/models + server prompt in `src/server/coach/prompts.ts`), `/api/challenge/solution` (401 auth + `solution_seen` Postgres logging), and `/api/learner/state` (401 auth + Postgres persistence).
+
 ## 2026-12-12 — Incremental Pedagogy & Engineering Build
 
 - `38aa298` — Initial LogicForge v1: Next.js + Monaco + Pyodide AST Worker + 18 practical Python/AI-ML/Logic challenges + Proving Ground + Solo Readiness Report.

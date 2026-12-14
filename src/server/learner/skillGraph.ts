@@ -1,4 +1,4 @@
-import { getDueReviews } from "@/lib/reviews";
+import { getDueReviews } from "./reviews";
 import {
   BktState,
   PathId,

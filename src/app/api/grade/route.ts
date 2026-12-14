@@ -1,12 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { GradeRequestSchema } from "@/lib/schemas";
+import { getServerSession } from "@/server/auth";
 import { getServerChallengeById } from "@/server/challenges";
-import { gradePythonOnServer } from "@/server/pythonRunner";
-import { checkRateLimit, getClientIdentifier } from "@/server/rateLimit";
+import { submitToJudge0 } from "@/server/judge";
+import { checkRateLimit } from "@/server/rateLimit";
 
 export async function POST(req: NextRequest) {
-  const clientIp = getClientIdentifier(req.headers);
-  const limit = checkRateLimit(`grade:${clientIp}`, 30, 60_000);
+  const session = await getServerSession();
+  if (!session) {
+    return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+  }
+
+  const limit = checkRateLimit(`grade:${session.user.id}`, 30, 60_000);
   if (!limit.allowed) {
     return NextResponse.json(
       { error: `Rate limit exceeded. Try again in ${limit.retryAfterSeconds}s.` },
@@ -34,14 +39,16 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Challenge not found" }, { status: 404 });
   }
 
-  const result = await gradePythonOnServer({
-    code: parsed.data.code,
-    astRules: challenge.astRules,
-    tests: challenge.tests,
-  });
+  const judgeRes = await submitToJudge0();
+  if (!judgeRes) {
+    return NextResponse.json(
+      { error: "Graded runner unavailable: Judge0 CE is not configured yet (Phase 6)." },
+      { status: 503 }
+    );
+  }
 
   return NextResponse.json({
-    ...result,
+    ...judgeRes,
     mode: parsed.data.mode,
     gradedAt: Date.now(),
   });

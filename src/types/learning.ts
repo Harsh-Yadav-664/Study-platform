@@ -184,13 +184,6 @@ export interface UserProfile {
   createdAt: number;
 }
 
-export interface AiSettings {
-  provider: "built-in" | "gemini" | "openai" | "groq" | "ollama";
-  apiKey: string;
-  model: string;
-  ollamaUrl: string;
-}
-
 // --- Pedagogical Skill Map, BKT, FSRS & 9-Rung Ladder Types ---
 
 export type PathId = "python-fundamentals" | "python-intermediate" | "dsa-python" | "ml-python";

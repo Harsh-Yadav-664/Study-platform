@@ -13,7 +13,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { TRACKS } from "@/data";
-import { ReadinessSummary } from "@/lib/storage";
+import { ReadinessSummary } from "@/lib/report";
 import { ProvingGroundSession, PublicChallenge, UserProfile } from "@/types/learning";
 
 interface ReadinessReportProps {

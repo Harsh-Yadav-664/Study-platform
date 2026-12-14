@@ -25,7 +25,6 @@ import {
   generateBuiltInMentorReply,
 } from "@/lib/watchdog";
 import {
-  AiSettings,
   AstWarning,
   ChallengeAttempt,
   ExecutionResult,
@@ -46,7 +45,6 @@ const MonacoEditor = dynamic(() => import("@monaco-editor/react"), {
 interface WorkspaceProps {
   challenge: PublicChallenge;
   attempt?: ChallengeAttempt;
-  aiSettings: AiSettings;
   topMistakeTags?: string[];
   onSaveAttempt: (attempt: ChallengeAttempt) => void;
   onBackToHub: () => void;
@@ -63,7 +61,6 @@ interface ChatMessage {
 export function Workspace({
   challenge,
   attempt,
-  aiSettings,
   topMistakeTags,
   onSaveAttempt,
   onBackToHub,
@@ -84,6 +81,7 @@ export function Workspace({
     referenceSolution: string;
     solutionExplanation: string;
   } | null>(null);
+  const [solutionError, setSolutionError] = useState<string | null>(null);
   const [loadingSolution, setLoadingSolution] = useState(false);
 
   const [isRunning, setIsRunning] = useState(false);
@@ -102,7 +100,7 @@ export function Workspace({
     },
   ]);
 
-  const startTimeRef = useRef<number>(Date.now());
+  const startTimeRef = useRef<number>(0);
   const prevLenRef = useRef<number>(code.length);
   const runLatestRef = useRef<() => void>(() => {});
 
@@ -314,10 +312,6 @@ export function Workspace({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          provider: aiSettings.provider,
-          apiKey: aiSettings.apiKey,
-          model: aiSettings.model,
-          ollamaUrl: aiSettings.ollamaUrl,
           challengeTitle: challenge.title,
           challengePrompt: challenge.prompt,
           userCode: code,
@@ -648,24 +642,36 @@ export function Workspace({
                   );
                 })}
 
-                <div className="border-t border-zinc-800 pt-3">
+                <div className="border-t border-zinc-800 pt-3 space-y-2">
+                  {solutionError && (
+                    <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2 text-[11px] text-amber-200">
+                      {solutionError}
+                    </p>
+                  )}
                   {!revealedSolution ? (
                     <button
                       type="button"
                       disabled={loadingSolution}
                       onClick={async () => {
                         setLoadingSolution(true);
+                        setSolutionError(null);
                         try {
                           const resp = await fetch("/api/challenge/solution", {
                             method: "POST",
                             headers: { "Content-Type": "application/json" },
                             body: JSON.stringify({ challengeId: challenge.id, mode: "practice" }),
                           });
+                          if (resp.status === 401) {
+                            setSolutionError("Sign in with Google to unlock reference solutions (logged as assisted in Postgres).");
+                            return;
+                          }
                           if (resp.ok) {
                             const data = await resp.json();
                             setSolutionData(data);
                             setRevealedSolution(true);
                             persistProgress({ revealedSolution: true });
+                          } else {
+                            setSolutionError("Could not load reference solution.");
                           }
                         } finally {
                           setLoadingSolution(false);
