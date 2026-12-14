@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 
 export function AppNav({ dueCount }: { dueCount: number }) {
   const path = usePathname();
-  const items = [
+  const items: { href: string; label: string; also?: string[] }[] = [
     { href: "/today", label: "Today" },
     { href: "/roadmap", label: "Roadmap", also: ["/plan", "/questions", "/drills"] },
     { href: "/map", label: "Skill map" },
@@ -19,7 +19,7 @@ export function AppNav({ dueCount }: { dueCount: number }) {
         const on =
           path === it.href ||
           (it.href !== "/today" && path.startsWith(it.href)) ||
-          ("also" in it && it.also.some((p) => path.startsWith(p)));
+          (it.also ?? []).some((p) => path.startsWith(p));
         return (
           <Link
             key={it.href}
