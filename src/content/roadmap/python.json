@@ -1,5 +1,6 @@
 {
  "version": 1,
+ "track": "python",
  "language": "python",
  "stages": [
   {

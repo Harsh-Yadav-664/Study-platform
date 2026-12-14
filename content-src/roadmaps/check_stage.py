@@ -1,6 +1,8 @@
-"""Validate one stage file:  python3 -I content-src/python-roadmap/check_stage.py s01_basics"""
+"""Validate stage files while authoring:
 
-import importlib
+    python3 -I content-src/roadmaps/check_stage.py ai-ml s03_pandas [s04_eda ...]
+"""
+
 import pathlib
 import sys
 
@@ -9,13 +11,15 @@ sys.path.insert(0, str(HERE))
 import build  # noqa: E402
 import lib  # noqa: E402
 
+track, names = sys.argv[1], sys.argv[2:]
 errors: list[str] = []
 skills = build.known_skill_ids()
-for name in sys.argv[1:]:
-    mod = importlib.import_module(name)
+for name in names:
+    f = HERE / build.TRACKS[track][0] / f"{name}.py"
+    mod = build.load_stage(track, f)
     for t in mod.TOPICS:
         lib.validate_topic(t, mod.STAGE["no"], errors, skills)
-    print(f"{name}: {len(mod.TOPICS)} topics, {sum(len(t['checks']) for t in mod.TOPICS)} checks")
+    print(f"{track}/{name}: {len(mod.TOPICS)} topics, {sum(len(t['checks']) for t in mod.TOPICS)} checks")
 if errors:
     print("\n".join("  - " + e for e in errors))
     sys.exit(1)

@@ -1,5 +1,5 @@
 /**
- * Time-boxed study plans over the Python roadmap.
+ * Time-boxed study plans over any set of roadmap topics: one track, or a job-description plan.
  *
  * The learner says how many days they have and how many minutes a day.
  * Every topic in scope is ALWAYS in the plan; time decides how deep each one goes:

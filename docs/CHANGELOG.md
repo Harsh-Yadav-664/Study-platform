@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-14 (v3, tracks: Python and AI/ML)
+
+- **Tracks.** Subjects plug into one engine (`src/content/tracks.ts`): Python, AI and ML, DSA in Python. Each roadmap lives in `content-src/roadmaps/<track>/` and builds to `src/content/roadmap/<track>.json`; topic ids are unique across tracks. `/tracks` sets the learner's focus; `/roadmap` and `/plan` switch track with `?track=`. Plans are kept per track (migration `0003_study_plans_per_track`), and Today merges the day's blocks from every plan.
+- **AI and ML track.** Roadmap: 11 stages, 76 topics (maths, NumPy, pandas, exploring data, preparing data, classical ML, evaluation, deep learning, transformers, LLM apps, shipping ML), 332 interview questions with twisted rewordings, 270 quick checks run against numpy, pandas and scikit-learn at build time, 23 diagrams and 22 verified YouTube embeds. Six new hand-built practice skills: gradient descent, k-nearest neighbours, decision trees, k-means, a tiny neural network, attention (pure Python, so they run in the browser sandbox).
+- **Help in order: hints, then ways to solve it, then the answer.** Hints come one at a time; after the last one the learner can see 2-4 solution approaches (no code) and try again; the answer comes after that. The server enforces the order. After an answer is shown, "Same idea, new problem" offers a fresh transfer item.
+- **Short route first, deep route on struggle.** Lessons default to a quick route. Two failed tries on one item, wrong first tries on two items, or a revealed answer offers "Practise this in depth": the full ladder with new "change working code" (modify) and "same idea, new problem" (transfer) items. Every skill has both, and every write item has approaches (555 items in 41 skills).
+- **Mistake diagnosis.** The grading harness runs deterministic AST checks when tests fail (for example `max` starting at 0, print instead of return, mutable defaults, off-by-one ranges, changing a list while looping over it, `is` with a literal). Tags feed grading, the coach's Socratic questions and the new mistake notebook at `/mistakes`. AI is still used only on the existing triggers.
+- **Job description to plan.** `/plan/job` matches a pasted job description against a fixed keyword list, shows what the learner already covers, what to study and what isn't taught here yet, and builds a "jd" plan with days and minutes. The text is never stored or sent to AI.
+- **Navigation.** Today, Roadmap, Practice (reviews, questions, AI-code review, mistakes, interview room), Plan (time plan, job description), Progress (skill map, proof). Old routes still work.
+- End-to-end check covers the help order, the quick and deep routes, the AI/ML pages, the job-description flow and track focus. CI installs scikit-learn for the roadmap build.
+
 ## 2026-12-14 (v2, lesson screen and media)
 - Lessons open on the question. A side panel holds **Theory** (opens by itself only when the step builds on a skill the learner hasn't learned) and **Hints & coach** (opens only when asked, or from "Stuck? Get a hint" after a wrong try). On phones the panel is a bottom sheet.
 - Layouts considered: (A) three fixed columns with the coach always visible, the v2 layout, too much at once; (B) coach under the question, which pushed the editor down; (C) question first with one side panel opened on request. C chosen.

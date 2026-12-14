@@ -7,7 +7,9 @@ import { buildTodayPlan, pickCheckItems } from "@/server/learner/plan";
 import * as store from "@/server/learner/store";
 import type { MasteryStatus } from "@/types/learning";
 import { allTopics } from "@/content/roadmap";
+import { getTrack, trackForPath } from "@/content/tracks";
 import type { RoadmapMedia } from "@/content/roadmap/schema";
+import { mistakeLabelFor } from "@/lib/diagnosis";
 
 export type SkillCard = Pick<Skill, "id" | "title" | "outcome" | "minutes" | "path"> & {
   status: MasteryStatus;
@@ -31,6 +33,8 @@ export interface ShellView {
   soloAttempted: number;
   dueCount: number;
   pathTitle: string;
+  /** The learner's focused track, shown quietly in the header */
+  focusTrackTitle: string;
   isGuest: boolean;
   name: string;
 }
@@ -46,6 +50,7 @@ export async function getShellView(user: { id: string; name: string; isAnonymous
     soloAttempted: solo.attempted,
     dueCount: due.length,
     pathTitle: enrollment ? getPath(enrollment.pathId)?.title ?? "" : "",
+    focusTrackTitle: getTrack(trackForPath(enrollment?.pathId)).title,
     isGuest: Boolean(user.isAnonymous),
     name: user.name,
   };
@@ -151,19 +156,49 @@ export async function getMapView(userId: string): Promise<MapView | null> {
 
 /* ---------------- lesson ---------------- */
 
-/** How many items of each role a lesson uses; the rest feed reviews and "prove it". */
-const LADDER: { role: ItemRole; take: number; label: string }[] = [
-  { role: "hook", take: 1, label: "Guess first" },
-  { role: "predict", take: 2, label: "Predict the output" },
-  { role: "order", take: 1, label: "Put the lines in order" },
-  { role: "fix", take: 1, label: "Fix the bug" },
-  { role: "ai_review", take: 1, label: "Review AI-written code" },
-  { role: "write", take: 1, label: "Write it yourself" },
-  { role: "explain", take: 1, label: "Say it back" },
-  { role: "check", take: 2, label: "Solo check" },
-];
+/** Every role's step name, in the order of the full ladder. */
+export const ROLE_LABEL: Record<ItemRole, string> = {
+  hook: "Guess first",
+  predict: "Predict the output",
+  order: "Put the lines in order",
+  fix: "Fix the bug",
+  ai_review: "Review AI-written code",
+  modify: "Change working code",
+  write: "Write it yourself",
+  transfer: "Same idea, new problem",
+  explain: "Say it back",
+  check: "Solo check",
+};
 
-export const ROLE_LABEL: Record<ItemRole, string> = Object.fromEntries(LADDER.map((l) => [l.role, l.label])) as Record<ItemRole, string>;
+export type LessonRoute = "quick" | "deep";
+
+/**
+ * Two routes through a skill. Quick is the default, a few minutes long: guess, the idea, one prediction,
+ * judge some AI code, write it, one solo check. Deep is offered when a learner struggles and walks the full
+ * ladder: understand, see it run, predict, complete, debug, modify, build, transfer, explain, prove.
+ * Items a skill doesn't have yet are skipped.
+ */
+const ROUTES: Record<LessonRoute, { role: ItemRole; take: number }[]> = {
+  quick: [
+    { role: "hook", take: 1 },
+    { role: "predict", take: 1 },
+    { role: "ai_review", take: 1 },
+    { role: "write", take: 1 },
+    { role: "check", take: 1 },
+  ],
+  deep: [
+    { role: "hook", take: 1 },
+    { role: "predict", take: 2 },
+    { role: "order", take: 1 },
+    { role: "fix", take: 1 },
+    { role: "ai_review", take: 1 },
+    { role: "modify", take: 1 },
+    { role: "write", take: 1 },
+    { role: "transfer", take: 1 },
+    { role: "explain", take: 1 },
+    { role: "check", take: 2 },
+  ],
+};
 
 export interface LessonStep {
   item: PublicItem;
@@ -184,6 +219,9 @@ export interface LessonTheory {
 }
 
 export interface LessonView {
+  route: LessonRoute;
+  /** Steps in the other route, so the switch can say what it costs */
+  otherRouteSteps: number;
   skill: Skill;
   pathTitle: string;
   status: MasteryStatus;
@@ -211,15 +249,19 @@ function lessonTheory(skill: Skill, m: Record<string, { status: MasteryStatus }>
   return [...pre.filter((t) => t.reason === "needed"), ...pre.filter((t) => t.reason === "refresh"), ...pick(skill.id, "this", 3)];
 }
 
-export function lessonItems(skillId: string): Item[] {
+export function lessonItems(skillId: string, route: LessonRoute = "quick"): Item[] {
   const items = getItemsForSkill(skillId);
-  return LADDER.flatMap((l) => items.filter((i) => i.role === l.role).slice(0, l.take));
+  return ROUTES[route].flatMap((l) => items.filter((i) => i.role === l.role).slice(0, l.take));
 }
 
-export async function getLessonView(userId: string, skillId: string): Promise<LessonView | null> {
+/** Idea steps (not items) each route shows, for step counts. Deep splits "see it run" into its own step. */
+const IDEA_STEPS: Record<LessonRoute, number> = { quick: 1, deep: 2 };
+
+export async function getLessonView(userId: string, skillId: string, route: LessonRoute = "quick"): Promise<LessonView | null> {
   const skill = getSkill(skillId);
   if (!skill) return null;
-  const items = lessonItems(skillId);
+  const items = lessonItems(skillId, route);
+  const other: LessonRoute = route === "quick" ? "deep" : "quick";
   const [m, attemptRows, enrollment, mistakes] = await Promise.all([
     store.getMasteryMap(userId),
     store.attemptsForItems(userId, items.map((i) => i.id)),
@@ -237,6 +279,8 @@ export async function getLessonView(userId: string, skillId: string): Promise<Le
   const idx = curriculum.findIndex((s) => s.id === skillId);
   const nextSkill = idx >= 0 ? curriculum.slice(idx + 1).find((s) => (m[s.id]?.status ?? "not_learned") !== "known") : undefined;
   return {
+    route,
+    otherRouteSteps: lessonItems(skillId, other).length + IDEA_STEPS[other],
     skill,
     pathTitle: getPath(skill.path)?.title ?? skill.path,
     status: m[skillId]?.status ?? "not_learned",
@@ -334,18 +378,8 @@ export async function getInterviewList(userId: string) {
 
 /* ---------------- proof ---------------- */
 
-const MISTAKE_LABELS: Record<string, string> = {
-  syntax: "Code Python can't read (colons, brackets, quotes)",
-  "undefined-name": "Using a name before it exists",
-  "type-mixup": "Mixing types, like text + number",
-  "off-by-one": "Off by one: positions and ranges",
-  "missing-key": "Looking up a key that isn't there",
-  "no-base-case": "Recursion without a stopping case",
-  "infinite-loop": "Loops that never end",
-};
-
 export function mistakeLabel(tag: string): string {
-  return MISTAKE_LABELS[tag] ?? tag.replace(/-/g, " ").replace(/^\w/, (c) => c.toUpperCase());
+  return mistakeLabelFor(tag);
 }
 
 export interface ProofView {

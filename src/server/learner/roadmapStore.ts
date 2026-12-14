@@ -1,31 +1,52 @@
-import { and, eq, inArray, lte } from "drizzle-orm";
+import { and, desc, eq, inArray, lte } from "drizzle-orm";
 import type { Grade } from "ts-fsrs";
+import type { TrackId } from "@/content/tracks";
 import { getDb } from "@/server/db";
 import { attempts, cardReviews, studyPlans, topicProgress } from "@/server/db/schema";
 import type { SerializedFsrsCard } from "@/types/learning";
 import { scheduleInterviewCard } from "./reviews";
 import type { Goal } from "./studyPlan";
 
-/* ---------------- study plan settings ---------------- */
+/* ---------------- study plans ---------------- */
+
+/** A track id, or "jd" for the plan built from a pasted job description. */
+export type PlanKey = TrackId | "jd";
 
 export type StudyPlanRow = typeof studyPlans.$inferSelect;
 
-export async function getStudyPlan(userId: string): Promise<StudyPlanRow | null> {
+export async function getStudyPlan(userId: string, key: PlanKey): Promise<StudyPlanRow | null> {
   const db = await getDb();
-  const rows = await db.select().from(studyPlans).where(eq(studyPlans.userId, userId)).limit(1);
+  const rows = await db
+    .select()
+    .from(studyPlans)
+    .where(and(eq(studyPlans.userId, userId), eq(studyPlans.planKey, key)))
+    .limit(1);
   return rows[0] ?? null;
+}
+
+/** Every plan the learner has, newest first. */
+export async function getStudyPlans(userId: string): Promise<StudyPlanRow[]> {
+  const db = await getDb();
+  return db.select().from(studyPlans).where(eq(studyPlans.userId, userId)).orderBy(desc(studyPlans.startedAt));
 }
 
 export async function saveStudyPlan(
   userId: string,
-  input: { goal: Goal; source: "mine" | "everyone"; days: number; minutesPerDay: number }
+  key: PlanKey,
+  input: { goal: Goal; source: "mine" | "everyone"; days: number; minutesPerDay: number; label?: string | null; topicIds?: string[] | null }
 ): Promise<void> {
   const db = await getDb();
   const now = new Date();
+  const values = { ...input, label: input.label ?? null, topicIds: input.topicIds ?? null, startedAt: now, updatedAt: now };
   await db
     .insert(studyPlans)
-    .values({ userId, ...input, startedAt: now, updatedAt: now })
-    .onConflictDoUpdate({ target: studyPlans.userId, set: { ...input, startedAt: now, updatedAt: now } });
+    .values({ userId, planKey: key, ...values })
+    .onConflictDoUpdate({ target: [studyPlans.userId, studyPlans.planKey], set: values });
+}
+
+export async function deleteStudyPlan(userId: string, key: PlanKey): Promise<void> {
+  const db = await getDb();
+  await db.delete(studyPlans).where(and(eq(studyPlans.userId, userId), eq(studyPlans.planKey, key)));
 }
 
 /** The plan's deadline: the end of its last day. */

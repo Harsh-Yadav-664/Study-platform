@@ -1,7 +1,9 @@
-import { allTopics, cardId, checkId, getTopic, roadmapTotals, stages, type TopicWithStage } from "@/content/roadmap";
+import { allTopics, cardId, checkId, getTopic, hasRoadmap, roadmapTotals, stages, type TopicWithStage } from "@/content/roadmap";
+import { getTrack, isTrackId, TRACK_IDS, trackForPath, type TrackId } from "@/content/tracks";
 import type { RoadmapMedia, Tier } from "@/content/roadmap/schema";
 import { getSkill } from "@/content/registry";
 import * as rs from "@/server/learner/roadmapStore";
+import type { PlanKey } from "@/server/learner/roadmapStore";
 import * as store from "@/server/learner/store";
 import { toPlanTopics } from "@/server/learner/planTopics";
 import { buildStudyPlan, GOALS, recallDue, type Depth, type Goal } from "@/server/learner/studyPlan";
@@ -44,8 +46,14 @@ export interface PlanDayView {
 }
 
 export interface StudyView {
+  /** The plan this view is for: a track id or "jd" */
+  key: PlanKey;
+  /** The track whose roadmap this is, or null for a job-description plan */
+  track: TrackId | null;
+  /** "Python", "AI and ML", or the job plan's name */
+  title: string;
   settings: PlanSettings | null;
-  stages: { no: number; title: string; goal: string; topics: TopicRow[] }[];
+  stages: { key: string; no: number; title: string; goal: string; topics: TopicRow[] }[];
   plan: {
     days: PlanDayView[];
     fits: boolean;
@@ -62,16 +70,18 @@ export interface StudyView {
   totals: ReturnType<typeof roadmapTotals>;
 }
 
+type LearnerState = Awaited<ReturnType<typeof learnerState>>;
+
 async function learnerState(userId: string) {
-  const [settings, progress, mastery, due] = await Promise.all([
-    rs.getStudyPlan(userId),
+  const [plans, progress, mastery, due] = await Promise.all([
+    rs.getStudyPlans(userId),
     rs.getTopicProgress(userId),
     store.getMasteryMap(userId),
     rs.dueCardIds(userId),
   ]);
   const proven = new Set(Object.values(mastery).filter((m) => m.status === "known").map((m) => m.skillId));
   const skillStatus = (id: string | null): MasteryStatus | null => (id ? mastery[id]?.status ?? "not_learned" : null);
-  return { settings, progress, proven, skillStatus, dueCards: due.length };
+  return { plans, progress, proven, skillStatus, dueCards: due.length };
 }
 
 function isKnown(t: TopicWithStage, proven: Set<string>, p: rs.TopicProgressRow | undefined): boolean {
@@ -87,9 +97,16 @@ function stateOf(p: rs.TopicProgressRow | undefined, deadline: Date | null): Top
 
 const DAY_LABEL = (i: number) => (i === 0 ? "Today" : i === 1 ? "Tomorrow" : `Day ${i + 1}`);
 
-export async function getStudyView(userId: string): Promise<StudyView> {
-  const { settings, progress, proven, dueCards } = await learnerState(userId);
-  const topics = allTopics();
+/** The topics a plan covers: a track's whole roadmap, or the topics saved with a job plan. */
+function planScope(key: PlanKey, row: rs.StudyPlanRow | null): TopicWithStage[] {
+  if (key !== "jd") return allTopics(key);
+  return (row?.topicIds ?? []).map((id) => getTopic(id)).filter((t): t is TopicWithStage => Boolean(t));
+}
+
+function studyViewFor(state: LearnerState, key: PlanKey): StudyView {
+  const { progress, proven, dueCards } = state;
+  const settings = state.plans.find((p) => p.planKey === key) ?? null;
+  const topics = planScope(key, settings);
   const deadline = settings ? rs.planDeadline(settings) : null;
   const daysLeft = settings ? rs.planDaysLeft(settings) : 0;
 
@@ -102,7 +119,7 @@ export async function getStudyView(userId: string): Promise<StudyView> {
     );
     const done = new Set(topics.filter((t) => progress.get(t.id)?.completedAt).map((t) => t.id));
     const plan = buildStudyPlan({
-      topics: toPlanTopics(proven),
+      topics: toPlanTopics(proven, topics),
       goal,
       daysLeft,
       minutesPerDay: settings.minutesPerDay,
@@ -136,30 +153,38 @@ export async function getStudyView(userId: string): Promise<StudyView> {
 
   const tiers = new Set(GOALS[(settings?.goal as Goal) ?? "mastery"]);
   const recall: StudyView["recall"] = [];
-  const rows = stages().map((st) => ({
-    no: st.no,
-    title: st.title,
-    goal: st.goal,
-    topics: st.topics.map((t): TopicRow => {
-      const p = progress.get(t.id);
-      const state = stateOf(p, deadline);
-      if (state === "recall") recall.push({ id: t.id, title: t.title });
-      return {
-        id: t.id,
-        title: t.title,
-        tier: t.tier,
-        yield: t.yield,
-        briefMin: t.briefMin,
-        deepMin: t.deepMin,
-        state,
-        score: p?.completedAt ? `${p.checksRight}/${p.checksTotal}` : null,
-        depth: depthById.get(t.id) ?? null,
-        known: isKnown(getTopic(t.id)!, proven, p),
-      };
-    }),
-  }));
+  const row = (t: TopicWithStage): TopicRow => {
+    const p = progress.get(t.id);
+    const st = stateOf(p, deadline);
+    if (st === "recall") recall.push({ id: t.id, title: t.title });
+    return {
+      id: t.id,
+      title: t.title,
+      tier: t.tier,
+      yield: t.yield,
+      briefMin: t.briefMin,
+      deepMin: t.deepMin,
+      state: st,
+      score: p?.completedAt ? `${p.checksRight}/${p.checksTotal}` : null,
+      depth: depthById.get(t.id) ?? null,
+      known: isKnown(t, proven, p),
+    };
+  };
+  const rows: StudyView["stages"] =
+    key === "jd"
+      ? groupByStage(topics).map((g) => ({ ...g, topics: g.topics.map(row) }))
+      : stages(key).map((st) => ({
+          key: `${key}-${st.no}`,
+          no: st.no,
+          title: st.title,
+          goal: st.goal,
+          topics: st.topics.map((t) => row(getTopic(t.id)!)),
+        }));
   const inScope = topics.filter((t) => tiers.has(t.tier));
   return {
+    key,
+    track: key === "jd" ? null : key,
+    title: key === "jd" ? settings?.label ?? "Job plan" : getTrack(key).title,
     settings: settings
       ? {
           goal: settings.goal as Goal,
@@ -179,8 +204,37 @@ export async function getStudyView(userId: string): Promise<StudyView> {
       inScope: inScope.length,
       total: topics.length,
     },
-    totals: roadmapTotals(),
+    totals: roadmapTotals(key === "jd" ? undefined : key),
   };
+}
+
+/** A job plan's topics grouped by track and stage, in roadmap order. */
+function groupByStage(topics: TopicWithStage[]) {
+  const groups = new Map<string, { key: string; no: number; title: string; goal: string; topics: TopicWithStage[] }>();
+  const sorted = [...topics].sort(
+    (a, b) => TRACK_IDS.indexOf(a.track) - TRACK_IDS.indexOf(b.track) || a.order - b.order
+  );
+  for (const t of sorted) {
+    const k = `${t.track}-${t.stage}`;
+    if (!groups.has(k)) groups.set(k, { key: k, no: t.stage, title: `${getTrack(t.track).title}: ${t.stageTitle}`, goal: "", topics: [] });
+    groups.get(k)!.topics.push(t);
+  }
+  return [...groups.values()];
+}
+
+/** One plan's view: a track's roadmap with its plan, or the job-description plan. */
+export async function getStudyView(userId: string, key: PlanKey = "python"): Promise<StudyView> {
+  return studyViewFor(await learnerState(userId), key);
+}
+
+/** Views for every plan the learner has saved, the focus track first. Today merges these. */
+export async function getActiveStudyViews(userId: string, focus: TrackId): Promise<StudyView[]> {
+  const state = await learnerState(userId);
+  const keys = state.plans
+    .map((p) => p.planKey)
+    .filter((k): k is PlanKey => k === "jd" || (isTrackId(k) && hasRoadmap(k)));
+  keys.sort((a, b) => (a === focus ? -1 : b === focus ? 1 : a === "jd" ? 1 : b === "jd" ? -1 : 0));
+  return keys.map((k) => studyViewFor(state, k));
 }
 
 /* ---------------- one topic ---------------- */
@@ -195,6 +249,8 @@ export interface PublicCheck {
 
 export interface TopicView {
   id: string;
+  track: TrackId;
+  trackTitle: string;
   title: string;
   stageTitle: string;
   stageNo: number;
@@ -222,16 +278,22 @@ export interface TopicView {
 export async function getTopicView(userId: string, topicId: string): Promise<TopicView | null> {
   const t = getTopic(topicId);
   if (!t) return null;
-  const study = await getStudyView(userId);
-  const { progress, skillStatus } = await learnerState(userId);
+  const state = await learnerState(userId);
+  const { progress, skillStatus } = state;
+  // Depth comes from the track's plan; a job plan that includes the topic counts when there's none.
+  let study = studyViewFor(state, t.track);
+  const jd = state.plans.find((x) => x.planKey === "jd");
+  if (!study.settings && jd?.topicIds?.includes(t.id)) study = studyViewFor(state, "jd");
   const p = progress.get(t.id);
   const row = study.stages.flatMap((s) => s.topics).find((x) => x.id === t.id)!;
-  const list = allTopics();
+  const list = allTopics(t.track);
   const prev = list[t.order - 1];
   const next = list[t.order + 1];
   const sk = t.skill ? getSkill(t.skill) : undefined;
   return {
     id: t.id,
+    track: t.track,
+    trackTitle: getTrack(t.track).title,
     title: t.title,
     stageTitle: t.stageTitle,
     stageNo: t.stage,
@@ -310,15 +372,24 @@ export async function getCardDrill(userId: string, limit = 12): Promise<CardDril
  * assistant-written code fails. Topics you've started come first, then the rest of your goal.
  */
 export async function getAiReviewDrill(userId: string, size = 10): Promise<{ checks: PublicCheck[]; total: number }> {
-  const [progress, settings] = await Promise.all([rs.getTopicProgress(userId), rs.getStudyPlan(userId)]);
+  const [progress, enrollment] = await Promise.all([rs.getTopicProgress(userId), store.getEnrollment(userId)]);
+  const focus = trackForPath(enrollment?.pathId);
+  const settings = await rs.getStudyPlan(userId, focus);
   const tiers = new Set(GOALS[(settings?.goal as Goal) ?? "interview"]);
   const pool = allTopics().flatMap((t) =>
     t.checks.flatMap((c, i) =>
       c.kind === "review"
-        ? [{ started: progress.has(t.id), inGoal: tiers.has(t.tier), check: { id: checkId(t.id, i), kind: c.kind, prompt: c.prompt, code: c.code ?? null, options: c.options } }]
+        ? [
+            {
+              started: progress.has(t.id),
+              inGoal: t.track === focus && tiers.has(t.tier),
+              check: { id: checkId(t.id, i), kind: c.kind, prompt: c.prompt, code: c.code ?? null, options: c.options },
+            },
+          ]
         : []
     )
   );
+  // Started topics first, then your focus track's goal, then everything else.
   const rank = (x: (typeof pool)[number]) => (x.started ? 0 : x.inGoal ? 1 : 2) + Math.random();
   const picked = pool
     .map((x) => ({ x, r: rank(x) }))

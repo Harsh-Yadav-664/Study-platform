@@ -25,6 +25,10 @@ The AI coach gives hints and asks questions, never full solutions, and remembers
 - **Spacing to the deadline:** first recall the next day, then gaps of about 30 % of the time left for a week-long plan, 15 % for a month, 8 % for longer (Cepeda et al. 2008). Interview questions use FSRS with retention 0.93 and the interval capped at the plan's last day.
 - **Interview questions:** each comes back in a different wording, because interviewers rephrase.
 - **Content sources:** see `docs/CONTENT-PLAN.md`.
+- **Tracks:** subjects are tracks (`src/content/tracks.ts`): Python, AI and ML, and DSA for now. Each roadmap JSON carries its `track`; the loader takes an explicit list, so a new track is one import. Practice skills belong to tracks through their learning paths. The learner's focus track comes from their enrollment path; `/tracks` lists live tracks with progress and sets the focus. `/roadmap` and `/plan` take `?track=` and open on the focus.
+- **Plans per track:** `study_plans` is keyed by (user, plan key). The key is a track id, or `jd` for a job-description plan, which stores its own `topic_ids` and `label`. Today merges day 1 of every saved plan; a topic in two plans shows once.
+- **Job ad to plan (`/plan/job`):** the learner pastes a job description (up to 12,000 characters). A fixed keyword list (`src/lib/jd.ts`) matches it to areas. Each area resolves to topics by id prefix or title words at runtime, so new tracks are picked up without code changes. The page shows what the learner already covers, what to study, areas asked for that aren't built yet, and things this site doesn't teach (SQL, cloud, Docker and so on). "Build a plan for this job" saves the `jd` plan. The text is read once on the server and never stored, logged or sent to an AI model; the action is rate-limited.
+- **Navigation:** Today, Roadmap, Practice (Review, interview questions, AI-code review, mistakes, interview room), Plan (per track and from a job ad), Progress (skill map and proof). Old routes still work. The header shows the focus track quietly, linking to `/tracks`.
 
 ## Why people get stuck, and the fix for each
 
@@ -83,21 +87,36 @@ The 18 challenges in the current repo become items under Python intermediate and
 
 ## Teaching loop and lesson types
 
-Each skill is a 15 to 30 minute ladder that moves from reading code to writing it, and skips rungs you clearly don't need.
+Each skill has two routes. The quick route is the default, because most topics should take about five minutes; the deep route is offered when the learner struggles.
 
-1. **Why it matters:** two lines on real use and how interviews ask it.
-2. **Explain:** under 300 words plus one picture of what happens in memory (variable boxes, arrows to objects).
-3. **Worked example:** step through the code line by line with variable values shown.
-4. **Predict the output:** two quick items.
-5. **Reorder the lines:** one or two Parsons items.
-6. **Fill the blank or fix the bug:** one or two items.
-7. **Write it yourself:** one or two problems with the hint ladder.
-8. **Explain it back:** one or two sentences in your own words; the AI checks the idea, not the wording.
-9. **Unaided check:** two or three fresh items with no hints; this is what moves the map.
+**Quick route (default):** hook, the idea, one predict-the-output item, one AI-review item, one write-it-yourself problem, then the check. A "Know this? Skip to the solo check" link goes straight to the prove page for people who already know the topic.
 
-**Adapting:** ace rungs 4 to 6 and the ladder jumps to 7; fail twice on a rung and it inserts another worked example.
+**Deep route (`/learn/[skill]?route=deep`):**
 
-**Hint ladder:** a question that nudges, then a concept reminder, then pseudocode, then partial code. The learner can choose "Show the answer" at any time on practice items (after one soft "one more hint?" prompt). It marks the attempt as assisted. Solo checks and the interview room have no help.
+1. **Hook:** why it matters and how interviews ask it.
+2. **Understand the idea:** under 300 words plus one picture of what happens in memory.
+3. **See it run:** step through the code line by line with variable values shown.
+4. **Predict the output:** two items.
+5. **Reorder the lines:** a Parsons item.
+6. **Fix the bug.**
+7. **Review AI code:** find what's wrong in code an AI wrote.
+8. **Change working code:** modify a correct program to do something new.
+9. **Write it yourself.**
+10. **Same idea, new problem:** a transfer item.
+11. **Explain it back:** the AI checks the idea, not the wording.
+12. **Unaided check:** two items with no help; this is what moves the map.
+
+Steps whose items aren't written yet are skipped.
+
+**When the deep route is offered:** a calm "Practise this in depth" card appears in the quick route after two failed submits on one item, wrong first tries on two items in the skill, or the answer being revealed. The learner chooses; nothing switches on its own.
+
+**Coach order on practice items:** hints one at a time (a nudging question, a concept reminder, pseudocode, partial code), then "Show ways to solve it" (the item's solution approaches, best first, with their cost), then "Show the answer" behind one soft "I'll try first" prompt. The server enforces the order: approaches are refused until all hints are seen, and the answer is refused until the approaches are seen (or all hints, when an item has no approaches). Each step is logged as an item event, and a revealed answer marks the attempt as assisted. "Ask the coach" stays available at any point. Solo checks, reviews, proofs and the interview room have no help, and approaches are never sent there.
+
+**After a revealed answer:** the next step is the skill's transfer item, "Same idea, new problem", when one exists, so the learner proves the idea on fresh code.
+
+**Code checker (free, no AI):** when tests fail or the code errors, the Python harness reads the code's syntax tree and tags common slips: a max or min started at 0, print instead of return, a missing return, a mutable default, changing a list while looping over it, `is` with a number or string, returning inside the loop too early, `range(len(x) + 1)`, a built-in name reused, a hard-coded answer, and a misnamed function. The tree is read before the learner's code runs. Failing test names add edge-case tags (empty, negative, zero, duplicates, single item). Each tag has a plain label, a Socratic question that never gives the fix, and a skill to practise (`src/lib/diagnosis.ts`). The tags feed the mistake record and the built-in coach.
+
+**Mistake notebook (`/mistakes`):** recurring slips with count, when last seen, a plain explanation, the learner's own code from the last time, and "Fix it", which opens a targeted practice item from the matching skill (`/mistakes/[tag]`).
 
 **When the AI coach runs (the only paid calls):**
 
@@ -106,7 +125,7 @@ Each skill is a 15 to 30 minute ladder that moves from reading code to writing i
 - Grading an explain-back answer.
 - End-of-session summary: "you nailed X, got stuck on Y because Z".
 
-Everything else (syntax-tree rules, test results, timers, error translation) runs without AI and costs nothing. The coach always gets your three most frequent mistake tags so it can say "same off-by-one as Tuesday".
+Everything else (the code checker, test results, timers, error translation) runs without AI and costs nothing. The coach always gets your three most frequent mistake tags so it can say "same off-by-one as Tuesday".
 
 **Today screen:** due reviews (about 5 minutes), the next lesson, and one mixed problem from an earlier topic, because mixing topics builds the skill of choosing the right approach.
 
@@ -153,6 +172,7 @@ Thirteen tables cover v1; every learner action is an attempt row, which is what 
 | reviews | user\_id, skill\_id, due, stability, difficulty, reps, lapses | Review schedule fields from ts-fsrs |
 | mistakes | user\_id, tag, count, last\_seen, example\_attempt\_id | Feeds the coach ("same off-by-one as Tuesday") |
 | coach\_messages | id, user\_id, attempt\_id, role, content, model, tokens\_in, tokens\_out | Cost tracking and context |
+| study\_plans | user\_id, plan\_key (track id or `jd`), goal, source, days, minutes\_per\_day, label, topic\_ids (JSON), started\_at | One plan per track per learner, plus one job-description plan |
 
 Content files live at `content/<path>/<skill>/lesson.md` and `content/<path>/<skill>/items/*.yaml`, each with a reference solution, and are loaded by `npm run content:seed`.
 

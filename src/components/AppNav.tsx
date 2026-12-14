@@ -7,11 +7,14 @@ export function AppNav({ dueCount }: { dueCount: number }) {
   const path = usePathname();
   const items: { href: string; label: string; also?: string[] }[] = [
     { href: "/today", label: "Today" },
-    { href: "/roadmap", label: "Roadmap", also: ["/plan", "/questions", "/drills"] },
-    { href: "/map", label: "Skill map" },
-    { href: "/review", label: dueCount > 0 ? `Review · ${dueCount}` : "Review" },
-    { href: "/interview", label: "Interview" },
-    { href: "/proof", label: "Proof" },
+    { href: "/roadmap", label: "Roadmap", also: ["/tracks"] },
+    {
+      href: "/practice",
+      label: dueCount > 0 ? `Practice · ${dueCount}` : "Practice",
+      also: ["/review", "/questions", "/drills", "/interview", "/mistakes"],
+    },
+    { href: "/plan", label: "Plan" },
+    { href: "/progress", label: "Progress", also: ["/map", "/proof", "/prove"] },
   ];
   return (
     <nav className="flex gap-6 overflow-x-auto text-[14px] -mb-px" aria-label="Main">

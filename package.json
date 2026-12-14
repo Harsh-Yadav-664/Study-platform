@@ -11,8 +11,8 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=.env.local --env-file-if-exists=.env src/server/db/migrate.ts",
-    "content:validate": "tsx scripts/validate-content.ts && python3 -I content-src/python-roadmap/build.py --check",
-    "roadmap:build": "python3 -I content-src/python-roadmap/build.py",
+    "content:validate": "tsx scripts/validate-content.ts && python3 -I content-src/roadmaps/build.py --check",
+    "roadmap:build": "python3 -I content-src/roadmaps/build.py",
     "demo": "node scripts/run-local.mjs demo",
     "dev:next": "next dev",
     "e2e": "python3 scripts/e2e/smoke.py http://localhost:3000"

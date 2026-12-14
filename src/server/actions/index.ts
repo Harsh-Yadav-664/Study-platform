@@ -1,8 +1,9 @@
 "use server";
 
 import { z } from "zod";
-import { PATH_IDS, type PathId } from "@/content/schema";
+import { PATH_IDS, type Approach, type Item, type PathId } from "@/content/schema";
 import { curriculumFor, getItem, getItemsForSkill, getSkill } from "@/content/registry";
+import { MISTAKES } from "@/lib/diagnosis";
 import { askCoach } from "@/server/coach";
 import { toPublicItem, type PublicItem } from "@/server/content/public";
 import { answerSchema, gradeItem, type GradeResult } from "@/server/grading";
@@ -169,6 +170,22 @@ export interface SubmitResult {
   skillStatus: "not_learned" | "shaky" | "known";
   /** In an interview, details are held back until the end */
   interviewHeld?: boolean;
+  /** Lesson only: this skill is fighting back, so offer the in-depth route */
+  suggestDeep?: boolean;
+}
+
+/**
+ * Offer the in-depth route when the short one isn't landing: two failed submits on one item,
+ * wrong first tries on two items of the skill, or the answer was revealed.
+ */
+async function shouldSuggestDeep(userId: string, skillId: string, itemId: string, solutionSeen: boolean): Promise<boolean> {
+  if (solutionSeen) return true;
+  const ids = getItemsForSkill(skillId).filter((i) => i.role !== "hook").map((i) => i.id);
+  const rows = (await store.attemptsForItems(userId, ids)).filter((a) => a.mode === "practice" || a.mode === "check");
+  if (rows.filter((a) => a.itemId === itemId && !a.passed).length >= 2) return true;
+  const first = new Map<string, boolean>();
+  for (const a of rows) if (!first.has(a.itemId)) first.set(a.itemId, a.passed);
+  return [...first.values()].filter((passed) => !passed).length >= 2;
 }
 
 export async function submitAnswer(input: z.infer<typeof submitSchema>): Promise<ActionResult<SubmitResult>> {
@@ -255,7 +272,9 @@ export async function submitAnswer(input: z.infer<typeof submitSchema>): Promise
       skillStatus = (await store.getMasteryMap(user.id))[item.skillId]?.status ?? "not_learned";
     }
     const soloCounted = firstTry && mode !== "practice" && grade.correct && help.hints === 0 && !help.solutionSeen;
-    return { grade, firstTry, soloCounted, skillStatus };
+    const suggestDeep =
+      data.context === "lesson" && !grade.correct ? await shouldSuggestDeep(user.id, item.skillId, item.id, help.solutionSeen) : false;
+    return { grade, firstTry, soloCounted, skillStatus, suggestDeep };
   });
 }
 
@@ -284,28 +303,73 @@ export async function getHint(input: z.infer<typeof itemOnly>): Promise<ActionRe
   });
 }
 
-/** Hints already revealed on this item (so a page reload shows them again). */
-export async function getRevealedHints(input: z.infer<typeof itemOnly>): Promise<ActionResult<string[]>> {
+export interface RevealedHelp {
+  hints: string[];
+  approaches: Approach[] | null;
+  /** True when the learner has earned the answer (all hints, then approaches if the item has them) */
+  answerReady: boolean;
+}
+
+/** The order help comes in: hints one at a time, then solution approaches, then the answer. */
+function helpStage(item: Item, used: { hints: number; approachesSeen: boolean }) {
+  const hintsDone = !item.hints || used.hints >= item.hints.length;
+  const hasApproaches = item.kind === "code" && Boolean(item.approaches?.length);
+  return { hintsDone, hasApproaches, answerReady: hintsDone && (!hasApproaches || used.approachesSeen) };
+}
+
+/** Help already revealed on this item (so a page reload shows it again). */
+export async function getRevealedHelp(input: z.infer<typeof itemOnly>): Promise<ActionResult<RevealedHelp>> {
   return run(async () => {
     const user = await requireUser("hint-read", 120);
     const { itemId } = itemOnly.parse(input);
     const item = getItem(itemId);
-    if (!item?.hints || item.role === "check") return [];
+    if (!item || item.role === "check") return { hints: [], approaches: null, answerReady: false };
+    if (await store.activeInterviewForItem(user.id, itemId)) return { hints: [], approaches: null, answerReady: false };
     const used = await store.helpUsed(user.id, itemId);
-    return item.hints.slice(0, used.hints);
+    const stage = helpStage(item, used);
+    return {
+      hints: item.hints ? item.hints.slice(0, used.hints) : [],
+      approaches: item.kind === "code" && used.approachesSeen ? (item.approaches ?? null) : null,
+      answerReady: stage.answerReady,
+    };
+  });
+}
+
+/** After the last hint: the main ways to solve it, best first, with no code, so the learner can still write it. */
+export async function getApproaches(input: z.infer<typeof itemOnly>): Promise<ActionResult<Approach[]>> {
+  return run(async () => {
+    const user = await requireUser("hint", 30);
+    const { itemId } = itemOnly.parse(input);
+    const item = await assertHelpAllowed(user.id, itemId);
+    if (item.kind !== "code" || !item.approaches?.length) throw new ActionError("No approaches for this one.", "invalid");
+    const used = await store.helpUsed(user.id, itemId);
+    if (!helpStage(item, used).hintsDone) throw new ActionError("Try the hints first. The approaches come after the last one.", "forbidden");
+    if (!used.approachesSeen) await store.logItemEvent(user.id, itemId, "approaches");
+    return item.approaches;
   });
 }
 
 /**
- * The learner's choice: the answer is always one tap away on practice items.
+ * The learner's choice, once they've been through the hints (and the approaches, where there are some).
  * Seeing it is logged, so that attempt counts as assisted and the skill map doesn't move on it.
  * Solo checks and the interview room stay no-help, because they're the proof.
+ * On a code item, the skill's "transfer" item comes back too: same idea, new problem, to try straight after.
  */
-export async function revealSolution(input: z.infer<typeof itemOnly>): Promise<ActionResult<{ solution: string; explanation: string }>> {
+export async function revealSolution(
+  input: z.infer<typeof itemOnly>
+): Promise<ActionResult<{ solution: string; explanation: string; transfer: PublicItem | null }>> {
   return run(async () => {
     const user = await requireUser("solution", 20);
     const { itemId } = itemOnly.parse(input);
     const item = await assertHelpAllowed(user.id, itemId);
+    const used = await store.helpUsed(user.id, itemId);
+    const stage = helpStage(item, used);
+    if (!stage.answerReady) {
+      throw new ActionError(
+        stage.hintsDone ? "Have a look at the approaches first. One of them may be enough to write it yourself." : "Try the hints first. The answer comes after them.",
+        "forbidden"
+      );
+    }
     await store.logItemEvent(user.id, itemId, "solution");
     const solution =
       item.kind === "code"
@@ -315,7 +379,11 @@ export async function revealSolution(input: z.infer<typeof itemOnly>): Promise<A
           : item.kind === "order"
             ? item.lines.join("\n")
             : item.sample;
-    return { solution, explanation: item.explanation };
+    const transfer =
+      item.kind === "code" && item.role !== "transfer"
+        ? getItemsForSkill(item.skillId).find((i) => i.role === "transfer" && i.id !== item.id)
+        : undefined;
+    return { solution, explanation: item.explanation, transfer: transfer ? toPublicItem(transfer) : null };
   });
 }
 
@@ -325,6 +393,20 @@ const coachSchema = z.object({
   code: z.string().max(20_000).optional(),
   lastError: z.object({ type: z.string().max(60), message: z.string().max(300), line: z.number().int().nullable() }).nullable().optional(),
   failedTests: z.array(z.string().max(120)).max(10).optional(),
+  /** Patterns the grader spotted; only known tags are accepted */
+  diagnosis: z
+    .array(
+      z.object({
+        tag: z.string().max(40).refine((t) => Object.hasOwn(MISTAKES, t), "unknown tag"),
+        line: z.number().int().nullable(),
+        detail: z
+          .string()
+          .max(80)
+          .transform((d) => d.replace(/[^\w .,()+\-'"[\]]/g, "").slice(0, 60)),
+      })
+    )
+    .max(4)
+    .optional(),
 });
 
 export async function coach(input: z.infer<typeof coachSchema>): Promise<ActionResult<{ text: string; source: "llm" | "built-in" }>> {
@@ -339,6 +421,7 @@ export async function coach(input: z.infer<typeof coachSchema>): Promise<ActionR
       question: data.question,
       lastError: data.lastError ?? null,
       failedTests: data.failedTests,
+      diagnosis: data.diagnosis,
       mistakeTags: mistakeRows.map((m) => m.tag),
       hintsSeen: help.hints,
     });

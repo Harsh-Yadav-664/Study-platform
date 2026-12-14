@@ -197,6 +197,100 @@ Rules worth remembering:
           "groups = {}\nfor order in orders:\n    city = order['city']\n    if city not in groups:\n        ...",
         ],
         explanation: "Create the list the first time a key shows up, then append to it every time. This grouping pattern turns up in reports, logs and dashboards.",
+        approaches: [
+          {
+            name: "Check, then append",
+            idea: "Walk the orders once. If the city isn't a key yet, store an empty list for it. Then append the order's id to that city's list.",
+            cost: "O(n) time, O(n) extra space",
+          },
+          {
+            name: "setdefault",
+            idea: "The dict method setdefault(key, default) returns the value for key, first storing the default if the key is missing. Call it with an empty list and append the id to whatever it returns.",
+            cost: "O(n) time; shorter, but easy to misread",
+          },
+          {
+            name: "defaultdict(list)",
+            idea: "collections.defaultdict(list) creates an empty list by itself the first time you use a new key, so you can append straight away. Turn it into a plain dict before returning.",
+            cost: "O(n) time; needs an import",
+          },
+          {
+            name: "One scan per city",
+            idea: "First collect the distinct cities in order. Then, for each city, loop over all the orders again and pick out the ids that match.",
+            cost: "O(n x cities) time: fine for a few cities, slow for many",
+          },
+        ],
+      },
+      {
+        id: "dicts-modify-tags",
+        skillId: "py-dicts",
+        role: "modify",
+        kind: "code",
+        level: 2,
+        prompt: "`count_tags` counts how often each tag appears, but it treats `'Py'`, `'py '` and `'py'` as three different tags and counts blank tags too. Change it so tags are stripped of spaces and lowercased before counting, and tags that are empty after stripping are skipped. `count_tags(['Py', 'py ', '', 'ML'])` should give `{'py': 2, 'ml': 1}`.",
+        starter:
+          "def count_tags(tags):\n    counts = {}\n    for tag in tags:\n        counts[tag] = counts.get(tag, 0) + 1\n    return counts\n",
+        entry: "count_tags",
+        tests: [
+          { name: "Example from the prompt", code: "assert count_tags(['Py', 'py ', '', 'ML']) == {'py': 2, 'ml': 1}", hidden: false },
+          { name: "Already clean tags", code: "assert count_tags(['ai', 'ai', 'web']) == {'ai': 2, 'web': 1}", hidden: false },
+          { name: "Only blanks gives an empty dict", code: "assert count_tags(['', '   ']) == {}", hidden: true },
+          { name: "Mixed case and spaces", code: "assert count_tags([' SQL', 'sql', 'Sql  ']) == {'sql': 3}", hidden: true },
+        ],
+        solution:
+          "def count_tags(tags):\n    counts = {}\n    for tag in tags:\n        clean = tag.strip().lower()\n        if not clean:\n            continue\n        counts[clean] = counts.get(clean, 0) + 1\n    return counts\n",
+        hints: [
+          "Right now 'Py' and 'py ' are different keys. What would you do to each tag so they become the same string?",
+          "`.strip()` removes spaces at both ends and `.lower()` makes the text lowercase. An empty string is falsy, so `if not clean` catches blanks.",
+          "For each tag: make a cleaned copy. If it's empty, skip to the next tag. Otherwise count the cleaned copy, not the original.",
+          "clean = tag.strip().lower()\nif not clean:\n    continue\ncounts[clean] = ...",
+        ],
+        explanation: "Clean the key before you count it, so different spellings of the same thing land on one key. Skipping blanks keeps junk out of the result.",
+      },
+      {
+        id: "dicts-transfer-contacts",
+        skillId: "py-dicts",
+        role: "transfer",
+        kind: "code",
+        level: 2,
+        prompt: "Write `contacts_by_letter(names)` for a phone's contact list. Return a dict from the uppercase first letter of each name to the list of names starting with it, in the order they came. Skip empty names. `contacts_by_letter(['ravi', 'Asha', 'Rhea', 'arun'])` is `{'R': ['ravi', 'Rhea'], 'A': ['Asha', 'arun']}`.",
+        starter: "def contacts_by_letter(names):\n    # your code here\n    pass\n",
+        entry: "contacts_by_letter",
+        tests: [
+          {
+            name: "Example from the prompt",
+            code: "assert contacts_by_letter(['ravi', 'Asha', 'Rhea', 'arun']) == {'R': ['ravi', 'Rhea'], 'A': ['Asha', 'arun']}",
+            hidden: false,
+          },
+          { name: "No names", code: "assert contacts_by_letter([]) == {}", hidden: false },
+          { name: "Empty names are skipped", code: "assert contacts_by_letter(['', 'zoe', '']) == {'Z': ['zoe']}", hidden: true },
+          { name: "Input list untouched", code: "n = ['bo', 'Al']\ncontacts_by_letter(n)\nassert n == ['bo', 'Al']", hidden: true },
+        ],
+        solution:
+          "def contacts_by_letter(names):\n    book = {}\n    for name in names:\n        if not name:\n            continue\n        letter = name[0].upper()\n        if letter not in book:\n            book[letter] = []\n        book[letter].append(name)\n    return book\n",
+        hints: [
+          "This time the key isn't stored in the data. Which part of each name decides its group?",
+          "Grouping works the same with any key you can compute: work out the key, create an empty list the first time you see it, then append.",
+          "For each name: skip it if empty. Take its first character in uppercase as the key. Add an empty list if the key is new, then append the name.",
+          "for name in names:\n    if not name:\n        continue\n    letter = name[0].upper()\n    ...",
+        ],
+        approaches: [
+          {
+            name: "Compute the key, then group",
+            idea: "Walk the names once. Skip blanks, work out the uppercase first letter, create an empty list for a new letter and append the name to it.",
+            cost: "O(n) time, O(n) extra space",
+          },
+          {
+            name: "setdefault",
+            idea: "Same single pass, but use setdefault with an empty list to get the letter's list, creating it if needed, and append to it.",
+            cost: "O(n) time; one line shorter",
+          },
+          {
+            name: "One scan per letter",
+            idea: "First collect the distinct first letters. Then for each letter, loop over every name again and keep the ones that start with it.",
+            cost: "O(n x letters) time: simple but repeats work",
+          },
+        ],
+        explanation: "Same grouping pattern as before, but the key is computed from each value instead of read from a field. Skipping empty names first avoids an IndexError on `name[0]`.",
       },
       {
         id: "dicts-explain-get",
@@ -452,6 +546,86 @@ Two traps: \`{}\` is an empty **dict**, not a set; write \`set()\` instead. And 
           "fresh = set(today) - ...\nreturn sorted(...)",
         ],
         explanation: "Set difference does the work in one step and removes duplicates for free. sorted() turns the set back into an ordered list.",
+        approaches: [
+          {
+            name: "Set difference, then sort",
+            idea: "Turn both lists into sets, subtract yesterday's set from today's, and sort what's left into a list.",
+            cost: "O(n + m) plus sorting the result",
+          },
+          {
+            name: "Set of yesterday, filter today",
+            idea: "Build a set from yesterday only. Loop over today, keeping each id that isn't in that set, and use a second set so each id is kept once. Sort at the end.",
+            cost: "O(n + m) plus sorting; more code, same speed",
+          },
+          {
+            name: "Lists only",
+            idea: "Loop over today and keep an id if it isn't in the yesterday list and isn't already in your result list. Sort at the end.",
+            cost: "O(n x m) time: each `in` on a list scans it",
+          },
+        ],
+      },
+      {
+        id: "tupset-modify-repeats",
+        skillId: "py-tuples-sets",
+        role: "modify",
+        kind: "code",
+        level: 2,
+        prompt: "`repeats(items)` returns `True` if any item shows up more than once. Change it to return a sorted list of the items that repeat, each listed once. `repeats([3, 1, 3, 2, 1, 3])` should give `[1, 3]`.",
+        starter:
+          "def repeats(items):\n    seen = set()\n    for x in items:\n        if x in seen:\n            return True\n        seen.add(x)\n    return False\n",
+        entry: "repeats",
+        tests: [
+          { name: "Example from the prompt", code: "assert repeats([3, 1, 3, 2, 1, 3]) == [1, 3]", hidden: false },
+          { name: "No repeats gives an empty list", code: "assert repeats(['a', 'b']) == []", hidden: false },
+          { name: "Empty list", code: "assert repeats([]) == []", hidden: true },
+          { name: "Item seen three times is listed once", code: "assert repeats(['x', 'x', 'x']) == ['x']", hidden: true },
+        ],
+        solution:
+          "def repeats(items):\n    seen = set()\n    dupes = set()\n    for x in items:\n        if x in seen:\n            dupes.add(x)\n        seen.add(x)\n    return sorted(dupes)\n",
+        hints: [
+          "The loop stops at the first repeat. What should happen instead when you find one?",
+          "Keep two sets: one for everything seen, one for items seen a second time. A set ignores adds of something it already holds.",
+          "For each item: if it's already in seen, add it to dupes. Add it to seen either way. After the loop, return dupes sorted.",
+          "seen = set()\ndupes = set()\nfor x in items:\n    if x in seen:\n        ...\n    seen.add(x)\nreturn ...",
+        ],
+        explanation: "Instead of returning at the first repeat, collect every repeat in a second set, which also stops an item being listed twice. sorted() gives a list back.",
+      },
+      {
+        id: "tupset-transfer-skill-gap",
+        skillId: "py-tuples-sets",
+        role: "transfer",
+        kind: "code",
+        level: 3,
+        prompt: "Write `skill_gap(required, resume)`. `required` is a list of skills a job asks for; `resume` is one string of skills separated by commas. Compare them ignoring case and extra spaces, and return a tuple `(missing, extra)`: both sorted lists of lowercase skills, `missing` for required skills not on the resume and `extra` for resume skills the job didn't ask for. Ignore empty pieces. `skill_gap(['python', 'sql', 'docker'], 'Python, git, SQL')` is `(['docker'], ['git'])`.",
+        starter: "def skill_gap(required, resume):\n    # your code here\n    pass\n",
+        entry: "skill_gap",
+        tests: [
+          { name: "Example from the prompt", code: "assert skill_gap(['python', 'sql', 'docker'], 'Python, git, SQL') == (['docker'], ['git'])", hidden: false },
+          { name: "Perfect match", code: "assert skill_gap(['git'], 'git') == ([], [])", hidden: false },
+          { name: "Empty resume", code: "assert skill_gap(['sql', 'git'], '') == (['git', 'sql'], [])", hidden: true },
+          { name: "Spaces, case and empty pieces", code: "assert skill_gap(['ML'], ' ml , ,Excel,') == ([], ['excel'])", hidden: true },
+        ],
+        solution:
+          "def skill_gap(required, resume):\n    need = set()\n    for skill in required:\n        need.add(skill.strip().lower())\n    have = set()\n    for piece in resume.split(','):\n        skill = piece.strip().lower()\n        if skill:\n            have.add(skill)\n    return sorted(need - have), sorted(have - need)\n",
+        hints: [
+          "Once both sides are clean sets, which two set operations give 'missing' and 'extra'?",
+          "`a - b` keeps what's in a but not in b. `split(',')` cuts the string into pieces, and `strip().lower()` cleans each one.",
+          "Make a set of cleaned required skills. Split the resume on commas, clean each piece and add the non-empty ones to a second set. Return both differences, sorted, as a tuple.",
+          "need = set()\nfor skill in required:\n    need.add(skill.strip().lower())\nhave = set()\nfor piece in resume.split(','):\n    ...\nreturn sorted(need - have), ...",
+        ],
+        approaches: [
+          {
+            name: "Two sets, two differences",
+            idea: "Clean both sides into sets of lowercase skills, skipping empty pieces. The required set minus the resume set is what's missing; the reverse is the extras. Sort both and return them together.",
+            cost: "O(n + m) plus sorting",
+          },
+          {
+            name: "Lists with in checks",
+            idea: "Clean both sides into lists. Loop over each list and keep items that aren't in the other list and aren't already kept. Sort both.",
+            cost: "O(n x m) time: fine for a resume, slow for big data",
+          },
+        ],
+        explanation: "Set difference answers 'in this group but not that one' in one step, in either direction. Returning two values as one tuple lets the caller unpack them: `missing, extra = skill_gap(...)`.",
       },
       {
         id: "tupset-explain-speed",
@@ -708,6 +882,87 @@ More you'll see:
           "if value < low:\n    return low\n...",
         ],
         explanation: "Defaults make the common case short (`clamp(x)`), and keyword arguments let callers change just one setting.",
+        approaches: [
+          {
+            name: "Three cases, early returns",
+            idea: "If value is below low, return low. If it's above high, return high. Otherwise return value unchanged.",
+            cost: "O(1); the easiest to read",
+          },
+          {
+            name: "min and max together",
+            idea: "First cap the value at high by taking the smaller of the two, then lift it to at least low by taking the larger of that and low.",
+            cost: "O(1); one line, but harder to read at a glance",
+          },
+          {
+            name: "Adjust one variable",
+            idea: "Copy value into a result variable, raise it to low if it's too small, lower it to high if it's too big, and return it once at the end.",
+            cost: "O(1); a single return, slightly longer",
+          },
+        ],
+      },
+      {
+        id: "func-modify-discount",
+        skillId: "py-functions",
+        role: "modify",
+        kind: "code",
+        level: 2,
+        prompt: "`price_with_tax(price, rate=18)` returns the price plus tax. Add a `discount` parameter (a percent, default `0`) that comes off the price before tax, and round the result to 2 decimal places. Old calls must still work. `price_with_tax(200, discount=10)` should give `212.4`.",
+        starter: "def price_with_tax(price, rate=18):\n    return price + price * rate / 100\n",
+        entry: "price_with_tax",
+        tests: [
+          { name: "Example from the prompt", code: "assert price_with_tax(200, discount=10) == 212.4", hidden: false },
+          { name: "Old calls still work", code: "assert price_with_tax(100) == 118.0 and price_with_tax(100, 5) == 105.0", hidden: false },
+          { name: "All keywords, any order", code: "assert price_with_tax(rate=5, price=100, discount=50) == 52.5", hidden: true },
+          { name: "Full discount is free", code: "assert price_with_tax(999, discount=100) == 0", hidden: true },
+        ],
+        solution:
+          "def price_with_tax(price, rate=18, discount=0):\n    price = price - price * discount / 100\n    return round(price + price * rate / 100, 2)\n",
+        hints: [
+          "Old calls like `price_with_tax(100)` don't pass a discount. What kind of parameter lets a caller leave it out?",
+          "A default parameter is used when the caller skips it, so `discount=0` means no discount. Defaults go after the parameters that have none. `round(x, 2)` keeps 2 decimals.",
+          "Add discount=0 to the def line. Take discount percent off the price first. Then add tax on the reduced price and return it rounded to 2 places.",
+          "def price_with_tax(price, rate=18, discount=0):\n    price = price - price * discount / 100\n    return round(...)",
+        ],
+        explanation: "A new parameter with a default extends a function without breaking any existing call. Keyword arguments let callers set just the ones they care about, in any order.",
+      },
+      {
+        id: "func-transfer-slug",
+        skillId: "py-functions",
+        role: "transfer",
+        kind: "code",
+        level: 2,
+        mistakeTag: "none-vs-falsy",
+        prompt: "Write `slugify(title, sep='-', max_words=None)` that turns a blog title into a URL piece: lowercase words joined by `sep`. If `max_words` is given, keep only that many words from the start. `slugify('Learn Python Fast')` is `'learn-python-fast'`, `slugify('Learn Python Fast', max_words=2)` is `'learn-python'` and `slugify('A  B', sep='_')` is `'a_b'`.",
+        starter: "def slugify(title, sep='-', max_words=None):\n    # your code here\n    pass\n",
+        entry: "slugify",
+        tests: [
+          { name: "Defaults", code: "assert slugify('Learn Python Fast') == 'learn-python-fast'", hidden: false },
+          { name: "Keyword arguments", code: "assert slugify('Learn Python Fast', max_words=2) == 'learn-python'\nassert slugify('A  B', sep='_') == 'a_b'", hidden: false },
+          { name: "Empty title", code: "assert slugify('') == ''", hidden: true },
+          { name: "max_words=0 gives an empty slug", code: "assert slugify('Big News Today', max_words=0) == ''", hidden: true },
+          { name: "Limit bigger than the title", code: "assert slugify('Hi There', max_words=10) == 'hi-there'", hidden: true },
+        ],
+        solution:
+          "def slugify(title, sep='-', max_words=None):\n    words = title.lower().split()\n    if max_words is not None:\n        words = words[:max_words]\n    return sep.join(words)\n",
+        hints: [
+          "How do you tell 'the caller didn't pass max_words' apart from 'the caller passed 0'?",
+          "`split()` with no argument splits on any run of spaces. `None` as a default means 'not given', so test `max_words is not None`; a plain `if max_words:` treats 0 as not given.",
+          "Lowercase the title and split it into words. If max_words is not None, keep only the first max_words words with a slice. Join the words with sep and return the result.",
+          "words = title.lower().split()\nif max_words is not None:\n    words = ...\nreturn sep.join(...)",
+        ],
+        approaches: [
+          {
+            name: "Split, slice, join",
+            idea: "Lowercase and split the title into words, slice off the first max_words when a limit was given, then join with sep.",
+            cost: "O(n) in the title's length; short and clear",
+          },
+          {
+            name: "Loop with a counter",
+            idea: "Loop over the lowercased words, stop once you've kept max_words of them (when a limit was given), and build the result by adding sep between words.",
+            cost: "O(n); more code and easy to get the separators wrong",
+          },
+        ],
+        explanation: "Defaults keep the common call short and keyword arguments change one setting. `None` is the safe 'not given' default, and checking `is not None` keeps 0 meaning a real limit of zero.",
       },
       {
         id: "func-explain-return",
@@ -963,6 +1218,85 @@ Prefer passing values in and returning them out over globals. A function that re
           "def make_accumulator(start):\n    total = start\n    def add(n):\n        nonlocal total\n        ...",
         ],
         explanation: "The closure keeps total alive for each accumulator separately, with no global involved.",
+        approaches: [
+          {
+            name: "Closure with nonlocal",
+            idea: "Store total in the outer function. Define an inner function that declares total nonlocal, adds the number and returns the new total. Return the inner function without calling it.",
+            cost: "O(1) per call; the standard way",
+          },
+          {
+            name: "Closure over a one-item list",
+            idea: "Store the total inside a one-item list in the outer function. The inner function changes the list's item instead of rebinding a name, so it needs no nonlocal.",
+            cost: "O(1) per call; works, but hides the intent",
+          },
+        ],
+      },
+      {
+        id: "scope-modify-reset",
+        skillId: "py-scope",
+        role: "modify",
+        kind: "code",
+        level: 2,
+        prompt: "`make_counter()` returns a function that counts up by 1 on each call. Change it so the returned function also accepts `reset=True`, which sets the count back to 0 and returns 0. Normal calls keep counting up. `c = make_counter()`, then `c()`, `c()`, `c(reset=True)` gives `0`, and the next `c()` gives `1`.",
+        starter:
+          "def make_counter():\n    count = 0\n    def step():\n        nonlocal count\n        count += 1\n        return count\n    return step\n",
+        entry: "make_counter",
+        tests: [
+          { name: "Example from the prompt", code: "c = make_counter()\nc()\nc()\nassert c(reset=True) == 0\nassert c() == 1", hidden: false },
+          { name: "Still counts up", code: "c = make_counter()\nassert c() == 1 and c() == 2", hidden: false },
+          { name: "Reset on a fresh counter", code: "c = make_counter()\nassert c(reset=True) == 0\nassert c() == 1", hidden: true },
+          { name: "Resetting one leaves another alone", code: "a = make_counter()\nb = make_counter()\na()\nb()\nb()\na(reset=True)\nassert b() == 3 and a() == 1", hidden: true },
+        ],
+        solution:
+          "def make_counter():\n    count = 0\n    def step(reset=False):\n        nonlocal count\n        if reset:\n            count = 0\n        else:\n            count += 1\n        return count\n    return step\n",
+        hints: [
+          "Which function receives `reset`: make_counter, or the function it returns?",
+          "The inner function needs a parameter with a default, `reset=False`, so plain calls still work. Because it assigns to count, it still needs `nonlocal count`.",
+          "Give step a reset=False parameter. Inside: if reset, set count to 0; otherwise add 1. Return count either way.",
+          "def step(reset=False):\n    nonlocal count\n    if reset:\n        ...\n    else:\n        count += 1\n    return count",
+        ],
+        explanation: "The parameter goes on the inner function, because that's what callers call. `nonlocal` covers every assignment to count inside it, the reset included, and each counter keeps its own count.",
+      },
+      {
+        id: "scope-transfer-new-users",
+        skillId: "py-scope",
+        role: "transfer",
+        kind: "code",
+        level: 3,
+        prompt: "A notification service gets batches of user ids and must only notify users it has never seen before. Write `make_new_only()` that returns a function. That function takes a list of ids and returns a list of the ids it has never seen in this or any earlier batch, in order, each once. `notify = make_new_only()`, then `notify(['u1', 'u2'])` is `['u1', 'u2']` and `notify(['u2', 'u3', 'u3'])` is `['u3']`.",
+        starter: "def make_new_only():\n    # your code here\n    pass\n",
+        entry: "make_new_only",
+        tests: [
+          {
+            name: "Example from the prompt",
+            code: "notify = make_new_only()\nassert notify(['u1', 'u2']) == ['u1', 'u2']\nassert notify(['u2', 'u3', 'u3']) == ['u3']",
+            hidden: false,
+          },
+          { name: "Empty batch", code: "notify = make_new_only()\nassert notify([]) == []", hidden: false },
+          { name: "Two trackers don't share", code: "a = make_new_only()\nb = make_new_only()\na(['x'])\nassert b(['x']) == ['x'] and a(['x']) == []", hidden: true },
+          { name: "Batch list untouched", code: "notify = make_new_only()\nbatch = ['a', 'a', 'b']\nnotify(batch)\nassert batch == ['a', 'a', 'b']", hidden: true },
+        ],
+        solution:
+          "def make_new_only():\n    seen = set()\n    def new_only(batch):\n        fresh = []\n        for user in batch:\n            if user not in seen:\n                seen.add(user)\n                fresh.append(user)\n        return fresh\n    return new_only\n",
+        hints: [
+          "What has to survive from one batch to the next, and where can it live without being global?",
+          "Create a set in the outer function. The inner function can call `seen.add(...)` without `nonlocal`, because it changes the set rather than assigning a new value to the name.",
+          "Outer: make an empty seen set and define new_only(batch). Inside: start an empty list; for each id not in seen, add it to seen and append it. Return the list. Outer returns new_only without calling it.",
+          "def make_new_only():\n    seen = set()\n    def new_only(batch):\n        fresh = []\n        for user in batch:\n            ...\n        return fresh\n    return new_only",
+        ],
+        approaches: [
+          {
+            name: "Closure over a set",
+            idea: "Keep a set of seen ids in the outer function. For each id in a batch, if it isn't in the set, add it there and to this batch's result list.",
+            cost: "O(batch size) per call, memory grows with every new id",
+          },
+          {
+            name: "Closure over a list",
+            idea: "Same plan, but keep the seen ids in a list. Each membership check then scans everything seen so far.",
+            cost: "O(batch x seen) per call: slows down as history grows",
+          },
+        ],
+        explanation: "The closure remembers state between calls, the same way the accumulator kept its total. Here the state is a set, and adding to it changes the object, so no `nonlocal` is needed.",
       },
       {
         id: "scope-explain-unbound",

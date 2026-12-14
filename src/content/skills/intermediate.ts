@@ -245,6 +245,122 @@ The classic trap is a **mutable default argument**: \`def add_tag(tag, tags=[])\
           "import copy\n\ndef merge_settings(defaults, overrides):\n    result = copy.deepcopy(defaults)\n    for key, value in overrides.items():\n        ...",
         ],
         explanation: "Deep copying both sides means nothing in the result points back at the inputs. Later changes to either side can't leak across.",
+        approaches: [
+          {
+            name: "Deep copy defaults, then each override",
+            idea: "Make a deep copy of defaults as the result. Loop over overrides and store a deep copy of each value under its key. Nothing in the result is shared with either input.",
+            cost: "O(total size) time and space; copies only what ends up in the result",
+          },
+          {
+            name: "Merge first, deep copy once",
+            idea: "Build a combined dict where override keys win, for example with {**defaults, **overrides}. That dict still shares the inner lists, so deep copy the whole thing before returning it.",
+            cost: "Same cost, shortest code",
+          },
+          {
+            name: "Copy each value one level down",
+            idea: "Start from a shallow copy of defaults, set the override keys, then replace every list value with list.copy(). It passes here, but a list inside a list would still be shared.",
+            cost: "No import, but only safe for one level of nesting",
+          },
+        ],
+      },
+      {
+        id: "mut-modify-tags",
+        skillId: mutId,
+        role: "modify",
+        kind: "code",
+        level: 2,
+        mistakeTag: "alias-vs-copy",
+        prompt: "`with_tag(tags, tag)` works, but it changes the caller's list: after `t = ['sale']` and `with_tag(t, 'new')`, t is `['sale', 'new']` too. Change it so the caller's list stays as it was and a NEW list comes back. `with_tag(['sale'], 'new')` is still `['sale', 'new']`.",
+        starter: "def with_tag(tags, tag):\n    tags.append(tag)\n    return tags\n",
+        entry: "with_tag",
+        tests: [
+          {
+            name: "Caller's list is unchanged",
+            code: 't = ["sale"]\nr = with_tag(t, "new")\nassert r == ["sale", "new"]\nassert t == ["sale"]',
+            hidden: false,
+          },
+          {
+            name: "Returns a different list",
+            code: 't = ["a"]\nassert with_tag(t, "b") is not t',
+            hidden: true,
+          },
+          {
+            name: "Empty list",
+            code: 't = []\nassert with_tag(t, "x") == ["x"]\nassert t == []',
+            hidden: true,
+          },
+          {
+            name: "Two calls don't affect each other",
+            code: 'base = ["a"]\nx = with_tag(base, "b")\ny = with_tag(base, "c")\nassert x == ["a", "b"] and y == ["a", "c"]',
+            hidden: true,
+          },
+        ],
+        solution: "def with_tag(tags, tag):\n    result = tags.copy()\n    result.append(tag)\n    return result\n",
+        hints: [
+          "The function received the caller's list, not a copy. What has to exist before you append?",
+          "list.copy() (or list(tags), or tags + [tag]) makes a new list. Strings inside are immutable, so a shallow copy is enough here.",
+          "Make a copy of tags. Append the tag to the copy. Return the copy.",
+          "def with_tag(tags, tag):\n    result = tags.copy()\n    ...",
+        ],
+        explanation: "append changes the list in place, and that list is the caller's. Copying first gives the function its own list to change.",
+      },
+      {
+        id: "mut-transfer-undo",
+        skillId: mutId,
+        role: "transfer",
+        kind: "code",
+        level: 3,
+        mistakeTag: "shallow-vs-deep",
+        prompt: "A text editor keeps an undo history. Write `save_snapshot(history, state)`: append a copy of `state` to the `history` list and return `history`. `state` is a dict like `{'cursor': 3, 'lines': ['hi', 'there']}`. Later edits to `state` (including to its lines list) must never change a saved snapshot.",
+        starter: "def save_snapshot(history, state):\n    # your code here\n    pass\n",
+        entry: "save_snapshot",
+        tests: [
+          {
+            name: "Snapshot is saved",
+            code: 'h = []\ns = {"cursor": 0, "lines": ["hi"]}\nassert save_snapshot(h, s) == [{"cursor": 0, "lines": ["hi"]}]',
+            hidden: false,
+          },
+          {
+            name: "Editing lines later doesn't change the snapshot",
+            code: 'h = []\ns = {"cursor": 0, "lines": ["hi"]}\nsave_snapshot(h, s)\ns["lines"].append("there")\ns["cursor"] = 5\nassert h[0] == {"cursor": 0, "lines": ["hi"]}',
+            hidden: false,
+          },
+          {
+            name: "Adds to the same history list",
+            code: 'h = [{"cursor": 0, "lines": []}]\nassert save_snapshot(h, {"cursor": 1, "lines": ["a"]}) is h\nassert len(h) == 2',
+            hidden: true,
+          },
+          {
+            name: "Two snapshots of one state stay different",
+            code: 'h = []\ns = {"cursor": 0, "lines": ["a"]}\nsave_snapshot(h, s)\ns["lines"][0] = "b"\nsave_snapshot(h, s)\nassert h[0]["lines"] == ["a"] and h[1]["lines"] == ["b"]',
+            hidden: true,
+          },
+          {
+            name: "Empty document",
+            code: 'h = []\ns = {"cursor": 0, "lines": []}\nsave_snapshot(h, s)\ns["lines"].append("x")\nassert h == [{"cursor": 0, "lines": []}]',
+            hidden: true,
+          },
+        ],
+        solution: "import copy\n\ndef save_snapshot(history, state):\n    history.append(copy.deepcopy(state))\n    return history\n",
+        hints: [
+          "If you append state itself, how many dicts are there: one or two?",
+          "Appending stores a reference. A shallow copy would make a new dict but share the lines list. copy.deepcopy copies the nested list too.",
+          "Deep copy state. Append that copy to history. Return history (the same list, on purpose).",
+          "import copy\n\ndef save_snapshot(history, state):\n    history.append(...)\n    ...",
+        ],
+        approaches: [
+          {
+            name: "Append a deep copy",
+            idea: "Pass state to copy.deepcopy and append the result. Every nested list in the snapshot is brand new, so later edits can't reach it.",
+            cost: "O(size of state) per snapshot; works for any nesting",
+          },
+          {
+            name: "Rebuild the dict by hand",
+            idea: "Make a new dict with the same cursor and a copy of the lines list, then append it. Fine while the state is exactly this shape.",
+            cost: "No import, but breaks silently if state gains another nested field",
+          },
+        ],
+        explanation: "Here mutating history is the point, while state must be copied. A deep copy is what keeps each snapshot frozen at the moment it was saved.",
       },
       {
         id: "mut-explain-default",
@@ -538,6 +654,125 @@ The \`itertools\` module has helpers:
           "batch = []\nfor item in items:\n    batch.append(item)\n    if len(batch) == size:\n        ...",
         ],
         explanation: "Only one batch lives in memory at a time. The final check catches the leftover items that didn't fill a whole batch.",
+        approaches: [
+          {
+            name: "Fill a batch, yield when full",
+            idea: "Keep a current batch list. Append each item; when the batch reaches size, yield it and start a new empty one. After the loop, yield whatever is left if it isn't empty.",
+            cost: "O(n) time, only one batch in memory",
+          },
+          {
+            name: "Take slices with islice",
+            idea: "Turn items into an iterator with iter(). In a loop, take the next size items with itertools.islice and make them a list. Stop when that list comes back empty, otherwise yield it.",
+            cost: "Same cost; the leftover batch needs no special case",
+          },
+          {
+            name: "Load everything, then slice",
+            idea: "Turn items into a list first, then step through it size at a time and yield each slice. Easy to read, but the whole input sits in memory before the first batch goes out.",
+            cost: "O(n) extra memory; loses the point of a generator",
+          },
+        ],
+      },
+      {
+        id: "gen-modify-lines",
+        skillId: genId,
+        role: "modify",
+        kind: "code",
+        level: 2,
+        prompt: "`error_lines(lines)` lazily hands out each trimmed line that starts with ERROR. Change it to hand out `(line_number, line)` pairs instead, counting from 1 in the original input, so you can jump to the line in the log. `list(error_lines(['ok', ' ERROR disk ']))` is `[(2, 'ERROR disk')]`.",
+        starter:
+          'def error_lines(lines):\n    for line in lines:\n        clean = line.strip()\n        if clean.startswith("ERROR"):\n            yield clean\n',
+        entry: "error_lines",
+        tests: [
+          {
+            name: "Example from the prompt",
+            code: 'assert list(error_lines(["ok", " ERROR disk "])) == [(2, "ERROR disk")]',
+            hidden: false,
+          },
+          {
+            name: "Numbers count skipped lines too",
+            code: 'log = ["ERROR a", "fine", "fine", "ERROR b"]\nassert list(error_lines(log)) == [(1, "ERROR a"), (4, "ERROR b")]',
+            hidden: true,
+          },
+          {
+            name: "Still lazy",
+            code: 'g = error_lines(["ERROR x", "ERROR y"])\nassert next(g) == (1, "ERROR x")',
+            hidden: true,
+          },
+          { name: "No errors at all", code: 'assert list(error_lines(["ok", ""])) == []', hidden: true },
+          {
+            name: "Works when lines come from a generator",
+            code: 'assert list(error_lines(s for s in ["x", "ERROR z"])) == [(2, "ERROR z")]',
+            hidden: true,
+          },
+        ],
+        solution:
+          'def error_lines(lines):\n    for number, line in enumerate(lines, start=1):\n        clean = line.strip()\n        if clean.startswith("ERROR"):\n            yield (number, clean)\n',
+        hints: [
+          "The loop sees every line, matched or not. What does it need to keep track of as it goes?",
+          "enumerate(lines, start=1) gives (number, line) pairs and is lazy too, so it works on any iterable.",
+          "Loop over enumerate(lines, start=1). Trim the line, test it, and yield a tuple of the number and the trimmed line.",
+          "    for number, line in enumerate(lines, start=1):\n        clean = line.strip()\n        ...",
+        ],
+        explanation: "enumerate counts every line it passes, so skipped lines still move the number on. Yielding a tuple hands out both values at once, still one at a time.",
+      },
+      {
+        id: "gen-transfer-pages",
+        skillId: genId,
+        role: "transfer",
+        kind: "code",
+        level: 3,
+        prompt: "An API returns records one page at a time. Write a generator `all_records(fetch_page)` that hands out every record from page 0, then page 1, and so on, stopping at the first empty page. `fetch_page(n)` returns a list. Stay lazy: never ask for a page until every record before it has been handed out.",
+        starter: "def all_records(fetch_page):\n    # your code here\n    pass\n",
+        entry: "all_records",
+        tests: [
+          {
+            name: "Records from every page, in order",
+            code: 'pages = [["a", "b"], ["c"], []]\nassert list(all_records(lambda n: pages[n])) == ["a", "b", "c"]',
+            hidden: false,
+          },
+          {
+            name: "Only fetches pages it needs",
+            code: 'calls = []\ndef fetch(n):\n    calls.append(n)\n    return [[1, 2], [3], []][n]\ng = all_records(fetch)\nassert next(g) == 1\nassert next(g) == 2\nassert calls == [0]\nassert next(g) == 3\nassert calls == [0, 1]',
+            hidden: false,
+          },
+          { name: "First page empty", code: "assert list(all_records(lambda n: [])) == []", hidden: true },
+          {
+            name: "Stops at the first empty page",
+            code: 'pages = [["x"], [], ["never"]]\nassert list(all_records(lambda n: pages[n])) == ["x"]',
+            hidden: true,
+          },
+          {
+            name: "Works with an endless API",
+            code: "from itertools import islice\nassert list(islice(all_records(lambda n: [n * 10, n * 10 + 1]), 5)) == [0, 1, 10, 11, 20]",
+            hidden: true,
+          },
+        ],
+        solution:
+          "def all_records(fetch_page):\n    page = 0\n    while True:\n        records = fetch_page(page)\n        if not records:\n            return\n        for record in records:\n            yield record\n        page += 1\n",
+        hints: [
+          "What do you need to remember between one page and the next, and when do you stop?",
+          "A generator can loop forever with while True; a bare return inside it ends the stream. Yield each record from a page before asking for the next one.",
+          "page = 0. Loop forever: fetch the page; if it's empty, return; yield each record in it; add 1 to page.",
+          "page = 0\nwhile True:\n    records = fetch_page(page)\n    if not records:\n        return\n    ...",
+        ],
+        approaches: [
+          {
+            name: "while loop with a page counter",
+            idea: "Keep a page number. Fetch that page; stop if it's empty, otherwise yield each record (or use yield from) and move to the next page.",
+            cost: "One page in memory at a time; fetches only what is used",
+          },
+          {
+            name: "Count pages with itertools.count",
+            idea: "Loop over itertools.count() to get 0, 1, 2 and so on without managing the counter yourself. Inside, fetch, stop on an empty page, and yield from the records.",
+            cost: "Same cost, one less variable to update",
+          },
+          {
+            name: "Iterator class",
+            idea: "Write a class whose __next__ keeps the current page and position, fetches a new page when the current one runs out, and raises StopIteration on an empty page.",
+            cost: "Same laziness, but about three times the code",
+          },
+        ],
+        explanation: "The generator pauses after each record, so the next page is fetched only when someone keeps asking. It's the same laziness as reading a file line by line.",
       },
       {
         id: "gen-explain-why",
@@ -839,6 +1074,128 @@ Real uses:
           "def count_calls(func):\n    @functools.wraps(func)\n    def wrapper(*args, **kwargs):\n        wrapper.calls += 1\n        ...\n    wrapper.calls = 0\n    ...",
         ],
         explanation: "Each call to count_calls makes a new wrapper with its own calls counter, which is why two decorated functions don't share a count.",
+        approaches: [
+          {
+            name: "Counter stored on the wrapper",
+            idea: "Define a wraps-decorated wrapper that adds 1 to wrapper.calls and returns the original's result. Set wrapper.calls to 0 before returning it from the decorator.",
+            cost: "Shortest; each decorated function gets its own counter",
+          },
+          {
+            name: "A class with __call__",
+            idea: "Make count_calls a class. __init__ stores the function, sets self.calls to 0 and copies the name with functools.update_wrapper. __call__ adds 1 and calls the function.",
+            cost: "More code, but the state is easy to see",
+          },
+          {
+            name: "nonlocal counter, copied out",
+            idea: "Keep the count in a variable in count_calls and change it with nonlocal inside wrapper, then also copy it onto wrapper.calls so callers can read it.",
+            cost: "Works, but two places hold the same number",
+          },
+        ],
+      },
+      {
+        id: "deco-modify-tag",
+        skillId: decoId,
+        role: "modify",
+        kind: "code",
+        level: 2,
+        prompt: "`bold` wraps a function's string result in `<b>` and `</b>`. Turn it into a decorator that takes the tag as an argument, named `wrap_in(tag)`, so `@wrap_in(\"i\")` above `def title(): return \"Sale\"` makes `title()` return `\"<i>Sale</i>\"`. Keep the real name and pass arguments through.",
+        starter:
+          'import functools\n\ndef bold(func):\n    @functools.wraps(func)\n    def wrapper(*args, **kwargs):\n        return "<b>" + func(*args, **kwargs) + "</b>"\n    return wrapper\n',
+        entry: "wrap_in",
+        tests: [
+          {
+            name: "Example from the prompt",
+            code: '@wrap_in("i")\ndef title():\n    return "Sale"\n\nassert title() == "<i>Sale</i>"',
+            hidden: false,
+          },
+          {
+            name: "Passes arguments through",
+            code: '@wrap_in("b")\ndef greet(name, punct="!"):\n    return "hi " + name + punct\n\nassert greet("li", punct="?") == "<b>hi li?</b>"',
+            hidden: true,
+          },
+          {
+            name: "Keeps the real name",
+            code: '@wrap_in("p")\ndef intro():\n    return "x"\n\nassert intro.__name__ == "intro"',
+            hidden: true,
+          },
+          {
+            name: "Empty result still gets tags",
+            code: '@wrap_in("em")\ndef blank():\n    return ""\n\nassert blank() == "<em></em>"',
+            hidden: true,
+          },
+        ],
+        solution:
+          'import functools\n\ndef wrap_in(tag):\n    def decorator(func):\n        @functools.wraps(func)\n        def wrapper(*args, **kwargs):\n            return "<" + tag + ">" + func(*args, **kwargs) + "</" + tag + ">"\n        return wrapper\n    return decorator\n',
+        hints: [
+          "`@wrap_in(\"i\")` calls wrap_in first. What must that call give back so the @ line can use it?",
+          "A decorator with arguments is a function that returns a decorator: one extra def around the old code.",
+          "def wrap_in(tag): inside it, put the old decorator (renamed decorator) with \"b\" replaced by tag. Return decorator.",
+          'def wrap_in(tag):\n    def decorator(func):\n        @functools.wraps(func)\n        def wrapper(*args, **kwargs):\n            ...\n        return wrapper\n    ...',
+        ],
+        explanation: "wrap_in(\"i\") runs first and returns the real decorator, which remembers tag through a closure. The wrapper inside is the same as before, with the tag filled in.",
+      },
+      {
+        id: "deco-transfer-memo",
+        skillId: decoId,
+        role: "transfer",
+        kind: "code",
+        level: 3,
+        prompt: "Write your own caching decorator `memo`, without lru_cache. The first call with some arguments runs the function and saves the result; any later call with the same positional arguments returns the saved result without running the function again. Keep the real name. With `@memo` on a slow `price_of(item)`, calling `price_of('pen')` twice runs the body once.",
+        starter: "import functools\n\ndef memo(func):\n    # your code here\n    pass\n",
+        entry: "memo",
+        tests: [
+          {
+            name: "Body runs once per argument",
+            code: 'runs = []\n\n@memo\ndef price_of(item):\n    runs.append(item)\n    return len(item) * 10\n\nassert price_of("pen") == 30\nassert price_of("pen") == 30\nassert runs == ["pen"]',
+            hidden: false,
+          },
+          {
+            name: "Different arguments are cached separately",
+            code: 'runs = []\n\n@memo\ndef add(a, b):\n    runs.append((a, b))\n    return a + b\n\nassert add(1, 2) == 3\nassert add(2, 1) == 3\nadd(1, 2)\nassert runs == [(1, 2), (2, 1)]',
+            hidden: true,
+          },
+          {
+            name: "A None result is cached too",
+            code: 'runs = []\n\n@memo\ndef lookup(key):\n    runs.append(key)\n    return None\n\nlookup("x")\nlookup("x")\nassert runs == ["x"]',
+            hidden: true,
+          },
+          {
+            name: "Keeps the real name",
+            code: "@memo\ndef slow(n):\n    return n\n\nassert slow.__name__ == 'slow'",
+            hidden: true,
+          },
+          {
+            name: "Each decorated function has its own cache",
+            code: "@memo\ndef f(n):\n    return 'f'\n\n@memo\ndef g(n):\n    return 'g'\n\nassert f(1) == 'f' and g(1) == 'g'",
+            hidden: true,
+          },
+        ],
+        solution:
+          "import functools\n\ndef memo(func):\n    cache = {}\n\n    @functools.wraps(func)\n    def wrapper(*args):\n        if args not in cache:\n            cache[args] = func(*args)\n        return cache[args]\n    return wrapper\n",
+        hints: [
+          "Where can you keep results so they survive between calls, but stay separate for each decorated function?",
+          "A dict made inside memo (outside wrapper) is remembered by the closure. The args tuple is hashable, so it can be the key.",
+          "cache = {}. In wrapper: if args isn't a key in cache, call func and store the result there. Return cache[args].",
+          "def memo(func):\n    cache = {}\n\n    @functools.wraps(func)\n    def wrapper(*args):\n        if args not in cache:\n            ...",
+        ],
+        approaches: [
+          {
+            name: "Dict keyed by the args tuple",
+            idea: "Make a dict inside the decorator. In the wrapper, check with `in` whether the args tuple is already a key; if not, call the function and store the result. Return the stored value.",
+            cost: "O(1) lookup; memory grows with every new argument",
+          },
+          {
+            name: "Wrap functools.lru_cache",
+            idea: "Have memo return functools.lru_cache(maxsize=None) applied to func. It keeps the name and caches every call.",
+            cost: "One line, but hides how caching works (and the task asks you to build it)",
+          },
+          {
+            name: "List of (args, result) pairs",
+            idea: "Keep a list of pairs and search it for matching args on every call; append a new pair when nothing matches.",
+            cost: "Works, but every lookup is O(n)",
+          },
+        ],
+        explanation: "The cache dict lives in the closure, so each decorated function gets its own. Checking `args not in cache` instead of cache.get(args) means a saved None still counts as cached.",
       },
       {
         id: "deco-explain-at",
@@ -1141,6 +1498,113 @@ Real uses:
           "    def __len__(self):\n        return len(self.songs)\n\n    @property\n    def total_seconds(self):\n        ...",
         ],
         explanation: "With four short methods, your class works with len(), ==, the shell and attribute-style access, the same as a built-in type.",
+        approaches: [
+          {
+            name: "Four dunders, total worked out on read",
+            idea: "__len__ returns the length of songs, __repr__ builds the text from name and count, __eq__ compares name and songs. The total_seconds property adds up the seconds every time it's read.",
+            cost: "O(n) per total read; can never go stale",
+          },
+          {
+            name: "Keep a running total",
+            idea: "Same dunders, but store a total in __init__ and add to it inside add(). The property just returns the stored number.",
+            cost: "O(1) reads, but any code that edits songs directly breaks the total",
+          },
+        ],
+      },
+      {
+        id: "oop-modify-hash",
+        skillId: oopId,
+        role: "modify",
+        kind: "code",
+        level: 2,
+        mistakeTag: "unhashable-eq",
+        prompt: "`Product` treats two products with the same SKU as equal, but `set(products)` crashes with `TypeError: unhashable type`. Change the class so products can go in a set or be dict keys, and equal products collapse into one. `len({Product('A1', 'pen'), Product('A1', 'Pen')})` is `1`.",
+        starter:
+          "class Product:\n    def __init__(self, sku, name):\n        self.sku = sku\n        self.name = name\n\n    def __eq__(self, other):\n        return self.sku == other.sku\n",
+        entry: "Product",
+        tests: [
+          {
+            name: "Same SKU collapses in a set",
+            code: 'assert len({Product("A1", "pen"), Product("A1", "Pen")}) == 1',
+            hidden: false,
+          },
+          {
+            name: "Different SKUs stay separate",
+            code: 'assert len({Product("A1", "pen"), Product("B2", "pen")}) == 2',
+            hidden: true,
+          },
+          {
+            name: "Works as a dict key",
+            code: 'stock = {Product("A1", "pen"): 5}\nassert stock[Product("A1", "another pen")] == 5',
+            hidden: true,
+          },
+          { name: "Equal products hash the same", code: 'assert hash(Product("Z9", "a")) == hash(Product("Z9", "b"))', hidden: true },
+        ],
+        solution:
+          "class Product:\n    def __init__(self, sku, name):\n        self.sku = sku\n        self.name = name\n\n    def __eq__(self, other):\n        return self.sku == other.sku\n\n    def __hash__(self):\n        return hash(self.sku)\n",
+        hints: [
+          "A set asks each item for one thing before it ever uses ==. What is it, and what happened to it when __eq__ was added?",
+          "Defining __eq__ sets __hash__ to None. Objects that are == must also have the same hash.",
+          "Add a __hash__ method that returns the hash of the same field __eq__ compares.",
+          "    def __hash__(self):\n        return ...",
+        ],
+        explanation: "Sets and dicts find items by hash first, then confirm with ==. Hashing the SKU, the same field __eq__ uses, keeps the two consistent.",
+      },
+      {
+        id: "oop-transfer-money",
+        skillId: oopId,
+        role: "transfer",
+        kind: "code",
+        level: 2,
+        prompt: "Write a `Money` class that stores an amount in paise (an int) so it works like a number: `Money(250) + Money(100)` is `Money(350)` (a new object), `<` compares amounts so `sorted()` works, `==` compares amounts, and `repr(Money(250))` is `'Money(250)'`.",
+        starter: "class Money:\n    # your code here\n    pass\n",
+        entry: "Money",
+        tests: [
+          { name: "Adding gives a new Money", code: "assert Money(250) + Money(100) == Money(350)", hidden: false },
+          { name: "repr", code: "assert repr(Money(250)) == 'Money(250)'", hidden: false },
+          {
+            name: "sorted() orders by amount",
+            code: "vals = sorted([Money(500), Money(20), Money(300)])\nassert [repr(m) for m in vals] == ['Money(20)', 'Money(300)', 'Money(500)']",
+            hidden: true,
+          },
+          {
+            name: "Adding doesn't change either side",
+            code: "a, b = Money(1), Money(2)\nc = a + b\nassert c is not a and c is not b\nassert a == Money(1) and b == Money(2)",
+            hidden: true,
+          },
+          {
+            name: "sum with a Money start value",
+            code: "assert sum([Money(5), Money(7)], Money(0)) == Money(12)\nassert sum([], Money(0)) == Money(0)",
+            hidden: true,
+          },
+          { name: "Different amounts are not equal", code: "assert not (Money(1) == Money(2))\nassert not (Money(3) < Money(3))", hidden: true },
+        ],
+        solution:
+          "class Money:\n    def __init__(self, paise):\n        self.paise = paise\n\n    def __add__(self, other):\n        return Money(self.paise + other.paise)\n\n    def __lt__(self, other):\n        return self.paise < other.paise\n\n    def __eq__(self, other):\n        return self.paise == other.paise\n\n    def __repr__(self):\n        return f\"Money({self.paise})\"\n",
+        hints: [
+          "Which dunder method runs for +? For <? For ==? For repr()?",
+          "__add__, __lt__ and __eq__ each get self and other. __add__ should build and return a new Money, not change self.",
+          "__init__ stores paise. __add__ returns Money of both amounts added. __lt__ and __eq__ compare the amounts. __repr__ returns the text with the amount.",
+          "    def __add__(self, other):\n        return Money(...)\n\n    def __repr__(self):\n        return f\"Money({self.paise})\"",
+        ],
+        approaches: [
+          {
+            name: "Write each dunder by hand",
+            idea: "Store paise in __init__. __add__ returns a new Money of the summed amounts; __lt__ and __eq__ compare the amounts; __repr__ formats the text.",
+            cost: "Five short methods, every rule visible",
+          },
+          {
+            name: "Dataclass with order=True",
+            idea: "Declare paise as the only field of a @dataclass(order=True), which writes __eq__ and the comparisons. You still add __add__, and your own __repr__, since the generated one would show 'paise='.",
+            cost: "Less code; you have to know what the dataclass generates",
+          },
+          {
+            name: "functools.total_ordering",
+            idea: "Write __eq__ and __lt__, then put @functools.total_ordering on the class to get <=, > and >= for free. Add __add__ and __repr__ as usual.",
+            cost: "Slightly more than needed here, but gives every comparison",
+          },
+        ],
+        explanation: "Each operator is a dunder method call: a + b runs a.__add__(b). Returning a new Money keeps the objects immutable in practice, like Python's own numbers.",
       },
       {
         id: "oop-explain-classmethod",

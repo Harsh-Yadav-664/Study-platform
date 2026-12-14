@@ -86,6 +86,8 @@ export function validatePacks(packs: SkillPack[], opts: { runCode: boolean }): P
       fix: 1,
       ai_review: 1,
       write: 1,
+      modify: 1,
+      transfer: 1,
       explain: 1,
       check: 3,
     };
@@ -111,6 +113,12 @@ function checkItem(item: Item, w: string, runCode: boolean, hasNumpy: boolean): 
   if (item.kind === "explain") {
     if (item.need > item.rubric.length) out.push({ where: w, msg: "need > rubric groups" });
   }
+  if (["modify", "write", "transfer"].includes(item.role)) {
+    if (item.kind !== "code") out.push({ where: w, msg: `${item.role} items must be code items` });
+    else if (!item.hints) out.push({ where: w, msg: `${item.role} item needs the 4-step hint ladder` });
+  }
+  if (item.kind === "code" && (item.role === "write" || item.role === "transfer") && !item.approaches)
+    out.push({ where: w, msg: `${item.role} item needs 2-4 approaches` });
   if (item.kind === "code") {
     if (!item.tests.some((t) => t.hidden)) out.push({ where: w, msg: "code item needs at least one hidden test" });
     if (!item.tests.some((t) => !t.hidden)) out.push({ where: w, msg: "code item needs at least one visible test" });

@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { DEPTH_LABEL, TIER_LABEL } from "@/components/roadmap/labels";
 import { requirePageUser } from "@/server/page-auth";
+import { TrackSwitch } from "@/components/roadmap/TrackSwitch";
 import { getStudyView, type TopicRow } from "@/server/roadmap";
 import { GOALS } from "@/server/learner/studyPlan";
+import { roadmapTrack, roadmapTrackTabs } from "@/server/tracks";
 
 const STATE_NOTE: Record<TopicRow["state"], string> = {
   new: "",
@@ -11,17 +13,19 @@ const STATE_NOTE: Record<TopicRow["state"], string> = {
   recall: "recall due",
 };
 
-export default async function RoadmapPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
+export default async function RoadmapPage({ searchParams }: { searchParams: Promise<{ view?: string; track?: string }> }) {
   const user = await requirePageUser();
-  const v = await getStudyView(user.id);
   const sp = await searchParams;
+  const track = await roadmapTrack(user.id, sp.track);
+  const v = await getStudyView(user.id, track);
+  const q = `track=${track}`;
   const mine = sp.view !== "all" && v.settings?.source !== "everyone";
   const inGoal = new Set(GOALS[v.settings?.goal ?? "mastery"]);
   const pct = v.progress.inScope ? Math.round((v.progress.done / v.progress.inScope) * 100) : 0;
 
   return (
     <div className="mx-auto max-w-[1100px] px-5 md:px-12 py-10">
-      <p className="kicker">Python · zero to interview to mastery</p>
+      <p className="kicker">{v.title} · zero to interview to mastery</p>
       <h1 className="display text-[38px] md:text-[46px] mt-2">
         The roadmap. <em>Nothing skipped.</em>
       </h1>
@@ -29,17 +33,18 @@ export default async function RoadmapPage({ searchParams }: { searchParams: Prom
         {v.totals.topics} topics in {v.totals.stages} stages, {v.totals.cards} interview questions with{" "}
         {v.totals.twists} other wordings, and {v.totals.checks} quick checks, {v.totals.reviews} of them on code an AI wrote.
       </p>
+      <TrackSwitch base="/roadmap" tabs={roadmapTrackTabs()} current={track} />
 
       <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
         <div className="tabs !border-b-0" role="tablist" aria-label="Which roadmap">
-          <Link href="/roadmap" role="tab" aria-selected={mine} className={mine ? "border-b-[3px] border-red" : ""}>
+          <Link href={`/roadmap?${q}`} role="tab" aria-selected={mine} className={mine ? "border-b-[3px] border-red" : ""}>
             For me
           </Link>
-          <Link href="/roadmap?view=all" role="tab" aria-selected={!mine} className={!mine ? "border-b-[3px] border-red" : ""}>
+          <Link href={`/roadmap?${q}&view=all`} role="tab" aria-selected={!mine} className={!mine ? "border-b-[3px] border-red" : ""}>
             Everything
           </Link>
         </div>
-        <Link href="/plan" className="btn btn-sm">
+        <Link href={`/plan?${q}`} className="btn btn-sm">
           {v.settings ? `Plan: ${v.settings.days} days × ${v.settings.minutesPerDay} min` : "Plan my time"}
         </Link>
         <Link href="/questions" className="link-quiet text-[13.5px]">
@@ -72,7 +77,7 @@ export default async function RoadmapPage({ searchParams }: { searchParams: Prom
       {v.stages.map((st) => {
         const done = st.topics.filter((t) => t.state === "done" || t.state === "recall").length;
         return (
-          <section key={st.no} className="mt-12">
+          <section key={st.key} className="mt-12">
             <div className="flex items-baseline gap-3 border-b-[1.5px] border-ink pb-2">
               <span className="font-display italic text-red text-[24px] leading-none">{st.no}</span>
               <h2 className="display text-[24px] flex-1">{st.title}</h2>

@@ -23,8 +23,8 @@ src/lib/              shared pure helpers
 src/server/actions/   server actions (session check, Zod, rate limit)
 src/server/views.ts   data for pages, read on the server
 src/server/content/   what the browser may see of an item
-src/content/          skills and items (src/content/skills/*.ts), roadmap JSON (src/content/roadmap/)
-content-src/          roadmap source in Python (python-roadmap/s*.py); build.py runs every predict check
+src/content/          skills and items (src/content/skills/*.ts), roadmap JSON (src/content/roadmap/), tracks (src/content/tracks.ts)
+content-src/          roadmap source in Python, one folder per track (roadmaps/<track>/s*.py); build.py runs every predict check
 drizzle/              migrations
 tests/                vitest unit tests
 scripts/e2e/          end-to-end check against a running local demo
@@ -56,9 +56,11 @@ scripts/e2e/          end-to-end check against a running local demo
 - DB changes only through Drizzle migrations.
 - Every feature: Vitest tests for logic, one Playwright test for the main flow.
 - Content files must pass `npm run content:validate`.
-- Roadmap content is edited in content-src/python-roadmap/*.py, never in python.json. Run `npm run roadmap:build`.
+- Roadmap content is edited in content-src/roadmaps/<track>/*.py, never in the built JSON. Run `npm run roadmap:build`.
+  `LF_TRACKS=python,ai-ml` limits the build to those tracks. A new track: add it to src/content/tracks.ts, then import its JSON in src/content/roadmap/index.ts. Never commit placeholder roadmap JSON.
+- Job descriptions pasted on /plan/job are read once with the keyword list in src/lib/jd.ts. Never store, log or send that text to an AI model.
   Original wording only; see docs/CONTENT-PLAN.md for which sources may be imported and under what licence.
-- Diagrams and videos for topics live in content-src/python-roadmap/media.py. Videos: YouTube embeds only (official player, privacy-enhanced), never downloaded or re-hosted; add start/end only after watching that part.
+- Diagrams and videos for topics live in content-src/roadmaps/<track>/media.py (helpers in roadmaps/mediakit.py). Videos: YouTube embeds only (official player, privacy-enhanced), never downloaded or re-hosted; add start/end only after watching that part.
 - One PR per task, conventional commit messages, update docs/CHANGELOG.md.
 - Do not rewrite or delete files outside the task.
 

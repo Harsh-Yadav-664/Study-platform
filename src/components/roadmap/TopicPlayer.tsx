@@ -45,7 +45,7 @@ export function TopicPlayer({ t }: { t: TopicView }) {
           ← Roadmap
         </Link>
         <p className="kicker mt-5">
-          Stage {t.stageNo} · {t.stageTitle}
+          {t.trackTitle} · stage {t.stageNo} · {t.stageTitle}
         </p>
         <p className="kicker mt-6">Covers</p>
         <ul className="mt-2 space-y-1.5 text-[13.5px] text-ink-2">
@@ -171,7 +171,7 @@ export function TopicPlayer({ t }: { t: TopicView }) {
         </div>
         {t.docs && (
           <a href={t.docs} target="_blank" rel="noreferrer" className="link-quiet text-[13px] mt-6 inline-block">
-            Official Python docs ↗
+            Official docs ↗
           </a>
         )}
       </aside>

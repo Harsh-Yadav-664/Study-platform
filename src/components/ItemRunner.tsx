@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import type { PublicItem } from "@/server/content/public";
 import type { SubmitResult } from "@/server/actions";
-import { coach, getHint, getRevealedHints, revealSolution, submitAnswer } from "@/server/actions";
+import type { Approach } from "@/content/schema";
+import { coach, getApproaches, getHint, getRevealedHelp, revealSolution, submitAnswer } from "@/server/actions";
+import { diagnose, type Diagnosis } from "@/lib/diagnosis";
 import { ERROR_MEANINGS } from "@/lib/errors";
 import { runInBrowser, warmBrowserPython, type BrowserRunOutcome } from "@/lib/pyodideClient";
 import { CodeBlock } from "./Markdown";
@@ -39,6 +41,7 @@ export function ItemRunner({
   codeDraft,
   onCodeDraft,
   helpTarget,
+  onSolutionSeen,
 }: {
   item: PublicItem;
   context: RunnerContext;
@@ -48,6 +51,8 @@ export function ItemRunner({
   onCodeDraft?: (code: string) => void;
   /** Where the hints, solution and coach go. Without one they sit under the exercise. */
   helpTarget?: HTMLElement | null;
+  /** Called when the learner reveals the answer, with the skill's "same idea, new problem" item if there is one */
+  onSolutionSeen?: (transfer: PublicItem | null) => void;
 }) {
   const elapsed = useTimer();
   const [pending, start] = useTransition();
@@ -243,6 +248,8 @@ export function ItemRunner({
               inPane={Boolean(helpTarget)}
               lastError={g?.error ?? (run?.kind === "result" ? run.result.error : null)}
               failedTests={(g?.tests ?? []).filter((t) => !t.passed).map((t) => t.name)}
+              diagnosis={g?.diagnosis ?? (run?.kind === "result" ? diagnose(run.result) : [])}
+              onSolutionSeen={onSolutionSeen}
             />
           );
           return helpTarget ? createPortal(panel, helpTarget) : panel;
@@ -295,7 +302,26 @@ function BrowserRunPanel({ run }: { run: BrowserRunOutcome }) {
       {r.stdout && (
         <pre className="sheet-soft px-3 py-2 font-mono text-[13px] whitespace-pre-wrap max-h-40 overflow-auto">{r.stdout}</pre>
       )}
+      <DiagnosisNotes items={diagnose(r)} />
       <p className="text-[12.5px] text-ink-3">Practice run in your browser. Only &ldquo;Submit&rdquo; counts, and it also runs the hidden tests.</p>
+    </div>
+  );
+}
+
+/** Patterns spotted in the code, asked as questions. They point; they never fix. */
+function DiagnosisNotes({ items }: { items: Diagnosis[] }) {
+  if (items.length === 0) return null;
+  return (
+    <div className="border-l-2 border-ink pl-3 enter">
+      <p className="kicker mb-1">Worth a look</p>
+      <ul className="space-y-1.5 text-[14.5px] text-ink-2">
+        {items.slice(0, 2).map((d) => (
+          <li key={d.tag}>
+            {d.line ? <span className="font-mono text-[12px] text-ink-3 mr-1.5">line {d.line}</span> : null}
+            {d.ask}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -323,6 +349,7 @@ function Feedback({ result, itemKind }: { result: SubmitResult; itemKind: Public
       {g.stdout && itemKind === "code" && (
         <pre className="sheet-soft px-3 py-2 font-mono text-[13px] whitespace-pre-wrap max-h-40 overflow-auto">{g.stdout}</pre>
       )}
+      {!result.interviewHeld && <DiagnosisNotes items={g.diagnosis ?? []} />}
       {g.feedback && <p className="text-[15px]">{g.feedback}</p>}
       {g.explanation && (
         <div className="sheet-soft px-4 py-3">
@@ -349,43 +376,57 @@ function HelpPanel({
   inPane,
   lastError,
   failedTests,
+  diagnosis,
+  onSolutionSeen,
 }: {
   item: PublicItem;
   code: string;
   inPane: boolean;
   lastError: { type: string; message: string; line: number | null } | null | undefined;
   failedTests: string[];
+  diagnosis: Diagnosis[];
+  onSolutionSeen?: (transfer: PublicItem | null) => void;
 }) {
   const [hints, setHints] = useState<string[]>([]);
+  const [approaches, setApproaches] = useState<Approach[] | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [thread, setThread] = useState<{ who: "you" | "coach"; text: string }[]>([]);
   const [solution, setSolution] = useState<string | null>(null);
+  const [transfer, setTransfer] = useState<PublicItem | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [pending, start] = useTransition();
   const threadEnd = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!item.hasHints) return;
+    if (!item.hasHints && !item.hasApproaches) return;
     let alive = true;
-    void getRevealedHints({ itemId: item.id }).then((r) => {
-      if (alive && r.ok) setHints(r.data);
+    void getRevealedHelp({ itemId: item.id }).then((r) => {
+      if (!alive || !r.ok) return;
+      setHints(r.data.hints);
+      setApproaches(r.data.approaches);
     });
     return () => {
       alive = false;
     };
-  }, [item.id, item.hasHints]);
+  }, [item.id, item.hasHints, item.hasApproaches]);
 
   useEffect(() => {
     threadEnd.current?.scrollIntoView({ block: "nearest" });
-  }, [thread.length, hints.length, solution]);
+  }, [thread.length, hints.length, solution, approaches]);
 
   const nextHint = () =>
     start(async () => {
-      setConfirming(false);
       const r = await getHint({ itemId: item.id });
       if (!r.ok) return setMsg(r.error);
       setHints((h) => (h.length >= r.data.level ? h : [...h, r.data.text]));
+    });
+
+  const showApproaches = () =>
+    start(async () => {
+      const r = await getApproaches({ itemId: item.id });
+      if (!r.ok) return setMsg(r.error);
+      setApproaches(r.data);
     });
 
   const ask = () => {
@@ -400,6 +441,7 @@ function HelpPanel({
         code: item.kind === "code" ? code : undefined,
         lastError: lastError ?? null,
         failedTests,
+        diagnosis: diagnosis.map((d) => ({ tag: d.tag, line: d.line, detail: d.detail })),
       });
       setThread((t) => [...t, { who: "coach", text: r.ok ? r.data.text : r.error }]);
     });
@@ -411,16 +453,36 @@ function HelpPanel({
       const r = await revealSolution({ itemId: item.id });
       if (!r.ok) return setMsg(r.error);
       setSolution(r.data.solution);
+      setTransfer(r.data.transfer);
+      onSolutionSeen?.(r.data.transfer);
     });
 
   const labels = ["A nudge", "The concept", "Pseudocode", "Part of the code"];
-  const hintLevels = useMemo(() => hints.length, [hints]);
-  const moreHints = item.hasHints && hintLevels < 4;
+  const totalHints = item.hasHints ? 4 : 0;
+  const hintsDone = hints.length >= totalHints;
+  const approachesDue = item.hasApproaches && hintsDone && !approaches;
+  const answerReady = hintsDone && (!item.hasApproaches || Boolean(approaches));
+
+  // The order help comes in, shown as a small track so the next step is always obvious.
+  const track = [
+    ...Array.from({ length: totalHints }, (_, i) => ({ label: `Hint ${i + 1}`, done: i < hints.length })),
+    ...(item.hasApproaches ? [{ label: "Approaches", done: Boolean(approaches) }] : []),
+    { label: "Answer", done: Boolean(solution) },
+  ];
 
   return (
     <div className={inPane ? "enter" : "mt-10 border-t-[1.5px] border-dashed border-ink pt-5 max-w-[760px]"}>
       {!inPane && <p className="kicker">Coach</p>}
-      <p className={`text-[13px] text-ink-3 ${inPane ? "" : "mt-1"}`}>Hints first, in small steps. The answer is your call.</p>
+      <p className={`text-[13px] text-ink-3 ${inPane ? "" : "mt-1"}`}>
+        Hints first, one at a time{item.hasApproaches ? ", then the ways to solve it" : ""}. The answer comes last, and it&apos;s your call.
+      </p>
+      <ol className="help-track mt-3" aria-label="Help so far">
+        {track.map((t, i) => (
+          <li key={t.label} data-done={t.done} data-next={!t.done && (i === 0 || track[i - 1].done)}>
+            {t.label}
+          </li>
+        ))}
+      </ol>
       {hints.length > 0 && (
         <ol className="mt-4 space-y-3">
           {hints.map((h, i) => (
@@ -431,14 +493,36 @@ function HelpPanel({
           ))}
         </ol>
       )}
+      {approaches && (
+        <div className="mt-5 enter">
+          <p className="kicker mb-2">Ways to solve it, best first</p>
+          <ol className="space-y-2.5">
+            {approaches.map((a, i) => (
+              <li key={a.name} className="sheet-soft px-3 py-2.5">
+                <p className="text-[14.5px] font-semibold">
+                  {i + 1}. {a.name}
+                  {a.cost && <span className="font-mono font-normal text-[12px] text-ink-3 ml-2">{a.cost}</span>}
+                </p>
+                <p className="mt-0.5 text-[14px] text-ink-2">{a.idea}</p>
+              </li>
+            ))}
+          </ol>
+          {!solution && <p className="mt-2 text-[12.5px] text-ink-3">Pick one and try coding it. The answer is still there if you need it.</p>}
+        </div>
+      )}
       <div className="mt-4 flex flex-wrap gap-3 items-center">
-        {moreHints && (
+        {!hintsDone && (
           <button type="button" className="btn btn-paper btn-sm" onClick={nextHint} disabled={pending}>
-            {hintLevels === 0 ? "Give me a nudge" : `Next hint (${hintLevels + 1} of 4)`}
+            {hints.length === 0 ? "Give me a nudge" : `Next hint (${hints.length + 1} of 4)`}
           </button>
         )}
-        {!solution && !confirming && (
-          <button type="button" className="link-quiet text-[13px]" onClick={() => (moreHints ? setConfirming(true) : showSolution())} disabled={pending}>
+        {approachesDue && (
+          <button type="button" className="btn btn-paper btn-sm" onClick={showApproaches} disabled={pending}>
+            Show ways to solve it
+          </button>
+        )}
+        {answerReady && !solution && !confirming && (
+          <button type="button" className="link-quiet text-[13px]" onClick={() => setConfirming(true)} disabled={pending}>
             Show the answer
           </button>
         )}
@@ -446,13 +530,17 @@ function HelpPanel({
       <div className="reveal" data-open={confirming}>
         <div>
           <div className="mt-3 dashed p-3 text-[13.5px]">
-            <p>A hint often gets you there, and solving it yourself is what makes it stick. Your call.</p>
+            <p>
+              {approaches
+                ? "One of the approaches above may be enough to write it yourself, and that's what makes it stick. Your call."
+                : "Solving it yourself is what makes it stick. Your call."}
+            </p>
             <div className="mt-2 flex gap-3">
               <button type="button" className="btn btn-sm" onClick={showSolution} disabled={pending}>
                 Show it
               </button>
-              <button type="button" className="btn btn-sm btn-paper" onClick={nextHint} disabled={pending}>
-                One more hint
+              <button type="button" className="btn btn-sm btn-paper" onClick={() => setConfirming(false)} disabled={pending}>
+                I&apos;ll try first
               </button>
             </div>
           </div>
@@ -469,6 +557,7 @@ function HelpPanel({
           )}
           <p className="mt-2 text-[12.5px] text-ink-3">
             {item.kind === "code" ? "Read it, close it, then write it again from memory. " : ""}This one counts as practice, not proof.
+            {transfer && onSolutionSeen ? " Next up: the same idea on a new problem, so it sticks." : ""}
           </p>
         </div>
       )}
