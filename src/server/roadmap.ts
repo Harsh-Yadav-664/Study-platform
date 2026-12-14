@@ -1,5 +1,5 @@
 import { allTopics, cardId, checkId, getTopic, roadmapTotals, stages, type TopicWithStage } from "@/content/roadmap";
-import type { Tier } from "@/content/roadmap/schema";
+import type { RoadmapMedia, Tier } from "@/content/roadmap/schema";
 import { getSkill } from "@/content/registry";
 import * as rs from "@/server/learner/roadmapStore";
 import * as store from "@/server/learner/store";
@@ -206,6 +206,7 @@ export interface TopicView {
   brief: string;
   deep: string;
   docs: string | null;
+  media: RoadmapMedia[];
   cards: { id: string; q: string; twists: string[]; a: string; trap: boolean }[];
   checks: PublicCheck[];
   skill: { id: string; title: string; status: MasteryStatus } | null;
@@ -242,6 +243,7 @@ export async function getTopicView(userId: string, topicId: string): Promise<Top
     brief: t.brief,
     deep: t.deep,
     docs: t.docs,
+    media: t.media,
     cards: t.interview.map((c, i) => ({ id: cardId(t.id, i), q: c.q, twists: c.twists, a: c.a, trap: c.trap })),
     checks: t.checks.map((c, i) => ({ id: checkId(t.id, i), kind: c.kind, prompt: c.prompt, code: c.code ?? null, options: c.options })),
     skill: sk ? { id: sk.id, title: sk.title, status: skillStatus(sk.id) ?? "not_learned" } : null,

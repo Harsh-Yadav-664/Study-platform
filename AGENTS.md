@@ -57,6 +57,7 @@ scripts/e2e/          end-to-end check against a running local demo
 - Every feature: Vitest tests for logic, one Playwright test for the main flow.
 - Content files must pass `npm run content:validate`.
 - Roadmap content is edited in content-src/python-roadmap/*.py, never in python.json. Run `npm run roadmap:build`.
+- Diagrams and videos for topics live in content-src/python-roadmap/media.py. Videos: YouTube embeds only (official player, privacy-enhanced), never downloaded or re-hosted; add start/end only after watching that part.
   Original wording only; see docs/CONTENT-PLAN.md for which sources may be imported and under what licence.
 - One PR per task, conventional commit messages, update docs/CHANGELOG.md.
 - Do not rewrite or delete files outside the task.

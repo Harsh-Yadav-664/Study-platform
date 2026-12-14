@@ -419,8 +419,8 @@ function HelpPanel({
 
   return (
     <div className={inPane ? "enter" : "mt-10 border-t-[1.5px] border-dashed border-ink pt-5 max-w-[760px]"}>
-      <p className="kicker">Coach</p>
-      <p className="text-[13px] text-ink-3 mt-1">Hints first, in small steps. The answer is your call.</p>
+      {!inPane && <p className="kicker">Coach</p>}
+      <p className={`text-[13px] text-ink-3 ${inPane ? "" : "mt-1"}`}>Hints first, in small steps. The answer is your call.</p>
       {hints.length > 0 && (
         <ol className="mt-4 space-y-3">
           {hints.map((h, i) => (

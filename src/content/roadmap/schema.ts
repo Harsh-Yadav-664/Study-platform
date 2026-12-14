@@ -28,6 +28,37 @@ export const roadmapCheckSchema = z.object({
   why: z.string().min(5),
 });
 
+const diagramBoxSchema = z.object({
+  id: z.string(),
+  label: z.string().max(24),
+  sub: z.string().max(26).nullable(),
+  col: z.number().int().min(0).max(4),
+  row: z.number().int().min(0).max(4),
+  tone: z.enum(["plain", "name", "object", "accent", "muted"]),
+});
+
+export const roadmapMediaSchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("diagram"),
+    title: z.string(),
+    caption: z.string(),
+    boxes: z.array(diagramBoxSchema).min(1),
+    arrows: z.array(
+      z.object({ from: z.string(), to: z.string(), label: z.string().nullable(), dashed: z.boolean() })
+    ),
+  }),
+  z.object({
+    kind: z.literal("video"),
+    // Embedded with YouTube's own player; start/end (seconds) clip a long talk to the part that matters.
+    youtube: z.string().regex(/^[A-Za-z0-9_-]{11}$/),
+    title: z.string(),
+    by: z.string(),
+    why: z.string(),
+    start: z.number().int().min(0).nullable(),
+    end: z.number().int().min(1).nullable(),
+  }),
+]);
+
 export const roadmapTopicSchema = z.object({
   id: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
   title: z.string(),
@@ -42,6 +73,7 @@ export const roadmapTopicSchema = z.object({
   checks: z.array(roadmapCheckSchema).min(2),
   skill: z.string().nullable(),
   docs: z.string().url().nullable(),
+  media: z.array(roadmapMediaSchema),
 });
 
 export const roadmapStageSchema = z.object({
@@ -59,6 +91,9 @@ export const roadmapSchema = z.object({
 });
 
 export type RoadmapCard = z.infer<typeof roadmapCardSchema>;
+export type RoadmapMedia = z.infer<typeof roadmapMediaSchema>;
+export type DiagramMedia = Extract<RoadmapMedia, { kind: "diagram" }>;
+export type VideoMedia = Extract<RoadmapMedia, { kind: "video" }>;
 export type RoadmapCheck = z.infer<typeof roadmapCheckSchema>;
 export type RoadmapTopic = z.infer<typeof roadmapTopicSchema>;
 export type RoadmapStage = z.infer<typeof roadmapStageSchema>;

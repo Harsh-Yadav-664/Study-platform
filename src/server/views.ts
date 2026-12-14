@@ -6,6 +6,8 @@ import { isLlmConfigured } from "@/server/coach";
 import { buildTodayPlan, pickCheckItems } from "@/server/learner/plan";
 import * as store from "@/server/learner/store";
 import type { MasteryStatus } from "@/types/learning";
+import { allTopics } from "@/content/roadmap";
+import type { RoadmapMedia } from "@/content/roadmap/schema";
 
 export type SkillCard = Pick<Skill, "id" | "title" | "outcome" | "minutes" | "path"> & {
   status: MasteryStatus;
@@ -170,6 +172,17 @@ export interface LessonStep {
   tried: boolean;
 }
 
+/** Theory shown beside a lesson: this skill's roadmap topics, and topics of prerequisites not learned yet. */
+export interface LessonTheory {
+  id: string;
+  title: string;
+  brief: string;
+  media: RoadmapMedia[];
+  /** "needed": builds on a skill not learned yet. "refresh": a shaky prerequisite. "this": this lesson's own topic. */
+  reason: "needed" | "refresh" | "this";
+  forSkill: string;
+}
+
 export interface LessonView {
   skill: Skill;
   pathTitle: string;
@@ -181,6 +194,21 @@ export interface LessonView {
   judge: ReturnType<typeof judgeMode>;
   coachKind: "llm" | "built-in";
   mistakeTags: string[];
+  theory: LessonTheory[];
+}
+
+function lessonTheory(skill: Skill, m: Record<string, { status: MasteryStatus }>): LessonTheory[] {
+  const topics = allTopics();
+  const pick = (skillId: string, reason: LessonTheory["reason"], max: number): LessonTheory[] =>
+    topics
+      .filter((t) => t.skill === skillId)
+      .slice(0, max)
+      .map((t) => ({ id: t.id, title: t.title, brief: t.brief, media: t.media, reason, forSkill: getSkill(skillId)?.title ?? skillId }));
+  const pre = skill.prerequisites.flatMap((id) => {
+    const st = m[id]?.status ?? "not_learned";
+    return st === "known" ? [] : pick(id, st === "not_learned" ? "needed" : "refresh", 1);
+  });
+  return [...pre.filter((t) => t.reason === "needed"), ...pre.filter((t) => t.reason === "refresh"), ...pick(skill.id, "this", 3)];
 }
 
 export function lessonItems(skillId: string): Item[] {
@@ -223,6 +251,7 @@ export async function getLessonView(userId: string, skillId: string): Promise<Le
     judge: judgeMode(),
     coachKind: isLlmConfigured() ? "llm" : "built-in",
     mistakeTags: mistakes.map((x) => x.tag),
+    theory: lessonTheory(skill, m),
   };
 }
 

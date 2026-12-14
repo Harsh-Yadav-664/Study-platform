@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-14 (v2, lesson screen and media)
+- Lessons open on the question. A side panel holds **Theory** (opens by itself only when the step builds on a skill the learner hasn't learned) and **Hints & coach** (opens only when asked, or from "Stuck? Get a hint" after a wrong try). On phones the panel is a bottom sheet.
+- Layouts considered: (A) three fixed columns with the coach always visible, the v2 layout, too much at once; (B) coach under the question, which pushed the editor down; (C) question first with one side panel opened on request. C chosen.
+- Roadmap topics can carry our own diagrams (boxes and arrows in `content-src/python-roadmap/media.py`, drawn as SVG) and YouTube talks embedded with YouTube's own player in privacy-enhanced mode. Nothing loads from YouTube until play is pressed. `start`/`end` clip a long talk; set them only after watching the part.
+- 22 diagrams and 27 talk embeds across 35 topics. Lessons show their topic's diagram on the idea step and in Theory.
+- End-to-end check covers the lesson panel, theory for unlearned prerequisites, diagrams and the click-to-load video.
+
 ## 2026-12-14 — v2: Python roadmap, time-based plans, answer on request
 
 - Python roadmap: 13 stages, 89 topics from setup to internals and the ecosystem, each with a brief and an in-depth view, a "covers" checklist, 3 or more interview questions with twisted rewordings (450 questions in all), and quick checks (344, including "an AI wrote this" code review). Written in `content-src/python-roadmap/`; the build runs every predict snippet to confirm its answer.
