@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
+import { roadmapTotals } from "@/content/roadmap";
 import { getServerSession } from "@/server/auth";
 import { PUBLIC_PATHS } from "@/server/views";
 
@@ -20,8 +21,8 @@ const LADDER = [
 const WHY = [
   {
     k: "01",
-    title: "The coach explains. It never solves.",
-    body: "Students who used ChatGPT for answers did better in practice and worse on the exam. Our coach asks the next question, hint by hint, and won't write your code.",
+    title: "Hints first. The answer when you choose.",
+    body: "Answers seen too early feel like learning and fade. The coach starts with a nudge and works up. If you want the answer, it's one tap away.",
   },
   {
     k: "02",
@@ -42,6 +43,7 @@ const WHY = [
 
 export default async function Landing() {
   const session = await getServerSession();
+  const totals = roadmapTotals();
   const cta = session ? { href: "/today", label: "Continue where you left off" } : { href: "/start", label: "Start the 5-minute check" };
 
   return (
@@ -64,13 +66,13 @@ export default async function Landing() {
 
       <section className="mx-auto max-w-[1200px] px-5 md:px-8 pt-14 md:pt-20 pb-16 grid lg:grid-cols-[1.15fr_1fr] gap-12 items-center">
         <div>
-          <p className="kicker">For people who build with AI</p>
+          <p className="kicker">Learning that fits you</p>
           <h1 className="display text-[44px] md:text-[64px] mt-4">
-            You can build it with AI. <em>Can you write it?</em>
+            Python that fits you. <em>Three days or three months.</em>
           </h1>
           <p className="mt-6 text-[18px] text-ink-2 max-w-[56ch] leading-relaxed">
-            LogicForge finds your gaps in five minutes, teaches only what&apos;s missing, and makes you prove you can solve it
-            alone. Python, DSA for placements, and ML engineering, from zero.
+            LogicForge finds what you already know, skips it, and sizes the rest to the time you have: from your first
+            variable to interview questions to how Python works inside. Nothing skipped, only shortened.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-5">
             <Link href={cta.href} className="btn text-[16px] px-6 py-3">
@@ -78,6 +80,9 @@ export default async function Landing() {
             </Link>
             <span className="text-[14px] text-ink-3">No account needed. Nothing to install.</span>
           </div>
+          <p className="mt-6 font-mono text-[12.5px] text-ink-3">
+            {totals.topics} topics · {totals.cards} interview questions · {totals.twists} twisted wordings · {totals.checks} quick checks
+          </p>
         </div>
 
         <figure className="sheet p-6 md:p-7 relative" aria-label="Example question">
@@ -109,8 +114,8 @@ export default async function Landing() {
         <div className="mx-auto max-w-[1200px] px-5 md:px-8 py-14 grid md:grid-cols-3 gap-10">
           {[
             ["1", "Check", "Ten quick questions find where you really are. Skipping counts as “don't know”, so you never start too far ahead."],
-            ["2", "Learn by doing", "Each skill is a nine-step ladder. You guess, read for three minutes, then predict, fix, write and explain."],
-            ["3", "Prove it alone", "Solo checks, spaced reviews and a timed interview room with no help turn skills green on your map."],
+            ["2", "Plan your time", "Give it your days and minutes. Every topic stays in; what you know gets a skim, the rest gets the depth your time allows."],
+            ["3", "Learn and prove it", "Brief or in-depth reading, hands-on ladders, spaced recall, and a timed interview room with no help."],
           ].map(([n, t, b]) => (
             <div key={n}>
               <span className="font-display text-[48px] leading-none text-red italic">{n}</span>

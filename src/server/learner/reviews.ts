@@ -74,6 +74,25 @@ export function scheduleReviewCard(
   return serializeCard(skillId, record.card);
 }
 
+/**
+ * Interview-question cards. Before a deadline, intervals are capped at the days left
+ * (a 3-day crash plan reviews within days, not weeks), and retention is raised a little.
+ */
+export function scheduleInterviewCard(
+  existing: SerializedFsrsCard | undefined,
+  cardId: string,
+  grade: Grade,
+  daysToDeadline: number | null,
+  now: Date = new Date()
+): SerializedFsrsCard {
+  const capped =
+    daysToDeadline === null
+      ? scheduler
+      : fsrs({ request_retention: 0.93, enable_fuzz: false, maximum_interval: Math.max(1, Math.floor(daysToDeadline)) });
+  const baseCard = existing ? deserializeCard(existing) : createEmptyCard(now);
+  return serializeCard(cardId, capped.next(baseCard, now, grade).card);
+}
+
 export function getDueReviews(
   cards: Record<string, SerializedFsrsCard>,
   now: Date = new Date()

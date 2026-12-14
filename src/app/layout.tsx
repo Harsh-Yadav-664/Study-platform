@@ -12,9 +12,9 @@ import "@fontsource/ibm-plex-mono/600.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "LogicForge: learn to code without the AI crutch",
+  title: "LogicForge: Python that fits you and your time",
   description:
-    "For people who build with AI but can't write the code themselves. Find your gaps in 5 minutes, learn only what's missing, and prove you can solve it alone.",
+    "Python from zero to interview level and beyond, fitted to what you know and the time you have. Find your gaps in 5 minutes, skip what you know, and prove the rest alone.",
 };
 
 export const viewport: Viewport = { themeColor: "#f3eee3" };

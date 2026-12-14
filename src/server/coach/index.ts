@@ -35,7 +35,7 @@ export function builtInCoach(input: CoachInput): CoachReply {
   const wantsAnswer = /\b(answer|solution|solve it|full code|just tell|write it)\b/.test(q);
 
   if (wantsAnswer) {
-    parts.push("I won't hand you the code. Seeing it feels like learning but doesn't stick, and interviews won't show it to you either.");
+    parts.push("I'll keep to hints, because solving it yourself is what sticks. If you'd rather see it, \"Show the answer\" above is there. Your call.");
   }
   if (input.lastError) {
     const meaning = ERROR_MEANINGS[input.lastError.type];

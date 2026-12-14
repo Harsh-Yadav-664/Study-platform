@@ -23,6 +23,25 @@ function inline(text: string, keyBase: string): ReactNode[] {
   return out;
 }
 
+const BLOCK_START = /^\s*([-*] |\d+\. |#{1,4} |```)/;
+
+export function slug(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[`*]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+/** Headings in a markdown text, for a contents list. */
+export function headings(text: string): { id: string; title: string }[] {
+  return text
+    .split("\n")
+    .map((l) => /^#{1,4} (.*)$/.exec(l.trim()))
+    .filter((m): m is RegExpExecArray => m !== null)
+    .map((m) => ({ id: slug(m[1]), title: m[1].replace(/[`*]/g, "") }));
+}
+
 export function Markdown({ text, className = "" }: { text: string; className?: string }) {
   const blocks: ReactNode[] = [];
   const lines = text.replace(/\r\n/g, "\n").split("\n");
@@ -54,25 +73,37 @@ export function Markdown({ text, className = "" }: { text: string; className?: s
       );
       continue;
     }
+    if (/^\s*\d+\. /.test(line)) {
+      const items: string[] = [];
+      while (i < lines.length && /^\s*\d+\. /.test(lines[i])) items.push(lines[i++].replace(/^\s*\d+\. /, ""));
+      blocks.push(
+        <ol key={key++}>
+          {items.map((it, j) => (
+            <li key={j}>{inline(it, `${key}-${j}`)}</li>
+          ))}
+        </ol>
+      );
+      continue;
+    }
+    const h = /^#{1,4} (.*)$/.exec(line.trim());
+    if (h) {
+      blocks.push(
+        <h3 key={key++} id={slug(h[1])} className="md-h">
+          {inline(h[1], String(key))}
+        </h3>
+      );
+      i++;
+      continue;
+    }
     if (line.trim() === "") {
       i++;
       continue;
     }
     const para: string[] = [];
-    while (i < lines.length && lines[i].trim() !== "" && !/^\s*[-*] /.test(lines[i]) && !lines[i].trim().startsWith("```")) {
+    while (i < lines.length && lines[i].trim() !== "" && !BLOCK_START.test(lines[i])) {
       para.push(lines[i++]);
     }
-    const t = para.join(" ");
-    const h = /^#{1,4} (.*)$/.exec(t);
-    blocks.push(
-      h ? (
-        <p key={key++} className="font-semibold">
-          {inline(h[1], String(key))}
-        </p>
-      ) : (
-        <p key={key++}>{inline(t, String(key))}</p>
-      )
-    );
+    blocks.push(<p key={key++}>{inline(para.join(" "), String(key))}</p>);
   }
   return <div className={`prose-lf ${className}`}>{blocks.map((b, j) => <Fragment key={j}>{b}</Fragment>)}</div>;
 }

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { JudgeNotice, MapMeter, Swatch } from "@/components/bits";
+import { DEPTH_LABEL } from "@/components/roadmap/labels";
 import { requireEnrolledUser } from "@/server/page-auth";
+import { getStudyView } from "@/server/roadmap";
 import { getTodayView, mistakeLabel } from "@/server/views";
 
 function greeting(): string {
@@ -12,7 +14,8 @@ function greeting(): string {
 
 export default async function TodayPage() {
   const { user } = await requireEnrolledUser();
-  const v = (await getTodayView(user.id))!;
+  const [v, study] = await Promise.all([getTodayView(user.id).then((x) => x!), getStudyView(user.id)]);
+  const day = study.plan?.days[0] ?? null;
   const daysLeft = v.daysLeft;
   const nothingToday = !v.plan.learn && v.plan.reviews.length === 0 && v.plan.prove.length === 0;
 
@@ -35,6 +38,8 @@ export default async function TodayPage() {
             </Link>
           </div>
         )}
+
+        <RoadmapToday study={study} day={day} />
 
         <div className="mt-10 space-y-10">
           {v.plan.reviews.length > 0 && (
@@ -165,5 +170,67 @@ function SectionHead({ n, title, note }: { n: string; title: string; note: strin
       <h2 className="display text-[24px]">{title}</h2>
       <span className="text-[14px] text-ink-3">{note}</span>
     </div>
+  );
+}
+
+function RoadmapToday({ study, day }: { study: Awaited<ReturnType<typeof getStudyView>>; day: NonNullable<Awaited<ReturnType<typeof getStudyView>>["plan"]>["days"][number] | null }) {
+  if (!study.settings) {
+    return (
+      <Link href="/plan" className="mt-8 sheet p-5 flex flex-wrap items-center gap-4 lift">
+        <span className="flex-1 min-w-[240px]">
+          <b>Got a deadline?</b> <span className="text-ink-2">Tell it your days and minutes. The full Python roadmap fits to it.</span>
+        </span>
+        <span className="btn btn-sm">Plan my time</span>
+      </Link>
+    );
+  }
+  return (
+    <section className="mt-8 sheet p-5 md:p-6">
+      <div className="flex items-baseline justify-between gap-4 flex-wrap">
+        <h2 className="display text-[22px]">
+          Roadmap, day {study.settings.dayNumber} of {study.settings.days}
+        </h2>
+        <Link href="/plan" className="link-quiet text-[13px]">
+          Whole plan
+        </Link>
+      </div>
+      {day && day.blocks.length > 0 ? (
+        <ul className="mt-3 divide-y divide-dashed divide-rule">
+          {day.blocks.map((b) => (
+            <li key={`${b.topicId}${b.practice ? "-p" : ""}`}>
+              <Link
+                href={b.practice ? `/learn/${b.practice.id}` : `/roadmap/${b.topicId}`}
+                className="py-2.5 grid grid-cols-[76px_1fr_auto] gap-3 items-baseline group"
+              >
+                <span className="font-mono text-[11.5px] uppercase tracking-wide text-ink-3">{b.practice ? "Practice" : DEPTH_LABEL[b.depth]}</span>
+                <span className="font-semibold group-hover:text-red transition-colors">{b.practice ? b.practice.title : b.title}</span>
+                <span className="font-mono text-[12px] text-ink-3">{b.minutes} min</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-3 text-[14.5px] text-ink-2">Every topic in your goal is done. Today is recall.</p>
+      )}
+      {(study.recall.length > 0 || study.dueCards > 0) && (
+        <p className="mt-4 text-[14px] text-ink-2">
+          Recall:{" "}
+          {study.recall.map((r, i) => (
+            <span key={r.id}>
+              {i > 0 && ", "}
+              <Link href={`/roadmap/${r.id}`} className="link-quiet">
+                {r.title}
+              </Link>
+            </span>
+          ))}
+          {study.recall.length > 0 && study.dueCards > 0 && " and "}
+          {study.dueCards > 0 && (
+            <Link href="/questions" className="link-quiet">
+              {study.dueCards} interview question{study.dueCards > 1 ? "s" : ""}
+            </Link>
+          )}
+        </p>
+      )}
+    </section>
   );
 }
