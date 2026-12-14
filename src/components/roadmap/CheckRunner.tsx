@@ -29,10 +29,10 @@ export function CheckRunner({
 }) {
   const attemptIds = useRef<string[]>([]);
   const shownAt = useRef(0);
+  const [i, setI] = useState(0);
   useEffect(() => {
     shownAt.current = Date.now();
-  }, []);
-  const [i, setI] = useState(0);
+  }, [i]);
   const [picked, setPicked] = useState<number | null | undefined>(undefined);
   const [fb, setFb] = useState<CheckFeedback | null>(null);
   const [right, setRight] = useState(0);
@@ -63,7 +63,6 @@ export function CheckRunner({
       setI(i + 1);
       setPicked(undefined);
       setFb(null);
-      shownAt.current = Date.now();
       return;
     }
     start(async () => {
