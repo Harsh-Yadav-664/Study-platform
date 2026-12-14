@@ -1,161 +1,68 @@
 "use client";
 
-import { AstRules, AstWarning, ChallengeTestCase, ExecutionResult, FriendlyError } from "@/types/learning";
+import { PYTHON_HARNESS, type HarnessResult } from "@/lib/python/harness";
 
-export type RuntimeStatus = "idle" | "loading-runtime" | "loading-numpy" | "ready" | "error";
+export const BROWSER_RUN_TIMEOUT_MS = 5_000;
 
-const EXECUTION_TIMEOUT_MS = 5000;
+export type BrowserRunOutcome =
+  | { kind: "result"; result: HarnessResult }
+  | { kind: "timeout" }
+  | { kind: "error"; message: string };
 
-interface PendingRequest {
-  resolve: (value: unknown) => void;
-  reject: (reason?: unknown) => void;
-  timeoutId?: ReturnType<typeof setTimeout>;
-  action: "analyze" | "execute";
+let worker: Worker | null = null;
+let seq = 0;
+
+function getWorker(): Worker {
+  if (!worker) worker = new Worker("/workers/pyodide.worker.js");
+  return worker;
 }
 
-class PyodideSandboxClient {
-  private worker: Worker | null = null;
-  private reqId = 0;
-  private pending = new Map<number, PendingRequest>();
-  private statusListeners = new Set<(status: RuntimeStatus, msg: string) => void>();
-  private currentStatus: RuntimeStatus = "idle";
-  private currentMsg = "Python sandbox will boot on first run";
+/** Start downloading Python in the background (call when a code exercise opens). */
+export function warmBrowserPython(): void {
+  if (typeof window !== "undefined") getWorker();
+}
 
-  private startPendingTimeout(id: number) {
-    const req = this.pending.get(id);
-    if (!req || req.action !== "execute" || req.timeoutId) return;
-    req.timeoutId = setTimeout(() => {
-      if (!this.pending.has(id)) return;
-      this.pending.delete(id);
-      if (this.worker) {
-        this.worker.terminate();
-        this.worker = null;
+/**
+ * Runs code against visible tests in the browser. Killed after 5 seconds of running
+ * (a fresh worker is created next time). Never used for grading.
+ */
+export function runInBrowser(
+  code: string,
+  tests: { name: string; code: string }[],
+  needsNumpy = false
+): Promise<BrowserRunOutcome> {
+  const w = getWorker();
+  const id = ++seq;
+  return new Promise((resolve) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const finish = (o: BrowserRunOutcome, kill = false) => {
+      if (timer) clearTimeout(timer);
+      clearTimeout(bootTimer);
+      w.removeEventListener("message", onMsg);
+      if (kill) {
+        w.terminate();
+        worker = null;
       }
-      this.currentStatus = "idle";
-      this.currentMsg = "Killed after 5s timeout — sandbox ready for next run";
-      this.statusListeners.forEach((cb) => cb("idle", this.currentMsg));
-      req.reject(
-        new Error(
-          "Execution stopped after 5 seconds (possible infinite loop). Check your loop condition or recursion base case."
-        )
-      );
-    }, EXECUTION_TIMEOUT_MS);
-  }
-
-  private ensureWorker(): Worker {
-    if (typeof window === "undefined") {
-      throw new Error("Pyodide worker can only run in the browser");
-    }
-    if (!this.worker) {
-      this.worker = new Worker("/workers/pyodide.worker.js", { type: "module" });
-      this.worker.onmessage = (event) => {
-        const data = event.data;
-        if (data.type === "status") {
-          this.currentStatus = data.status;
-          this.currentMsg = data.message;
-          this.statusListeners.forEach((cb) => cb(data.status, data.message));
-          // Only start the 5s execution timeout once Pyodide & packages finish booting
-          if (data.status === "ready") {
-            for (const id of this.pending.keys()) {
-              this.startPendingTimeout(id);
-            }
-          }
-          return;
-        }
-        const pending = this.pending.get(data.id);
-        if (!pending) return;
-        if (pending.timeoutId) clearTimeout(pending.timeoutId);
-        this.pending.delete(data.id);
-        if (data.type === "worker_error") {
-          this.currentStatus = "error";
-          this.currentMsg = data.error;
-          this.statusListeners.forEach((cb) => cb("error", data.error));
-          pending.reject(new Error(data.error));
-        } else {
-          pending.resolve(data.payload);
-        }
-      };
-      this.worker.onerror = (err) => {
-        this.currentStatus = "error";
-        this.currentMsg = err.message || "Worker crashed";
-        this.statusListeners.forEach((cb) => cb("error", this.currentMsg));
-        this.pending.forEach((p) => {
-          if (p.timeoutId) clearTimeout(p.timeoutId);
-          p.reject(new Error(this.currentMsg));
-        });
-        this.pending.clear();
-      };
-    }
-    return this.worker;
-  }
-
-  subscribeStatus(listener: (status: RuntimeStatus, msg: string) => void): () => void {
-    this.statusListeners.add(listener);
-    listener(this.currentStatus, this.currentMsg);
-    return () => {
-      this.statusListeners.delete(listener);
+      resolve(o);
     };
-  }
-
-  async analyze(
-    code: string,
-    rules?: AstRules,
-    requiresNumpy = false
-  ): Promise<{ syntaxError: FriendlyError | null; warnings: AstWarning[] }> {
-    const worker = this.ensureWorker();
-    const id = ++this.reqId;
-    return new Promise((resolve, reject) => {
-      this.pending.set(id, {
-        resolve: resolve as (v: unknown) => void,
-        reject,
-        action: "analyze",
-      });
-      worker.postMessage({ id, action: "analyze", code, rules: rules ?? {}, requiresNumpy });
+    const bootTimer = setTimeout(
+      () => finish({ kind: "error", message: "Python took too long to load. Check your connection." }, true),
+      60_000
+    );
+    const onMsg = (e: MessageEvent) => {
+      const m = e.data;
+      if (m?.type === "boot-error") return finish({ kind: "error", message: "Couldn't load Python in your browser." }, true);
+      if (m?.id !== id) return;
+      if (m.type === "started") timer = setTimeout(() => finish({ kind: "timeout" }, true), BROWSER_RUN_TIMEOUT_MS);
+      else if (m.type === "done") finish({ kind: "result", result: JSON.parse(m.json) as HarnessResult });
+      else if (m.type === "error") finish({ kind: "error", message: String(m.message) });
+    };
+    w.addEventListener("message", onMsg);
+    w.postMessage({
+      id,
+      harness: PYTHON_HARNESS,
+      payload: JSON.stringify({ code, tests: tests.map((t) => ({ ...t, hidden: false })) }),
+      needsNumpy,
     });
-  }
-
-  async execute(
-    code: string,
-    rules: AstRules | undefined,
-    tests: ChallengeTestCase[],
-    requiresNumpy = false
-  ): Promise<ExecutionResult> {
-    const worker = this.ensureWorker();
-    const id = ++this.reqId;
-    return new Promise((resolve, reject) => {
-      this.pending.set(id, {
-        resolve: resolve as (v: unknown) => void,
-        reject,
-        action: "execute",
-      });
-      if (this.currentStatus === "ready") {
-        this.startPendingTimeout(id);
-      }
-      worker.postMessage({
-        id,
-        action: "execute",
-        code,
-        rules: rules ?? {},
-        tests,
-        requiresNumpy,
-      });
-    });
-  }
-
-  resetWorker() {
-    if (this.worker) {
-      this.worker.terminate();
-      this.worker = null;
-    }
-    this.pending.forEach((p) => {
-      if (p.timeoutId) clearTimeout(p.timeoutId);
-      p.reject(new Error("Execution stopped by user"));
-    });
-    this.pending.clear();
-    this.currentStatus = "idle";
-    this.currentMsg = "Sandbox reset cleanly";
-    this.statusListeners.forEach((cb) => cb("idle", this.currentMsg));
-  }
+  });
 }
-
-export const pyodideClient = new PyodideSandboxClient();

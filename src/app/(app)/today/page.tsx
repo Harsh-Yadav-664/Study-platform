@@ -1,0 +1,169 @@
+import Link from "next/link";
+import { JudgeNotice, MapMeter, Swatch } from "@/components/bits";
+import { requireEnrolledUser } from "@/server/page-auth";
+import { getTodayView, mistakeLabel } from "@/server/views";
+
+function greeting(): string {
+  const h = Number(new Intl.DateTimeFormat("en-IN", { hour: "numeric", hour12: false, timeZone: "Asia/Kolkata" }).format(new Date()));
+  if (h < 12) return "Morning";
+  if (h < 17) return "Afternoon";
+  return "Evening";
+}
+
+export default async function TodayPage() {
+  const { user } = await requireEnrolledUser();
+  const v = (await getTodayView(user.id))!;
+  const daysLeft = v.daysLeft;
+  const nothingToday = !v.plan.learn && v.plan.reviews.length === 0 && v.plan.prove.length === 0;
+
+  return (
+    <div className="mx-auto max-w-[1360px] grid lg:grid-cols-[1fr_340px]">
+      <div className="px-5 md:px-12 py-10">
+        <p className="kicker">{v.pathTitle}</p>
+        <h1 className="display text-[38px] md:text-[46px] mt-2">
+          {greeting()}. <em>Here&apos;s today.</em>
+        </h1>
+        <p className="mt-3 inline-block font-mono text-[13px] border-[1.5px] border-ink px-3 py-1.5 bg-paper-2">
+          About {Math.max(v.plan.minutes, 5)} min · your plan is {v.dailyMinutes} min a day
+        </p>
+
+        {!v.placed && (
+          <div className="mt-8 sheet p-5 flex flex-wrap items-center gap-4">
+            <p className="flex-1 min-w-[240px]">You haven&apos;t taken the 5-minute check yet, so this plan starts from zero.</p>
+            <Link href="/check" className="btn btn-sm">
+              Take the check
+            </Link>
+          </div>
+        )}
+
+        <div className="mt-10 space-y-10">
+          {v.plan.reviews.length > 0 && (
+            <section>
+              <SectionHead n="1" title="Keep what you learned" note="Reviews are due right before you'd forget." />
+              <div className="mt-4 sheet p-5 flex flex-wrap items-center gap-4">
+                <div className="flex-1 min-w-[220px]">
+                  <p className="font-semibold">{v.plan.reviews.length} quick review{v.plan.reviews.length > 1 ? "s" : ""}</p>
+                  <p className="text-[14px] text-ink-2">{v.plan.reviews.map((r) => r.skill.title).join(" · ")}</p>
+                </div>
+                <Link href="/review" className="btn btn-sm">
+                  Start reviews
+                </Link>
+              </div>
+            </section>
+          )}
+
+          {v.plan.prove.length > 0 && (
+            <section>
+              <SectionHead
+                n={v.plan.reviews.length ? "2" : "1"}
+                title="Skip what you know"
+                note="Two solo questions each. Pass and the lesson is skipped."
+              />
+              <div className="mt-4 grid sm:grid-cols-2 gap-4">
+                {v.plan.prove.map(({ skill }) => (
+                  <Link key={skill.id} href={`/prove/${skill.id}`} className="sheet p-5 block hover:bg-white transition-colors">
+                    <span className="flex items-center gap-2 kicker">
+                      <Swatch status={skill.status} /> looks familiar
+                    </span>
+                    <p className="display text-[21px] mt-2">{skill.title}</p>
+                    <p className="mt-3 text-[14px] font-semibold text-red">Prove it →</p>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {v.plan.learn && (
+            <section>
+              <SectionHead
+                n={String(1 + (v.plan.reviews.length ? 1 : 0) + (v.plan.prove.length ? 1 : 0))}
+                title="Learn one new thing"
+                note="One skill a day is plenty if you finish its ladder."
+              />
+              <Link href={`/learn/${v.plan.learn.id}`} className="mt-4 sheet p-6 md:p-7 block hover:bg-white transition-colors">
+                <span className="tag">NEXT SKILL · {v.plan.learn.minutes} MIN</span>
+                <p className="display text-[30px] md:text-[34px] mt-3">{v.plan.learn.title}</p>
+                <p className="mt-2 text-[16px] text-ink-2 max-w-[60ch]">{v.plan.learn.outcome}</p>
+                <span className="btn mt-5">Start the ladder</span>
+              </Link>
+              {v.plan.upNext.length > 0 && (
+                <p className="mt-4 text-[14px] text-ink-3">
+                  After that: {v.plan.upNext.map((s) => s.title).join(" → ")}
+                </p>
+              )}
+            </section>
+          )}
+
+          {nothingToday && (
+            <section className="dashed p-6">
+              <p className="display text-[26px]">
+                {v.plan.finishedPath ? (
+                  <>
+                    Every skill on this path is proven. <em>Time for the interview room.</em>
+                  </>
+                ) : (
+                  <>Nothing due right now.</>
+                )}
+              </p>
+              <Link href="/interview" className="btn mt-4">
+                Open the interview room
+              </Link>
+            </section>
+          )}
+        </div>
+      </div>
+
+      <aside className="lg:border-l-[1.5px] border-ink bg-paper-3/70 px-5 md:px-7 py-10 space-y-8">
+        <div>
+          <p className="kicker">Your map</p>
+          <div className="mt-3">
+            <MapMeter known={v.counts.known} shaky={v.counts.shaky} total={v.counts.total} />
+          </div>
+          <div className="mt-2 flex justify-between font-mono text-[12px] text-ink-3">
+            <span>{v.counts.known} proven</span>
+            <span>{v.counts.shaky} shaky</span>
+            <span>{v.counts.notLearned} to learn</span>
+          </div>
+          <Link href="/map" className="link-quiet text-[13px] mt-3 inline-block">
+            Open the map
+          </Link>
+        </div>
+        <div>
+          <p className="kicker">Solved alone</p>
+          <p className="display text-[40px] mt-1">
+            {v.solo.solvedAlone}
+            <span className="text-[18px] text-ink-3 font-sans"> / {v.solo.attempted} first tries</span>
+          </p>
+          <p className="text-[13.5px] text-ink-2">The only number we track. No hints, first try.</p>
+        </div>
+        {v.topMistake && (
+          <div>
+            <p className="kicker">Coach, in the margin</p>
+            <p className="margin-note mt-3">
+              Your most common slip so far: {mistakeLabel(v.topMistake.tag).toLowerCase()} ({v.topMistake.count}×). Watch for it today.
+            </p>
+          </div>
+        )}
+        {daysLeft !== null && (
+          <div className="dashed p-4">
+            <p className="font-mono text-[12px] text-ink-3">TARGET</p>
+            <p className="display text-[24px]">
+              {daysLeft > 0 ? `${daysLeft} days left` : "Target date reached"}
+            </p>
+          </div>
+        )}
+        <JudgeNotice judge={v.judge} />
+      </aside>
+    </div>
+  );
+}
+
+function SectionHead({ n, title, note }: { n: string; title: string; note: string }) {
+  return (
+    <div className="flex items-baseline gap-3 flex-wrap">
+      <span className="font-display italic text-red text-[28px] leading-none">{n}</span>
+      <h2 className="display text-[24px]">{title}</h2>
+      <span className="text-[14px] text-ink-3">{note}</span>
+    </div>
+  );
+}

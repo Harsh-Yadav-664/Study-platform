@@ -8,6 +8,13 @@
       "when": 1797104011045,
       "tag": "0000_wild_wild_pack",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797180708820,
+      "tag": "0001_mvp_learner_tables",
+      "breakpoints": true
     }
   ]
 }

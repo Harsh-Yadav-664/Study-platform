@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "node scripts/run-local.mjs dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
@@ -11,9 +11,16 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=.env.local --env-file-if-exists=.env src/server/db/migrate.ts",
-    "content:validate": "vitest run tests/smoke.test.ts tests/content.test.ts tests/grading.test.ts"
+    "content:validate": "tsx scripts/validate-content.ts",
+    "demo": "node scripts/run-local.mjs demo",
+    "dev:next": "next dev",
+    "e2e": "python3 scripts/e2e/smoke.py http://localhost:3000"
   },
   "dependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@fontsource/fraunces": "^5.3.2",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
     "@monaco-editor/react": "^4.7.0",
     "@sentry/nextjs": "^11.27.0",
     "better-auth": "^1.7.30",
@@ -21,6 +28,7 @@
     "lucide-react": "^1.91.0",
     "next": "^16.5.1",
     "postgres": "^4.3.0",
+    "pyodide": "^0.29.5",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "ts-fsrs": "^5.4.2",

@@ -20,9 +20,13 @@ src/server/coach/     AI triggers, prompts.ts, cost logging
 src/server/judge/     Judge0 client
 src/components/       UI components
 src/lib/              shared pure helpers
-content/<path>/<skill>/lesson.md, items/*.yaml
+src/server/actions/   server actions (session check, Zod, rate limit)
+src/server/views.ts   data for pages, read on the server
+src/server/content/   what the browser may see of an item
+src/content/          skills and items (src/content/skills/*.ts)
 drizzle/              migrations
-tests/                vitest unit tests, e2e/ for playwright
+tests/                vitest unit tests
+scripts/e2e/          end-to-end check against a running local demo
 
 ## Security rules (never break)
 - Secrets only in server code and env vars. Never prefix a secret with NEXT_PUBLIC_.
@@ -32,7 +36,10 @@ tests/                vitest unit tests, e2e/ for playwright
 - Pyodide runs are terminated after 5 seconds.
 - Grading results come only from the server.
 - Learning state (attempts, mastery, reviews) lives in Postgres only, never localStorage.
-- Never run user code on the app server. Graded runs go only through Judge0 (src/server/judge/); until Judge0 exists, /api/grade returns 503.
+- Never run user code on a public app server. Graded runs go through Judge0 (src/server/judge/) when JUDGE0_URL is set.
+  The only exception is local mode (LOGICFORGE_LOCAL_JUDGE=1): a Pyodide sandbox in a worker thread with no env, a 5 s kill,
+  host modules blocked, and only for requests to localhost. It is off on Vercel or when LOGICFORGE_PUBLIC=1.
+  With neither, code grading returns "unavailable".
 - The skill map (per-skill mastery) drives lessons. Never use a single level as the main logic.
 
 ## AI coach rules
@@ -50,4 +57,4 @@ tests/                vitest unit tests, e2e/ for playwright
 - Do not rewrite or delete files outside the task.
 
 ## Commands
-npm run dev | lint | typecheck | test | test:e2e | db:generate | db:migrate | content:validate | content:seed
+npm run demo | dev | lint | typecheck | test | e2e | db:generate | db:migrate | content:validate | build

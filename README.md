@@ -1,30 +1,57 @@
-# LogicForge — Adaptive Python, AI/ML Engineering & Solo Skill Proving Ground
+# LogicForge
 
-> **Break the AI coding crutch.** Find out exactly where you stand with a 10-minute adaptive placement check, master concepts step-by-step on a 9-rung ladder (never freezing on a blank page), keep recall sharp with FSRS spaced repetition, and prove solo job readiness in a hidden-test Proving Ground.
+Learn to code without the AI crutch. LogicForge is for people who can build things with AI but can't write or explain the code themselves. It finds what you already know, teaches only what's missing in short steps, and measures one thing: problems you solved alone.
 
-## Core Learning Loop
+## Run it on your computer (no keys needed)
 
-1. **Adaptive Placement Check** ([PlacementCheck.tsx](src/components/PlacementCheck.tsx), [placement.ts](src/lib/placement.ts))
-   - Binary-searches across your path's prerequisite skill graph (`"I don't know"` skips count as evidence, not failure).
-   - Separates syntax recall misses from logic gaps and labels every skill via **Bayesian Knowledge Tracing (BKT)**: `Known` ($\ge 0.95$), `Shaky` ($0.40\text{–}0.94$), or `Not Learned` ($< 0.40$).
-2. **Prerequisite Skill Map & "Today: 3 Things" Plan** ([SkillMapView.tsx](src/components/SkillMapView.tsx), [skillGraph.ts](src/lib/skillGraph.ts))
-   - Selecting **AI / ML Engineer Python** automatically pulls in unmastered Python fundamentals first.
-   - Generates a focused ~25-minute daily plan: **Due FSRS Review** + **Next Skill Ladder** + **Mixed Recall Drill**.
-3. **9-Rung Adaptive Skill Ladder** ([SkillLadder.tsx](src/components/SkillLadder.tsx))
-   - **1. Why It Matters & Interview Facts** → **2. Memory Model Diagram** → **3. Interactive Step-Through Trace** → **4. Predict the Output** → **5. Reorder Lines (Parsons Problem)** → **6. Fix the Bug (4-Level Hint Ladder)** → **7. Write It Yourself** → **8. Explain It Back** → **9. Unaided Check** (updates BKT mastery & schedules `ts-fsrs` review).
-4. **Practice Lab & Smart AST Watchdog** ([Workspace.tsx](src/components/Workspace.tsx), [pyodide.worker.js](public/workers/pyodide.worker.js))
-   - In-browser **Python 3.13 + NumPy** Web Worker with a **5-second execution timeout** (`EXECUTION_TIMEOUT_MS = 5000`).
-   - FutureCoder-inspired AST checks + friendly plain-English tracebacks + local variable snapshots + optional Socratic AI Coach (`/api/coach`).
-5. **Hidden-Test Isolation & Zero-Help Proving Ground** ([ProvingGround.tsx](src/components/ProvingGround.tsx), [route.ts](src/app/api/grade/route.ts))
-   - Reference solutions and hidden verification tests never leave the server; `/api/grade` grades against all visible + hidden tests via isolated local Python (or `JUDGE0_URL` if configured), rate-limited and Zod-validated.
+Needs Node 22 or newer.
+
+```bash
+npm install
+npm run demo        # production build, then http://localhost:3000
+# or
+npm run dev         # hot reload while you edit
+```
+
+Everything works offline from keys: a guest account, an embedded Postgres in `.data/`, and a Python sandbox (Pyodide) that only answers requests to `localhost`. Delete `.data/` to start fresh. The browser editor loads Monaco and Pyodide from the jsDelivr CDN, so the first load needs internet.
+
+## What a learner does
+
+1. **Start**: pick a goal (Python foundations, DSA for interviews, Python for ML, intermediate Python), minutes a day and an optional target date. No sign-up.
+2. **Skill check**: up to 10 questions, chosen by binary search over the path. "I don't know" is a valid answer. It never marks a skill as known, only as shaky.
+3. **Today**: due reviews first, then "prove it" checks for shaky skills, then one new skill, sized to the minutes you set.
+4. **Lesson ladder** for each skill: guess first, the idea with an analogy and a step-through trace, predict the output, put lines in order, fix a bug, review AI-written code, write it, explain it in words, then two solo checks.
+5. **Help without answers**: hints come one at a time, the coach asks questions and won't write the code, and the solution unlocks only after two real tries. Help is off for solo checks and interviews.
+6. **Interview room**: 30 minutes, 3 code questions, no help, report at the end.
+7. **Proof**: problems solved alone, your mistake patterns, proven skills and interview rounds.
+
+Progress is a guest account until the learner adds an email in Settings; everything moves across.
+
+## How it's built
+
+- Next.js 16 App Router, React 19, TypeScript strict, Tailwind v4.
+- Pages read data on the server (`src/server/views.ts`); the browser calls server actions (`src/server/actions/`), each with a session check, Zod validation and a rate limit.
+- Drizzle ORM on Postgres (`DATABASE_URL`) or PGlite locally. Better Auth with guest, email and (optional) Google sign-in.
+- Content lives in `src/content/skills/*.ts`: 35 skills, 401 items. `npm run content:validate` runs every reference solution against its tests.
+- The browser only gets a stripped copy of each item (`src/server/content/public.ts`): no answers, hidden tests, solutions, rubrics or hints.
+- Code is graded only on the server (`src/server/judge/`): Judge0 when `JUDGE0_URL` is set, the local Pyodide sandbox in local mode, otherwise grading is off.
+- Mastery: Bayesian knowledge tracing on first tries only, FSRS spaced reviews (`ts-fsrs`).
 
 ## Commands
 
 ```bash
-npm install
-npm run dev              # Start locally at http://localhost:3000
-npm run typecheck        # Strict TypeScript check
-npm run test             # Run Vitest unit, content & grading suite
-npm run content:validate # Validate all SkillNodes, RungItems, PlacementQuestions & Challenges
-npm run build            # Production build
+npm run demo              # build + start locally with the local sandbox
+npm run dev               # dev server with the local sandbox
+npm run lint
+npm run typecheck
+npm run test              # unit tests (includes real sandbox runs)
+npm run content:validate  # needs python3 with numpy and pandas
+npm run build
+npm run e2e               # with `npm run demo` running: drives a full learner flow over HTTP
+npm run db:generate       # after changing src/server/db/schema.ts
+npm run db:migrate        # apply migrations to DATABASE_URL
 ```
+
+## Going to production
+
+See `.env.example`. You need a Postgres database, a `BETTER_AUTH_SECRET`, and a Judge0 server for code grading. An AI key for the coach and Google sign-in are optional. Set `LOGICFORGE_PUBLIC=1` on any public server so the local sandbox can never switch on.

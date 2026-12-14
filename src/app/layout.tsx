@@ -1,18 +1,28 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import "@fontsource/fraunces/400.css";
+import "@fontsource/fraunces/400-italic.css";
+import "@fontsource/fraunces/600.css";
+import "@fontsource/fraunces/700.css";
+import "@fontsource/ibm-plex-sans/400.css";
+import "@fontsource/ibm-plex-sans/500.css";
+import "@fontsource/ibm-plex-sans/600.css";
+import "@fontsource/ibm-plex-mono/400.css";
+import "@fontsource/ibm-plex-mono/500.css";
+import "@fontsource/ibm-plex-mono/600.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "LogicForge — Practical Python, AI/ML Engineering & Solo Skill Proving Ground",
+  title: "LogicForge: learn to code without the AI crutch",
   description:
-    "Break the AI coding crutch. Revise practical Python & AI/ML engineering with real-time AST diagnostics, Socratic coaching, and zero-help benchmark exams.",
+    "For people who build with AI but can't write the code themselves. Find your gaps in 5 minutes, learn only what's missing, and prove you can solve it alone.",
 };
+
+export const viewport: Viewport = { themeColor: "#f3eee3" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className="dark">
-      <body className="min-h-screen bg-zinc-950 text-zinc-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
-        {children}
-      </body>
+    <html lang="en">
+      <body className="min-h-screen antialiased">{children}</body>
     </html>
   );
 }
