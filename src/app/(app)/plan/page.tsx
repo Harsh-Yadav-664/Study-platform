@@ -16,7 +16,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
       <h1 className="display text-[38px] md:text-[46px] mt-2">
         Three days or three months. <em>Both work.</em>
       </h1>
-      <p className="mt-3 text-[15.5px] text-ink-2 max-w-[62ch]">
+      <p className="mt-3 text-[16.5px] text-ink-2 max-w-[62ch]">
         Every topic in your goal stays in the plan. Less time means each one is briefer, never skipped. Fall behind and the
         rest of the plan re-fits to the days left.
       </p>

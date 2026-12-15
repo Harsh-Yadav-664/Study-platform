@@ -17,14 +17,14 @@ export default async function MistakesPage() {
       <h1 className="display text-[36px] md:text-[42px] mt-2">
         The slips that come back. <em>Fixed one at a time.</em>
       </h1>
-      <p className="mt-3 text-[15px] text-ink-2 max-w-[62ch]">
+      <p className="mt-3 text-[16px] text-ink-2 max-w-[62ch]">
         Every wrong answer is read for the habit behind it. The ones you repeat most are at the top, each with a short exercise
         aimed at that habit.
       </p>
 
       {v.entries.length === 0 ? (
         <div className="mt-10 dashed p-6">
-          <p className="text-[15px]">Nothing here yet. Slips show up after a few exercises, and that&apos;s a good thing: they tell us what to practise.</p>
+          <p className="text-[16px]">Nothing here yet. Slips show up after a few exercises, and that&apos;s a good thing: they tell us what to practise.</p>
           <Link href="/today" className="btn mt-4">
             Back to today
           </Link>
@@ -34,16 +34,16 @@ export default async function MistakesPage() {
           {v.entries.map((e) => (
             <li key={e.tag} className="sheet p-5 md:p-6 enter">
               <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-                <span className="font-mono text-[13px] text-red">{e.count}×</span>
+                <span className="font-mono text-[14px] text-red">{e.count}×</span>
                 <h2 className="display text-[22px] flex-1 min-w-[12rem]">{e.label}</h2>
-                <span className="font-mono text-[12px] text-ink-3">last {ago(e.lastSeen)}</span>
+                <span className="font-mono text-[13px] text-ink-3">last {ago(e.lastSeen)}</span>
               </div>
-              {e.why && <p className="mt-2 text-[15px] text-ink-2 max-w-[64ch]">{e.why}</p>}
+              {e.why && <p className="mt-2 text-[16px] text-ink-2 max-w-[64ch]">{e.why}</p>}
               {e.example && (
                 <details className="mt-4">
-                  <summary className="text-[13.5px] text-ink-3 cursor-pointer">Your code, the last time</summary>
-                  <p className="mt-2 text-[13px] text-ink-3">{e.example.prompt}</p>
-                  <CodeBlock code={e.example.code} className="mt-2 text-[13px]" />
+                  <summary className="text-[14.5px] text-ink-3 cursor-pointer">Your code, the last time</summary>
+                  <p className="mt-2 text-[14px] text-ink-3">{e.example.prompt}</p>
+                  <CodeBlock code={e.example.code} className="mt-2 text-[14px]" />
                 </details>
               )}
               <div className="mt-4 flex flex-wrap items-center gap-4">
@@ -53,7 +53,7 @@ export default async function MistakesPage() {
                   </Link>
                 )}
                 {e.skill && (
-                  <Link href={`/learn/${e.skill.id}`} className="link-quiet text-[13.5px]">
+                  <Link href={`/learn/${e.skill.id}`} className="link-quiet text-[14.5px]">
                     Lesson: {e.skill.title}
                   </Link>
                 )}

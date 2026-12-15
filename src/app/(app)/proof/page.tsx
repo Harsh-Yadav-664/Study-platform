@@ -18,7 +18,7 @@ export default async function ProofPage() {
         <div className="sheet p-6">
           <p className="kicker">Solved alone</p>
           <p className="display text-[56px] mt-1 leading-none">{v.solo.solvedAlone}</p>
-          <p className="mt-2 text-[14px] text-ink-2">
+          <p className="mt-2 text-[15px] text-ink-2">
             of {v.solo.attempted} first tries on solo checks, reviews and interviews{v.solo.attempted ? ` (${pct}%)` : ""}.
           </p>
         </div>
@@ -31,12 +31,12 @@ export default async function ProofPage() {
           <div className="mt-3">
             <MapMeter known={v.counts.known} shaky={v.counts.shaky} total={v.counts.total} />
           </div>
-          <p className="mt-2 text-[14px] text-ink-2">skills proven, {v.counts.shaky} shaky</p>
+          <p className="mt-2 text-[15px] text-ink-2">skills proven, {v.counts.shaky} shaky</p>
         </div>
         <div className="sheet p-6">
           <p className="kicker">Practice</p>
           <p className="display text-[56px] mt-1 leading-none">{v.practice.attempts}</p>
-          <p className="mt-2 text-[14px] text-ink-2">
+          <p className="mt-2 text-[15px] text-ink-2">
             answers given, on {v.solo.activeDays} day{v.solo.activeDays === 1 ? "" : "s"}. Practice counts here, not on the map.
           </p>
         </div>
@@ -51,13 +51,13 @@ export default async function ProofPage() {
             <ul className="mt-2">
               {v.mistakes.map((m) => (
                 <li key={m.tag} className="flex items-center gap-4 py-3 border-b border-dashed border-rule">
-                  <span className="font-mono text-[13px] w-8 text-right text-red">{m.count}×</span>
+                  <span className="font-mono text-[14px] w-8 text-right text-red">{m.count}×</span>
                   <span className="flex-1">{m.label}</span>
                 </li>
               ))}
             </ul>
           )}
-          <p className="mt-3 text-[13px] text-ink-3">The coach uses this list to point out when you hit the same trap again.</p>
+          <p className="mt-3 text-[14px] text-ink-3">The coach uses this list to point out when you hit the same trap again.</p>
         </section>
         <section>
           <h2 className="display text-[26px] border-b-[1.5px] border-ink pb-2">Proven skills</h2>
@@ -68,7 +68,7 @@ export default async function ProofPage() {
           ) : (
             <ul className="mt-3 flex flex-wrap gap-2">
               {v.knownSkills.map((s) => (
-                <li key={s} className="flex items-center gap-2 border-[1.5px] border-ink bg-paper-2 px-3 py-1.5 text-[14px]">
+                <li key={s} className="flex items-center gap-2 border-[1.5px] border-ink bg-paper-2 px-3 py-1.5 text-[15px]">
                   <span className="sw sw-known" /> {s}
                 </li>
               ))}
@@ -80,7 +80,7 @@ export default async function ProofPage() {
               No rounds yet. <Link href="/interview" className="link-quiet">Try one</Link> when a few skills are green.
             </p>
           ) : (
-            <ul className="mt-2 font-mono text-[13.5px]">
+            <ul className="mt-2 font-mono text-[14.5px]">
               {v.interviews.map((i) => (
                 <li key={i.id} className="py-2 border-b border-dashed border-rule flex justify-between">
                   <span>{new Date(i.startedAt).toLocaleDateString("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" })}</span>

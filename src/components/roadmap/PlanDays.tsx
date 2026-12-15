@@ -28,12 +28,12 @@ export function PlanDays({ plan }: { plan: NonNullable<StudyView["plan"]> }) {
           {DEPTHS.map((d) => (
             <li key={d} className="sheet-soft p-4">
               <p className="display text-[30px]">{p.depth[d]}</p>
-              <p className="font-semibold text-[14px]">{DEPTH_LABEL[d]}</p>
-              <p className="text-[12.5px] text-ink-3 mt-1">{DEPTH_NOTE[d]}</p>
+              <p className="font-semibold text-[15px]">{DEPTH_LABEL[d]}</p>
+              <p className="text-[13.5px] text-ink-3 mt-1">{DEPTH_NOTE[d]}</p>
             </li>
           ))}
         </ul>
-        <p className="mt-3 text-[13.5px] text-ink-3">
+        <p className="mt-3 text-[14.5px] text-ink-3">
           {hours(p.plannedMinutes)} planned of {hours(p.budgetMinutes)} you have. Everything in depth would take {hours(p.allDeepMinutes)}.
           {p.beyond > 0 && ` ${p.beyond} more topics sit beyond this goal on the roadmap.`}
         </p>
@@ -45,7 +45,7 @@ export function PlanDays({ plan }: { plan: NonNullable<StudyView["plan"]> }) {
             <li key={d.dayNumber} className="sheet p-5" style={{ ["--i" as string]: i } as React.CSSProperties}>
               <div className="flex items-baseline gap-3 flex-wrap">
                 <h3 className="display text-[22px]">{d.label}</h3>
-                <span className="font-mono text-[12px] text-ink-3">
+                <span className="font-mono text-[13px] text-ink-3">
                   day {d.dayNumber} · {hours(d.minutes)}
                 </span>
               </div>
@@ -53,7 +53,7 @@ export function PlanDays({ plan }: { plan: NonNullable<StudyView["plan"]> }) {
                 <ul className="mt-3 divide-y divide-dashed divide-rule">
                   {d.blocks.map((b) => (
                     <li key={`${b.topicId}${b.practice ? "-p" : ""}`} className="py-2 grid grid-cols-[76px_1fr_auto] gap-3 items-baseline">
-                      <span className="font-mono text-[11.5px] uppercase tracking-wide text-ink-3">{b.practice ? "Practice" : DEPTH_LABEL[b.depth]}</span>
+                      <span className="font-mono text-[12.5px] uppercase tracking-wide text-ink-3">{b.practice ? "Practice" : DEPTH_LABEL[b.depth]}</span>
                       {b.practice ? (
                         <Link href={`/learn/${b.practice.id}`} className="font-semibold hover:text-red transition-colors">
                           {b.practice.title}
@@ -63,13 +63,13 @@ export function PlanDays({ plan }: { plan: NonNullable<StudyView["plan"]> }) {
                           {b.title}
                         </Link>
                       )}
-                      <span className="font-mono text-[12px] text-ink-3">{b.minutes} min</span>
+                      <span className="font-mono text-[13px] text-ink-3">{b.minutes} min</span>
                     </li>
                   ))}
                 </ul>
               )}
               {d.reviewMinutes > 0 && (
-                <p className="mt-3 text-[13.5px] text-ink-2">
+                <p className="mt-3 text-[14.5px] text-ink-2">
                   {d.final ? "Last day: " : ""}
                   {hours(d.reviewMinutes)} of recall: <Link href="/questions" className="link-quiet">interview questions</Link> and topics that are due.
                 </p>

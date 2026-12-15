@@ -21,6 +21,7 @@ export default async function RoadmapPage({ searchParams }: { searchParams: Prom
   const q = `track=${track}`;
   const mine = sp.view !== "all" && v.settings?.source !== "everyone";
   const inGoal = new Set(GOALS[v.settings?.goal ?? "mastery"]);
+  const knownCount = v.stages.reduce((n, st) => n + st.topics.filter((t) => t.known).length, 0);
   const pct = v.progress.inScope ? Math.round((v.progress.done / v.progress.inScope) * 100) : 0;
 
   return (
@@ -29,29 +30,35 @@ export default async function RoadmapPage({ searchParams }: { searchParams: Prom
       <h1 className="display text-[38px] md:text-[46px] mt-2">
         The roadmap. <em>Nothing skipped.</em>
       </h1>
-      <p className="mt-3 text-[15.5px] text-ink-2 max-w-[62ch]">
+      <p className="mt-3 text-[16.5px] text-ink-2 max-w-[62ch]">
         {v.totals.topics} topics in {v.totals.stages} stages, {v.totals.cards} interview questions with{" "}
         {v.totals.twists} other wordings, and {v.totals.checks} quick checks, {v.totals.reviews} of them on code an AI wrote.
       </p>
       <TrackSwitch base="/roadmap" tabs={roadmapTrackTabs()} current={track} />
 
-      <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
-        <div className="tabs !border-b-0" role="tablist" aria-label="Which roadmap">
-          <Link href={`/roadmap?${q}`} role="tab" aria-selected={mine} className={mine ? "border-b-[3px] border-red" : ""}>
-            For me
-          </Link>
-          <Link href={`/roadmap?${q}&view=all`} role="tab" aria-selected={!mine} className={!mine ? "border-b-[3px] border-red" : ""}>
-            Everything
-          </Link>
-        </div>
+      <div className="mt-7 grid sm:grid-cols-3 gap-3" role="tablist" aria-label="Which roadmap">
+        <ModeCard
+          href={`/roadmap?${q}`}
+          on={mine}
+          title="Fitted to me"
+          body={v.settings ? `Sized to your plan: ${v.settings.days} days × ${v.settings.minutesPerDay} min` : "Skims what you've proven, marks what's beyond your goal"}
+        />
+        <ModeCard href={`/roadmap?${q}&view=all`} on={!mine} title="Everything, in order" body="The full syllabus, the same for everyone" />
+        <ModeCard href="/plan/job" on={false} title="From a job ad" body="Paste the requirements, see your gaps, plan for them" />
+      </div>
+
+      <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
         <Link href={`/plan?${q}`} className="btn btn-sm">
-          {v.settings ? `Plan: ${v.settings.days} days × ${v.settings.minutesPerDay} min` : "Plan my time"}
+          {v.settings ? "Change my plan" : "Plan my time"}
         </Link>
-        <Link href="/questions" className="link-quiet text-[13.5px]">
+        <Link href="/questions" className="link-quiet text-[15.5px]">
           Interview questions{v.dueCards ? ` · ${v.dueCards} due` : ""}
         </Link>
-        <Link href="/drills/ai-code" className="link-quiet text-[13.5px]">
+        <Link href="/drills/ai-code" className="link-quiet text-[15.5px]">
           Review AI code
+        </Link>
+        <Link href="/interview" className="link-quiet text-[15.5px]">
+          Interview room
         </Link>
       </div>
 
@@ -60,32 +67,43 @@ export default async function RoadmapPage({ searchParams }: { searchParams: Prom
           <div className="meter">
             <i style={{ width: `${pct}%` }} />
           </div>
-          <p className="mt-1.5 font-mono text-[12px] text-ink-3">
+          <p className="mt-1.5 font-mono text-[13px] text-ink-3">
             {v.progress.done} of {v.progress.inScope} topics in your goal done · day {v.settings.dayNumber} of {v.settings.days}
           </p>
         </div>
       )}
 
       {mine && (
-        <p className="mt-5 text-[13.5px] text-ink-3 max-w-[64ch]">
+        <p className="mt-5 text-[15.5px] text-ink-2 max-w-[64ch]">
           {v.settings
             ? "Same topics as everyone, sized to you: what you've proven is a skim, the rest gets the depth your time allows."
-            : "Take the 5-minute check or finish a few topics and this view marks what you can skim."}
+            : knownCount > 0
+              ? `${knownCount} topics are marked “you know this” from what you've proven. Plan your time to size the rest to your days.`
+              : "Nothing is marked as known yet. Topics turn into a skim as you prove the skills behind them. Plan your time to size the rest to your days."}
         </p>
       )}
+
+      <nav className="mt-8 flex flex-wrap gap-2" aria-label="Jump to a stage">
+        {v.stages.map((st) => (
+          <a key={st.key} href={`#stage-${st.key}`} className="border border-ink bg-paper-2 px-2.5 py-1 text-[14px] hover:bg-ink hover:text-paper transition-colors">
+            <span className="font-display italic text-red mr-1">{st.no}</span>
+            {st.title}
+          </a>
+        ))}
+      </nav>
 
       {v.stages.map((st) => {
         const done = st.topics.filter((t) => t.state === "done" || t.state === "recall").length;
         return (
-          <section key={st.key} className="mt-12">
+          <section key={st.key} id={`stage-${st.key}`} className="mt-12 scroll-mt-24">
             <div className="flex items-baseline gap-3 border-b-[1.5px] border-ink pb-2">
               <span className="font-display italic text-red text-[24px] leading-none">{st.no}</span>
               <h2 className="display text-[24px] flex-1">{st.title}</h2>
-              <span className="font-mono text-[12px] text-ink-3">
+              <span className="font-mono text-[13px] text-ink-3">
                 {done}/{st.topics.length}
               </span>
             </div>
-            <p className="mt-2 text-[14px] text-ink-2">{st.goal}</p>
+            <p className="mt-2 text-[15px] text-ink-2">{st.goal}</p>
             <ol className="mt-2 stagger">
               {st.topics.map((t, i) => {
                 const outside = mine && !inGoal.has(t.tier);
@@ -99,13 +117,13 @@ export default async function RoadmapPage({ searchParams }: { searchParams: Prom
                     >
                       <span className={`sw sw-${sw}`} aria-hidden />
                       <span className="min-w-0">
-                        <span className="font-semibold text-[15.5px] group-hover:text-red transition-colors">{t.title}</span>
-                        <span className="ml-2 font-mono text-[11.5px] text-ink-4">
+                        <span className="font-semibold text-[16.5px] group-hover:text-red transition-colors">{t.title}</span>
+                        <span className="ml-2 font-mono text-[12.5px] text-ink-4">
                           {TIER_LABEL[t.tier].toLowerCase()}
                           {t.yield === 3 ? " · asked a lot" : ""}
                         </span>
                       </span>
-                      <span className="font-mono text-[12px] text-ink-3 text-right whitespace-nowrap">
+                      <span className="font-mono text-[13px] text-ink-3 text-right whitespace-nowrap">
                         {t.state !== "new"
                           ? `${STATE_NOTE[t.state]}${t.score ? ` ${t.score}` : ""}`
                           : mine && t.depth
@@ -125,5 +143,19 @@ export default async function RoadmapPage({ searchParams }: { searchParams: Prom
         );
       })}
     </div>
+  );
+}
+
+function ModeCard({ href, on, title, body }: { href: string; on: boolean; title: string; body: string }) {
+  return (
+    <Link
+      href={href}
+      role="tab"
+      aria-selected={on}
+      className={`block p-4 border-[1.5px] border-ink transition-colors ${on ? "bg-paper-2 shadow-[3px_3px_0_var(--color-red)]" : "bg-paper hover:bg-paper-2"}`}
+    >
+      <span className={`block text-[16.5px] ${on ? "font-semibold" : "font-medium"}`}>{title}</span>
+      <span className="block mt-1 text-[14.5px] text-ink-3">{body}</span>
+    </Link>
   );
 }

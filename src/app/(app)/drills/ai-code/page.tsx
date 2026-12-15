@@ -11,7 +11,7 @@ export default async function AiCodeDrillPage() {
       <h1 className="display text-[36px] md:text-[42px] mt-2">
         An AI wrote this. <em>Find what&apos;s wrong.</em>
       </h1>
-      <p className="mt-3 text-[15px] text-ink-2 max-w-[60ch]">
+      <p className="mt-3 text-[16px] text-ink-2 max-w-[60ch]">
         Code that runs, reads well and is still wrong: the mistakes coding assistants actually make. {v.checks.length} of{" "}
         {v.total}, mixed across topics, the ones you&apos;ve studied first.
       </p>

@@ -52,7 +52,7 @@ Two quick rules that save hours:
         level: 1,
         placement: true,
         mistakeTag: "alias-vs-copy",
-        prompt: "Guess before we explain anything. What does this print?",
+        prompt: "What does this print?",
         code: "a = [1, 2]\nb = a\nb.append(3)\nprint(a)",
         options: ["[1, 2]", "[1, 2, 3]", "[3]", "Error"],
         answer: 1,

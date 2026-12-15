@@ -55,7 +55,7 @@ export function Markdown({ text, className = "" }: { text: string; className?: s
       while (i < lines.length && !lines[i].trim().startsWith("```")) code.push(lines[i++]);
       i++;
       blocks.push(
-        <pre key={key++} className="codeblock my-3 text-[13.5px]">
+        <pre key={key++} className="codeblock my-3 text-[14.5px]">
           {code.join("\n")}
         </pre>
       );

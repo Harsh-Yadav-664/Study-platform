@@ -56,7 +56,7 @@ A **boolean mask** filters. \`ages >= 18\` gives \`[False  True ...]\`, and \`ag
         level: 1,
         placement: true,
         mistakeTag: "list-vs-array",
-        prompt: "Guess before we explain anything. What do the two print lines show?",
+        prompt: "What do the two print lines show?",
         code: "import numpy as np\na = [1, 2, 3]\nb = np.array([1, 2, 3])\nprint(a * 2)\nprint(b * 2)",
         options: [
           "[2, 4, 6] and then [2 4 6]",
@@ -397,7 +397,7 @@ Filtering keeps the old labels, so after a filter \`loc[1]\` and \`iloc[1]\` can
         kind: "mcq",
         level: 1,
         placement: true,
-        prompt: "Guess before we explain anything. What does this print?",
+        prompt: "What does this print?",
         code: "import pandas as pd\ndf = pd.DataFrame({'name': ['Asha', 'Ben', 'Chen'], 'score': [82, 45, 91]})\nprint(len(df[df['score'] > 50]))",
         options: ["3", "[True, False, True]", "2", "Error: you can't compare a column to a number"],
         answer: 2,
@@ -731,7 +731,7 @@ If you keep checking the test set and tweaking, you are tuning to it, and the fi
         level: 1,
         placement: true,
         mistakeTag: "data-leakage",
-        prompt: "Guess before we explain anything. Your spam model scores 99% on the same 1,000 emails it was trained on. What does that tell you about new emails?",
+        prompt: "Your spam model scores 99% on the same 1,000 emails it was trained on. What does that tell you about new emails?",
         options: [
           "It will score about 99% on new emails too.",
           "It will score exactly 50% on new emails.",
@@ -1057,7 +1057,7 @@ For predicting numbers (**regression**), use **MAE**, the average size of the er
         level: 1,
         placement: true,
         mistakeTag: "accuracy-imbalance",
-        prompt: "Guess before we explain anything. A fraud model is tested on 1,000 card payments: 990 normal, 10 fraud. It predicts 'normal' for every single one. What's its accuracy?",
+        prompt: "A fraud model is tested on 1,000 card payments: 990 normal, 10 fraud. It predicts 'normal' for every single one. What's its accuracy?",
         options: ["1%", "50%", "99%", "0%, because it caught no fraud"],
         answer: 2,
         explanation: "It's right on all 990 normal payments, so 990 / 1000 = 99%. It also catches zero fraud. That's why accuracy alone can't be trusted when one class is rare.",
@@ -1376,7 +1376,7 @@ The **learning rate** (lr) matters. Too small and training crawls. Too big and e
         level: 1,
         placement: true,
         mistakeTag: "learning-rate",
-        prompt: "Guess before we explain anything. You're training a model that takes small steps to lower its error. The error after each step goes 10, 25, 70, 300 and keeps growing. What's the most likely cause?",
+        prompt: "You're training a model that takes small steps to lower its error. The error after each step goes 10, 25, 70, 300 and keeps growing. What's the most likely cause?",
         options: [
           "The steps are too big, so each one overshoots",
           "The steps are too small",
@@ -1708,7 +1708,7 @@ The **length** (or **norm**) is \`np.linalg.norm(a)\`. For \`[3, 4]\` it's 5. Ad
         level: 1,
         placement: true,
         mistakeTag: "dot-vs-cosine",
-        prompt: "Guess before we explain anything. A search engine stores each article as a pair of numbers. A long cricket article is [2, 4], a short cricket article is [1, 2], and a cooking article is [4, -2]. Which two are the closest in meaning?",
+        prompt: "A search engine stores each article as a pair of numbers. A long cricket article is [2, 4], a short cricket article is [1, 2], and a cooking article is [4, -2]. Which two are the closest in meaning?",
         options: [
           "The long cricket article and the cooking article, because they're the same length",
           "The two cricket articles, because they point in the same direction",

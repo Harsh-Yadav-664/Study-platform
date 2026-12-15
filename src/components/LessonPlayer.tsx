@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { LessonStep, LessonView } from "@/server/views";
 import type { PublicItem } from "@/server/content/public";
 import type { SubmitResult } from "@/server/actions";
@@ -21,7 +21,7 @@ const ROLE_INTRO: Record<string, { title: string; em: string; margin: string }> 
   hook: {
     title: "Guess first.",
     em: "Before any teaching.",
-    margin: "Being wrong now is the point. A guess makes your brain look for the answer in what comes next.",
+    margin: "Being wrong here is fine. A guess makes the explanation stick.",
   },
   predict: {
     title: "What happens here?",
@@ -99,6 +99,15 @@ export function LessonPlayer({ view: initial }: { view: LessonView }) {
   const needed = view.theory.filter((t) => t.reason === "needed");
   const [panel, setPanel] = useState<Panel>(null);
   const [theoryDismissed, setTheoryDismissed] = useState(false);
+  // On a phone the panel is a sheet over the question, so it never opens by itself there.
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const sync = () => setWide(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
   const [stuck, setStuck] = useState<string | null>(null);
 
   const firstOpen = steps.findIndex((s) =>
@@ -168,14 +177,13 @@ export function LessonPlayer({ view: initial }: { view: LessonView }) {
   const canAdvance =
     currentItem &&
     (passed[currentItem.item.id] ||
-      currentItem.item.role === "hook" ||
-      (tried[currentItem.item.id] && currentItem.item.role === "check") ||
+      (tried[currentItem.item.id] && (currentItem.item.role === "hook" || currentItem.item.role === "check")) ||
       justAnswered === currentItem.item.id);
 
   const solo = currentItem?.item.role === "check";
   const coachOk = Boolean(currentItem) && !solo;
   const shown: Panel =
-    panel ?? (needed.length > 0 && !theoryDismissed && current?.type === "item" ? "theory" : null);
+    panel ?? (wide && needed.length > 0 && !theoryDismissed && current?.type === "item" ? "theory" : null);
   const close = () => {
     if (shown === "theory") setTheoryDismissed(true);
     setPanel(null);
@@ -188,14 +196,14 @@ export function LessonPlayer({ view: initial }: { view: LessonView }) {
       <aside className="pane lg:border-r-[1.5px] border-ink bg-paper-3/80 px-5 py-6 lg:py-8">
         <p className="kicker">{view.pathTitle}</p>
         <h1 className="display text-[23px] mt-2 leading-tight">{view.skill.title}</h1>
-        <p className="mt-2 flex items-center gap-2 text-[13px] text-ink-2">
+        <p className="mt-2 flex items-center gap-2 text-[14px] text-ink-2">
           <Swatch status={status} /> {STATUS_LABEL[status]}
         </p>
-        <p className="mt-3 text-[13px] text-ink-3 hidden lg:block">
+        <p className="mt-3 text-[14px] text-ink-3 hidden lg:block">
           <span className="text-ink-2">Goal:</span> {view.skill.outcome}
         </p>
-        <div className="mt-4 text-[13px] border-t border-dashed border-rule pt-3">
-          <p className="font-mono text-[11.5px] text-ink-3 uppercase tracking-wide">
+        <div className="mt-4 text-[14px] border-t border-dashed border-rule pt-3">
+          <p className="font-mono text-[12.5px] text-ink-3 uppercase tracking-wide">
             {deep ? "In-depth route" : "Quick route"} · {steps.length} steps
           </p>
           <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1">
@@ -225,13 +233,13 @@ export function LessonPlayer({ view: initial }: { view: LessonView }) {
               <li key={i}>
                 <button
                   onClick={() => go(i)}
-                  className={`w-full flex gap-3 items-center py-2 border-b border-dashed border-rule text-left text-[14px] transition-colors hover:text-red ${
+                  className={`w-full flex gap-3 items-center py-2 border-b border-dashed border-rule text-left text-[15px] transition-colors hover:text-red ${
                     now ? "font-semibold" : d ? "" : "text-ink-4"
                   }`}
                   aria-current={now ? "step" : undefined}
                 >
                   <span
-                    className={`w-6 h-6 rounded-full border-[1.5px] flex items-center justify-center font-mono text-[11px] flex-none transition-colors duration-300 ${
+                    className={`w-6 h-6 rounded-full border-[1.5px] flex items-center justify-center font-mono text-[12.5px] flex-none transition-colors duration-300 ${
                       now ? "bg-red border-red text-white" : d ? "bg-ink border-ink text-paper" : "border-ink"
                     }`}
                   >
@@ -243,7 +251,7 @@ export function LessonPlayer({ view: initial }: { view: LessonView }) {
             );
           })}
         </ol>
-        <p className="lg:hidden mt-3 font-mono text-[12px] text-ink-3">
+        <p className="lg:hidden mt-3 font-mono text-[13px] text-ink-3">
           Step {Math.min(cursor + 1, steps.length)} of {steps.length}
         </p>
       </aside>
@@ -278,19 +286,27 @@ export function LessonPlayer({ view: initial }: { view: LessonView }) {
                   Hints &amp; coach
                 </button>
               )}
-              {solo && <span className="font-mono text-[11.5px] text-ink-3">Solo: no hints</span>}
+              {solo && <span className="font-mono text-[12.5px] text-ink-3">Solo: no hints</span>}
             </div>
           </div>
         )}
 
         <div className="px-5 md:px-12 pt-6 pb-10">
+          {!wide && !shown && needed.length > 0 && !theoryDismissed && current?.type === "item" && (
+            <p className="lg:hidden mb-4 text-[14.5px] text-ink-2">
+              This step uses something you haven&apos;t learned here yet.{" "}
+              <button type="button" className="link-quiet" onClick={() => setPanel("theory")}>
+                Read the short version
+              </button>
+            </p>
+          )}
           {current?.type === "idea" && (
             <div className="enter max-w-[760px]">
               <h2 className="display text-[34px] md:text-[40px]">
                 {view.skill.title}. <em>In three minutes.</em>
               </h2>
-              <p className="mt-3 text-[15px] text-ink-3">{view.skill.why}</p>
-              <Markdown text={view.skill.idea} className="mt-6 text-[16.5px] leading-relaxed" />
+              <p className="mt-3 text-[16px] text-ink-3">{view.skill.why}</p>
+              <Markdown text={view.skill.idea} className="mt-6 text-[17.5px] leading-relaxed" />
               {ownMedia
                 .filter((m) => m.kind === "diagram")
                 .slice(0, 1)
@@ -305,7 +321,7 @@ export function LessonPlayer({ view: initial }: { view: LessonView }) {
               </div>
               {!deep && (
                 <div className="mt-8">
-                  <p className="text-[13.5px] text-ink-3 mb-3">Step through it one line at a time. Say what each variable holds before you press Next.</p>
+                  <p className="text-[14.5px] text-ink-3 mb-3">Step through it one line at a time. Say what each variable holds before you press Next.</p>
                   <TraceStepper trace={view.skill.trace} />
                 </div>
               )}
@@ -326,7 +342,7 @@ export function LessonPlayer({ view: initial }: { view: LessonView }) {
               <h2 className="display text-[34px] md:text-[40px]">
                 See it run. <em>One line at a time.</em>
               </h2>
-              <p className="mt-3 mb-6 text-[15px] text-ink-3 max-w-[64ch]">
+              <p className="mt-3 mb-6 text-[16px] text-ink-3 max-w-[64ch]">
                 Before each Next, say out loud what every variable will hold. Tracing by hand is the skill that makes the rest easy.
               </p>
               <TraceStepper trace={view.skill.trace} />
@@ -347,7 +363,7 @@ export function LessonPlayer({ view: initial }: { view: LessonView }) {
               <h2 className="display text-[28px] md:text-[34px]">
                 {intro.title} <em>{intro.em}</em>
               </h2>
-              <p className="mt-2 mb-6 text-[14px] text-ink-3 max-w-[64ch]">{intro.margin}</p>
+              <p className="mt-2 mb-6 text-[15px] text-ink-3 max-w-[64ch]">{intro.margin}</p>
               {currentItem.item.kind === "code" && view.judge === "off" && (
                 <div className="mb-5">
                   <JudgeNotice judge={view.judge} />
@@ -361,13 +377,13 @@ export function LessonPlayer({ view: initial }: { view: LessonView }) {
                 helpTarget={helpSlot}
               />
               {stuck === currentItem.item.id && coachOk && shown !== "coach" && (
-                <button type="button" className="link-quiet text-[14px] mt-4 enter" onClick={() => setPanel("coach")}>
+                <button type="button" className="link-quiet text-[15px] mt-4 enter" onClick={() => setPanel("coach")}>
                   Stuck? Get a hint →
                 </button>
               )}
               {suggestDeep && !deep && (
                 <div className="mt-6 dashed p-4 max-w-[680px] enter">
-                  <p className="text-[14.5px]">
+                  <p className="text-[15.5px]">
                     This one&apos;s putting up a fight. The in-depth route takes it in smaller steps: see it run, fix a bug, change working code, then build.
                   </p>
                   <Link href={`/learn/${view.skill.id}?route=deep`} className="btn btn-paper btn-sm mt-3">
@@ -375,13 +391,18 @@ export function LessonPlayer({ view: initial }: { view: LessonView }) {
                   </Link>
                 </div>
               )}
+              {!canAdvance && currentItem.item.role === "hook" && (
+                <button type="button" className="link-quiet text-[15px] mt-6" onClick={() => go(cursor + 1)}>
+                  Skip the guess
+                </button>
+              )}
               {canAdvance && (
                 <div className="mt-8 flex items-center gap-4">
                   <button className="btn btn-ink" onClick={() => go(cursor + 1)}>
                     {cursor + 1 < steps.length ? "Next step →" : "Finish"}
                   </button>
                   {!passed[currentItem.item.id] && currentItem.item.role !== "hook" && currentItem.item.role !== "check" && (
-                    <span className="text-[13px] text-ink-3">You can come back to this one.</span>
+                    <span className="text-[14px] text-ink-3">You can come back to this one.</span>
                   )}
                 </div>
               )}
@@ -402,7 +423,7 @@ export function LessonPlayer({ view: initial }: { view: LessonView }) {
                   </>
                 )}
               </h2>
-              <p className="mt-4 text-[16px] text-ink-2">
+              <p className="mt-4 text-[17px] text-ink-2">
                 {status === "known"
                   ? "This skill is green on your map. It will come back as a short review before you'd forget it."
                   : "That's normal. It'll come back as a review soon, and you can prove it then. Every retry still counts as practice."}
@@ -454,7 +475,7 @@ export function LessonPlayer({ view: initial }: { view: LessonView }) {
         <div className="side-body">
           <div hidden={shown !== "theory"}>
             {needed.length > 0 && (
-              <p className="text-[13.5px] text-ink-2 mb-4">
+              <p className="text-[14.5px] text-ink-2 mb-4">
                 This step uses things you haven&apos;t learned here yet. Here&apos;s the short version.
               </p>
             )}
@@ -476,7 +497,7 @@ export function LessonPlayer({ view: initial }: { view: LessonView }) {
                           <Diagram d={d} />
                         </div>
                       ))}
-                    <Markdown text={t.brief} className="text-[14.5px] leading-relaxed" />
+                    <Markdown text={t.brief} className="text-[15.5px] leading-relaxed" />
                     {t.media
                       .filter((m) => m.kind === "video")
                       .slice(0, 1)
@@ -485,7 +506,7 @@ export function LessonPlayer({ view: initial }: { view: LessonView }) {
                           <VideoClip v={v} compact />
                         </div>
                       ))}
-                    <Link href={`/roadmap/${t.id}`} className="link-quiet text-[13px] mt-3 inline-block">
+                    <Link href={`/roadmap/${t.id}`} className="link-quiet text-[14px] mt-3 inline-block">
                       Full topic, in depth →
                     </Link>
                   </div>
@@ -497,7 +518,7 @@ export function LessonPlayer({ view: initial }: { view: LessonView }) {
                 <p className="kicker">Builds on</p>
                 <ul className="mt-2 space-y-1.5">
                   {view.prerequisites.map((p) => (
-                    <li key={p.id} className="flex items-center gap-2 text-[14px]">
+                    <li key={p.id} className="flex items-center gap-2 text-[15px]">
                       <Swatch status={p.status} />
                       <Link href={`/learn/${p.id}`} className="hover:text-red">
                         {p.title}
@@ -509,7 +530,7 @@ export function LessonPlayer({ view: initial }: { view: LessonView }) {
             )}
             <div className="mt-8">
               <p className="kicker">Interviewers ask</p>
-              <ul className="mt-2 space-y-2 text-[14px] text-ink-2">
+              <ul className="mt-2 space-y-2 text-[15px] text-ink-2">
                 {view.skill.interview.map((f) => (
                   <li key={f} className="border-l-2 border-rule pl-3">
                     {f}
@@ -521,7 +542,7 @@ export function LessonPlayer({ view: initial }: { view: LessonView }) {
 
           <div hidden={shown !== "coach"}>
             <div ref={setHelpSlot} />
-            <p className="mt-6 text-[12px] text-ink-3">
+            <p className="mt-6 text-[13px] text-ink-3">
               {view.coachKind === "llm" ? "AI tutor. It gives hints, not answers, unless you ask for the answer." : "Built-in coach (no AI key set). It reads your error and failing tests and asks guiding questions."}
             </p>
           </div>

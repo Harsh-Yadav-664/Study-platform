@@ -98,7 +98,7 @@ export function SettingsPanel({
         <p className="kicker">Your plan</p>
         <div className="mt-4 grid gap-4 max-w-[420px]">
           <label className="block">
-            <span className="text-[14px] font-medium">Goal</span>
+            <span className="text-[15px] font-medium">Goal</span>
             <select className="field mt-1" value={pathId} onChange={(e) => setPathId(e.target.value as PathId)}>
               {paths.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -108,11 +108,11 @@ export function SettingsPanel({
             </select>
           </label>
           <label className="block">
-            <span className="text-[14px] font-medium">Minutes a day</span>
+            <span className="text-[15px] font-medium">Minutes a day</span>
             <input className="field mt-1" type="number" min={10} max={180} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} />
           </label>
           <label className="block">
-            <span className="text-[14px] font-medium">Target date (optional)</span>
+            <span className="text-[15px] font-medium">Target date (optional)</span>
             <input className="field mt-1" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
           </label>
           <button className="btn btn-ink justify-self-start" onClick={savePlan} disabled={pending}>

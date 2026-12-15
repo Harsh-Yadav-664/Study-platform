@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { JudgeNotice, MapMeter, Swatch } from "@/components/bits";
+import { FeatureLinks, PLAN_WAYS, PRACTICE_WAYS, PlanDoors } from "@/components/FeatureLinks";
 import { DEPTH_LABEL } from "@/components/roadmap/labels";
 import { requireEnrolledUser } from "@/server/page-auth";
 import { getActiveStudyViews, type StudyView } from "@/server/roadmap";
@@ -29,7 +30,7 @@ export default async function TodayPage() {
         <h1 className="display text-[38px] md:text-[46px] mt-2">
           {greeting()}. <em>Here&apos;s today.</em>
         </h1>
-        <p className="mt-3 inline-block font-mono text-[13px] border-[1.5px] border-ink px-3 py-1.5 bg-paper-2">
+        <p className="mt-3 inline-block font-mono text-[14px] border-[1.5px] border-ink px-3 py-1.5 bg-paper-2">
           About {Math.max(v.plan.minutes, 5)} min · your plan is {v.dailyMinutes} min a day
         </p>
 
@@ -51,7 +52,7 @@ export default async function TodayPage() {
               <div className="mt-4 sheet p-5 flex flex-wrap items-center gap-4">
                 <div className="flex-1 min-w-[220px]">
                   <p className="font-semibold">{v.plan.reviews.length} quick review{v.plan.reviews.length > 1 ? "s" : ""}</p>
-                  <p className="text-[14px] text-ink-2">{v.plan.reviews.map((r) => r.skill.title).join(" · ")}</p>
+                  <p className="text-[15px] text-ink-2">{v.plan.reviews.map((r) => r.skill.title).join(" · ")}</p>
                 </div>
                 <Link href="/review" className="btn btn-sm">
                   Start reviews
@@ -74,7 +75,7 @@ export default async function TodayPage() {
                       <Swatch status={skill.status} /> looks familiar
                     </span>
                     <p className="display text-[21px] mt-2">{skill.title}</p>
-                    <p className="mt-3 text-[14px] font-semibold text-red">Prove it →</p>
+                    <p className="mt-3 text-[15px] font-semibold text-red">Prove it →</p>
                   </Link>
                 ))}
               </div>
@@ -91,11 +92,11 @@ export default async function TodayPage() {
               <Link href={`/learn/${v.plan.learn.id}`} className="mt-4 sheet p-6 md:p-7 block hover:bg-white transition-colors">
                 <span className="tag">NEXT SKILL · {v.plan.learn.minutes} MIN</span>
                 <p className="display text-[30px] md:text-[34px] mt-3">{v.plan.learn.title}</p>
-                <p className="mt-2 text-[16px] text-ink-2 max-w-[60ch]">{v.plan.learn.outcome}</p>
+                <p className="mt-2 text-[17px] text-ink-2 max-w-[60ch]">{v.plan.learn.outcome}</p>
                 <span className="btn mt-5">Start the ladder</span>
               </Link>
               {v.plan.upNext.length > 0 && (
-                <p className="mt-4 text-[14px] text-ink-3">
+                <p className="mt-4 text-[15px] text-ink-3">
                   After that: {v.plan.upNext.map((s) => s.title).join(" → ")}
                 </p>
               )}
@@ -127,12 +128,12 @@ export default async function TodayPage() {
           <div className="mt-3">
             <MapMeter known={v.counts.known} shaky={v.counts.shaky} total={v.counts.total} />
           </div>
-          <div className="mt-2 flex justify-between font-mono text-[12px] text-ink-3">
+          <div className="mt-2 flex justify-between font-mono text-[13px] text-ink-3">
             <span>{v.counts.known} proven</span>
             <span>{v.counts.shaky} shaky</span>
             <span>{v.counts.notLearned} to learn</span>
           </div>
-          <Link href="/map" className="link-quiet text-[13px] mt-3 inline-block">
+          <Link href="/map" className="link-quiet text-[14px] mt-3 inline-block">
             Open the map
           </Link>
         </div>
@@ -142,7 +143,7 @@ export default async function TodayPage() {
             {v.solo.solvedAlone}
             <span className="text-[18px] text-ink-3 font-sans"> / {v.solo.attempted} first tries</span>
           </p>
-          <p className="text-[13.5px] text-ink-2">The only number we track. No hints, first try.</p>
+          <p className="text-[14.5px] text-ink-2">The only number we track. No hints, first try.</p>
         </div>
         {v.topMistake && (
           <div>
@@ -154,12 +155,14 @@ export default async function TodayPage() {
         )}
         {daysLeft !== null && (
           <div className="dashed p-4">
-            <p className="font-mono text-[12px] text-ink-3">TARGET</p>
+            <p className="font-mono text-[13px] text-ink-3">TARGET</p>
             <p className="display text-[24px]">
               {daysLeft > 0 ? `${daysLeft} days left` : "Target date reached"}
             </p>
           </div>
         )}
+        <FeatureLinks title="Roadmaps and plans" items={PLAN_WAYS} />
+        <FeatureLinks title="Practice" items={PRACTICE_WAYS} />
         <JudgeNotice judge={v.judge} />
       </aside>
     </div>
@@ -171,7 +174,7 @@ function SectionHead({ n, title, note }: { n: string; title: string; note: strin
     <div className="flex items-baseline gap-3 flex-wrap">
       <span className="font-display italic text-red text-[28px] leading-none">{n}</span>
       <h2 className="display text-[24px]">{title}</h2>
-      <span className="text-[14px] text-ink-3">{note}</span>
+      <span className="text-[15px] text-ink-3">{note}</span>
     </div>
   );
 }
@@ -185,12 +188,14 @@ function RoadmapToday({ studies }: { studies: StudyView[] }) {
   const active = studies.filter((s) => s.settings);
   if (active.length === 0) {
     return (
-      <Link href="/plan" className="mt-8 sheet p-5 flex flex-wrap items-center gap-4 lift">
-        <span className="flex-1 min-w-[240px]">
-          <b>Got a deadline?</b> <span className="text-ink-2">Tell it your days and minutes, or paste a job ad. Your roadmap fits to it.</span>
-        </span>
-        <span className="btn btn-sm">Plan my time</span>
-      </Link>
+      <section className="mt-8">
+        <p className="text-[16.5px]">
+          <b>Got a deadline?</b> <span className="text-ink-2">Make a plan and today fills with the right topics.</span>
+        </p>
+        <div className="mt-3">
+          <PlanDoors />
+        </div>
+      </section>
     );
   }
 
@@ -217,13 +222,13 @@ function RoadmapToday({ studies }: { studies: StudyView[] }) {
           {many ? "Your plans today" : `${first.title}, day ${first.settings!.dayNumber} of ${first.settings!.days}`}
         </h2>
         {!many && (
-          <Link href={planHref(first)} className="link-quiet text-[13px]">
+          <Link href={planHref(first)} className="link-quiet text-[14px]">
             Whole plan
           </Link>
         )}
       </div>
       {many && (
-        <p className="mt-1 text-[13px] text-ink-3">
+        <p className="mt-1 text-[14px] text-ink-3">
           {active.map((s, i) => (
             <span key={s.key}>
               {i > 0 && " · "}
@@ -243,21 +248,21 @@ function RoadmapToday({ studies }: { studies: StudyView[] }) {
                 href={b.practice ? `/learn/${b.practice.id}` : `/roadmap/${b.topicId}`}
                 className="py-2.5 grid grid-cols-[76px_1fr_auto] gap-3 items-baseline group"
               >
-                <span className="font-mono text-[11.5px] uppercase tracking-wide text-ink-3">{b.practice ? "Practice" : DEPTH_LABEL[b.depth]}</span>
+                <span className="font-mono text-[12.5px] uppercase tracking-wide text-ink-3">{b.practice ? "Practice" : DEPTH_LABEL[b.depth]}</span>
                 <span>
                   <span className="font-semibold group-hover:text-red transition-colors">{b.practice ? b.practice.title : b.title}</span>
-                  {many && <span className="ml-2 font-mono text-[11px] text-ink-4">{plan}</span>}
+                  {many && <span className="ml-2 font-mono text-[12.5px] text-ink-4">{plan}</span>}
                 </span>
-                <span className="font-mono text-[12px] text-ink-3">{b.minutes} min</span>
+                <span className="font-mono text-[13px] text-ink-3">{b.minutes} min</span>
               </Link>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="mt-3 text-[14.5px] text-ink-2">Every topic in your goal is done. Today is recall.</p>
+        <p className="mt-3 text-[15.5px] text-ink-2">Every topic in your goal is done. Today is recall.</p>
       )}
       {(recall.length > 0 || dueCards > 0) && (
-        <p className="mt-4 text-[14px] text-ink-2">
+        <p className="mt-4 text-[15px] text-ink-2">
           Recall:{" "}
           {recall.map((r, i) => (
             <span key={r.id}>

@@ -43,7 +43,7 @@ export function LoginForm({ google }: { google: boolean }) {
         </button>
       )}
       {msg && <p className="mt-4 border-l-4 border-red pl-3">{msg}</p>}
-      <p className="mt-8 text-[14px] text-ink-3">
+      <p className="mt-8 text-[15px] text-ink-3">
         New here? <Link href="/start" className="link-quiet">Start without an account</Link>.
       </p>
     </main>

@@ -6,6 +6,13 @@ import { authClient } from "@/lib/auth-client";
 import { saveSetup } from "@/server/actions";
 import type { PathId } from "@/content/schema";
 
+const NEXT_LABEL = {
+  "/check": "Next: the 5-minute check",
+  "/plan/job": "Next: paste the job ad",
+  "/plan": "Next: plan my time",
+  "/roadmap": "Next: open the roadmap",
+} as const;
+
 const MINUTES = [
   { v: 15, label: "15 min", note: "a commute" },
   { v: 30, label: "30 min", note: "steady" },
@@ -16,9 +23,12 @@ const MINUTES = [
 export function StartFlow({
   paths,
   hasSession,
+  next = "/check",
 }: {
   paths: { id: PathId; title: string; blurb: string; skills: number }[];
   hasSession: boolean;
+  /** Where to go after setup: the check by default, or the job-ad planner, plans or roadmap. */
+  next?: "/check" | "/plan/job" | "/plan" | "/roadmap";
 }) {
   const router = useRouter();
   const [pathId, setPathId] = useState<PathId | null>(null);
@@ -40,12 +50,17 @@ export function StartFlow({
       }
       const r = await saveSetup({ pathId, dailyMinutes: minutes, targetDate: date || null });
       if (!r.ok) return setError(r.error);
-      router.push("/check");
+      router.push(next);
       router.refresh();
     });
 
   return (
     <main className="mx-auto max-w-[1000px] px-5 md:px-8 py-12">
+      {next === "/plan/job" && (
+        <p className="mb-6 dashed px-4 py-3 text-[15.5px] max-w-[64ch]">
+          Two quick questions first, then you paste the job ad. The answers size your plan.
+        </p>
+      )}
       <p className="kicker">Step 1 of 2</p>
       <h1 className="display text-[38px] md:text-[48px] mt-3">
         What do you want to <em>actually</em> be able to do?
@@ -65,8 +80,8 @@ export function StartFlow({
             data-selected={pathId === p.id}
           >
             <span className="display text-[22px] block">{p.title}</span>
-            <span className="block mt-1.5 text-[14.5px] text-ink-2 whitespace-normal">{p.blurb}</span>
-            <span className="block mt-3 font-mono text-[12px] text-ink-3">{p.skills} skills</span>
+            <span className="block mt-1.5 text-[15.5px] text-ink-2 whitespace-normal">{p.blurb}</span>
+            <span className="block mt-3 font-mono text-[13px] text-ink-3">{p.skills} skills</span>
           </button>
         ))}
       </div>
@@ -87,22 +102,22 @@ export function StartFlow({
               data-selected={minutes === m.v}
             >
               <span className="font-semibold block">{m.label}</span>
-              <span className="text-[12.5px] text-ink-3">{m.note}</span>
+              <span className="text-[13.5px] text-ink-3">{m.note}</span>
             </button>
           ))}
         </div>
         <label className="mt-8 block max-w-[320px]">
-          <span className="text-[14px] font-medium">Any date you&apos;re working toward? (optional)</span>
+          <span className="text-[15px] font-medium">Any date you&apos;re working toward? (optional)</span>
           <input type="date" className="field mt-2" value={date} onChange={(e) => setDate(e.target.value)} />
-          <span className="text-[12.5px] text-ink-3 mt-1 block">Like the first interview of placement season.</span>
+          <span className="text-[13.5px] text-ink-3 mt-1 block">Like the first interview of placement season.</span>
         </label>
         <div className="mt-10 flex flex-wrap items-center gap-4">
-          <button type="button" className="btn text-[16px] px-6 py-3" disabled={!pathId || pending} onClick={go}>
-            {pending ? "Setting up…" : "Next: the 5-minute check"}
+          <button type="button" className="btn text-[17px] px-6 py-3" disabled={!pathId || pending} onClick={go}>
+            {pending ? "Setting up…" : NEXT_LABEL[next]}
           </button>
-          {!hasSession && <span className="text-[13px] text-ink-3">You&apos;ll start as a guest. Save your progress with an email any time.</span>}
+          {!hasSession && <span className="text-[14px] text-ink-3">You&apos;ll start as a guest. Save your progress with an email any time.</span>}
         </div>
-        {error && <p className="mt-4 border-l-4 border-red pl-3 text-[14px]">{error}</p>}
+        {error && <p className="mt-4 border-l-4 border-red pl-3 text-[15px]">{error}</p>}
       </div>
     </main>
   );

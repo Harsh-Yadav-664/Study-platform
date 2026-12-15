@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { answerPlacement, startFromZero, startPlacement, type PlacementStep } from "@/server/actions";
+import { PlanDoors } from "@/components/FeatureLinks";
 import { CodeBlock } from "./Markdown";
 
 const LETTERS = ["A", "B", "C", "D", "E"];
@@ -55,7 +56,7 @@ export function PlacementFlow({ pathTitle }: { pathTitle: string }) {
         <h1 className="display text-[40px] md:text-[52px] mt-3">
           Let&apos;s find where you <em>really</em> are.
         </h1>
-        <div className="mt-6 space-y-3 text-[16.5px] text-ink-2 max-w-[58ch]">
+        <div className="mt-6 space-y-3 text-[17.5px] text-ink-2 max-w-[58ch]">
           <p>Up to ten quick questions. They get harder when you&apos;re right and easier when you&apos;re not.</p>
           <p>
             <b className="text-ink">If you don&apos;t know, press &ldquo;I don&apos;t know&rdquo;.</b> A lucky guess puts you ahead of yourself, and then
@@ -63,7 +64,7 @@ export function PlacementFlow({ pathTitle }: { pathTitle: string }) {
           </p>
         </div>
         <div className="mt-9 flex flex-wrap items-center gap-5">
-          <button className="btn text-[16px] px-6 py-3" onClick={begin} disabled={pending}>
+          <button className="btn text-[17px] px-6 py-3" onClick={begin} disabled={pending}>
             {pending ? "Loading…" : "Start the check"}
           </button>
           <button className="link-quiet" onClick={zero} disabled={pending}>
@@ -88,7 +89,7 @@ export function PlacementFlow({ pathTitle }: { pathTitle: string }) {
           <Stat n={s.notLearned} label="to learn" sw="sw-not_learned" />
           <Stat n={s.known} label="proven" sw="sw-known" />
         </div>
-        <p className="mt-8 text-[16.5px] text-ink-2 max-w-[60ch]">
+        <p className="mt-8 text-[17.5px] text-ink-2 max-w-[60ch]">
           {s.shaky > 0 && (
             <>
               Familiar skills are yellow until you <b className="text-ink">prove them</b> with two solo questions. Pass, and you skip that lesson.{" "}
@@ -103,12 +104,16 @@ export function PlacementFlow({ pathTitle }: { pathTitle: string }) {
           )}
         </p>
         <div className="mt-9 flex gap-4">
-          <Link href="/today" className="btn text-[16px] px-6 py-3" onClick={() => router.refresh()}>
+          <Link href="/today" className="btn text-[17px] px-6 py-3" onClick={() => router.refresh()}>
             See today&apos;s plan
           </Link>
           <Link href="/map" className="btn btn-paper">
             Look at the map
           </Link>
+        </div>
+        <div className="mt-12">
+          <p className="kicker mb-3">Or choose how to plan</p>
+          <PlanDoors />
         </div>
       </div>
     );
@@ -165,7 +170,7 @@ export function PlacementFlow({ pathTitle }: { pathTitle: string }) {
                 <span className="stamp text-red">Not quite</span>
               )}
             </p>
-            <p className="mt-3 text-[15px] text-ink-2 max-w-[64ch]">{fb.explanation}</p>
+            <p className="mt-3 text-[16px] text-ink-2 max-w-[64ch]">{fb.explanation}</p>
             <button className="btn btn-ink mt-5" onClick={next}>
               {step.question ? "Next question" : "See my starting point"}
             </button>
@@ -182,7 +187,7 @@ function Stat({ n, label, sw }: { n: number; label: string; sw: string }) {
     <div className="sheet p-4">
       <span className={`sw ${sw}`} />
       <p className="display text-[40px] mt-1">{n}</p>
-      <p className="text-[13.5px] text-ink-2">{label}</p>
+      <p className="text-[14.5px] text-ink-2">{label}</p>
     </div>
   );
 }

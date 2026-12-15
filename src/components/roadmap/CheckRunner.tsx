@@ -90,7 +90,7 @@ export function CheckRunner({
           {result.right}/{result.total} {good ? "solid" : "worth another look"}
         </span>
         {topicId && (
-          <p className="mt-3 text-[14.5px] text-ink-2">
+          <p className="mt-3 text-[15.5px] text-ink-2">
             {good
               ? "This comes back for a short recall before you'd forget it."
               : "Re-read the parts you missed. It comes back sooner, which is where it sticks."}
@@ -114,10 +114,10 @@ export function CheckRunner({
         </span>
       </div>
       <div key={check.id} className="enter">
-        <div className="mt-3 text-[16px]">
+        <div className="mt-3 text-[17px]">
           <Markdown text={check.prompt} />
         </div>
-        {check.code && <CodeBlock code={check.code} className="mt-3 text-[13.5px]" />}
+        {check.code && <CodeBlock code={check.code} className="mt-3 text-[14.5px]" />}
         <div className="mt-4 grid gap-2.5">
           {check.options.map((o, j) => {
             const state = fb ? (j === fb.answer ? "right" : j === picked ? "wrong" : undefined) : undefined;
@@ -138,7 +138,7 @@ export function CheckRunner({
           })}
         </div>
         {!fb && (
-          <button type="button" className="link-quiet text-[13px] mt-4" onClick={() => answer(null)} disabled={pending}>
+          <button type="button" className="link-quiet text-[14px] mt-4" onClick={() => answer(null)} disabled={pending}>
             Not sure, show me
           </button>
         )}
@@ -147,14 +147,14 @@ export function CheckRunner({
             <p className={`font-semibold ${fb.correct ? "text-moss" : "text-red"}`}>
               {fb.correct ? "Right." : picked === null ? "Here's the answer." : `It's ${String.fromCharCode(65 + fb.answer)}.`}
             </p>
-            <Markdown text={fb.why} className="mt-1 text-[14.5px] text-ink-2" />
+            <Markdown text={fb.why} className="mt-1 text-[15.5px] text-ink-2" />
             <button type="button" className="btn btn-sm mt-4" onClick={next} disabled={pending}>
               {i + 1 < checks.length ? "Next" : doneLabel}
             </button>
           </div>
         )}
       </div>
-      {error && <p className="mt-3 text-[14px] text-red">{error}</p>}
+      {error && <p className="mt-3 text-[15px] text-red">{error}</p>}
     </div>
   );
 }

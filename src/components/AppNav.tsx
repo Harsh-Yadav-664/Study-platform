@@ -17,7 +17,7 @@ export function AppNav({ dueCount }: { dueCount: number }) {
     { href: "/progress", label: "Progress", also: ["/map", "/proof", "/prove"] },
   ];
   return (
-    <nav className="flex gap-6 overflow-x-auto text-[14px] -mb-px" aria-label="Main">
+    <nav className="flex gap-6 overflow-x-auto text-[15px] -mb-px" aria-label="Main">
       {items.map((it) => {
         const on =
           path === it.href ||

@@ -49,6 +49,11 @@ export default async function PracticePage() {
       title: "Interview room",
       note: "Timed, no hints, scored like the real thing.",
     },
+    {
+      href: "/map",
+      title: "Hands-on lessons",
+      note: "Every skill as a short ladder: guess, predict, fix, then write it. Open any skill on your map.",
+    },
   ];
 
   return (
@@ -65,7 +70,7 @@ export default async function PracticePage() {
                 <span className="display text-[24px]">{r.title}</span>
                 {r.badge && <span className="tag">{r.badge}</span>}
               </span>
-              <span className="text-[14.5px] text-ink-2">{r.note}</span>
+              <span className="text-[15.5px] text-ink-2">{r.note}</span>
             </Link>
           </li>
         ))}

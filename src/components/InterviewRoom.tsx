@@ -14,7 +14,7 @@ export function StartInterviewButton() {
   return (
     <>
       <button
-        className="btn text-[16px] px-6 py-3"
+        className="btn text-[17px] px-6 py-3"
         disabled={pending}
         onClick={() =>
           start(async () => {
@@ -88,15 +88,15 @@ export function InterviewRoom({ view }: { view: InterviewView }) {
           {report.results.map((r, i) => (
             <li key={r.itemId} className="sheet p-5">
               <div className="flex items-center gap-3">
-                <span className="font-mono text-[12px] text-ink-3">Q{i + 1}</span>
+                <span className="font-mono text-[13px] text-ink-3">Q{i + 1}</span>
                 <span className="font-semibold">{r.title}</span>
-                <span className={`ml-auto stamp text-[12px] ${r.passed ? "text-moss" : "text-red"}`}>
+                <span className={`ml-auto stamp text-[13px] ${r.passed ? "text-moss" : "text-red"}`}>
                   {r.passed ? "Solved" : r.submitted ? "Not solved" : "No submission"}
                 </span>
               </div>
-              <p className="mt-3 text-[14.5px] text-ink-2">{r.explanation}</p>
+              <p className="mt-3 text-[15.5px] text-ink-2">{r.explanation}</p>
               {!r.passed && (
-                <Link href={`/learn/${r.skillId}`} className="link-quiet text-[13px] mt-3 inline-block">
+                <Link href={`/learn/${r.skillId}`} className="link-quiet text-[14px] mt-3 inline-block">
                   Go back to this skill
                 </Link>
               )}

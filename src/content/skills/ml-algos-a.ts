@@ -66,7 +66,7 @@ One full pass over the data is an **epoch**.`,
         level: 1,
         placement: true,
         mistakeTag: "gradient-sign",
-        prompt: "Guess before we explain anything. A model parameter w is 5. The gradient of the loss with respect to w is +3. Which way should w move to lower the loss?",
+        prompt: "A model parameter w is 5. The gradient of the loss with respect to w is +3. Which way should w move to lower the loss?",
         options: [
           "Up, to follow the gradient",
           "Down, against the gradient",
@@ -414,7 +414,7 @@ Predicting is the slow part: every query measures its distance to all n training
         level: 1,
         placement: true,
         mistakeTag: "unscaled-features",
-        prompt: "Guess before we explain anything. Each person is (age in years, income in rupees). A new person is (26, 51000). Person A is (25, 50000). Person B is (60, 50500). Using plain straight-line distance on the raw numbers, who is closer to the new person?",
+        prompt: "Each person is (age in years, income in rupees). A new person is (26, 51000). Person A is (25, 50000). Person B is (60, 50500). Using plain straight-line distance on the raw numbers, who is closer to the new person?",
         options: [
           "A, because their age is almost the same",
           "B, because the income gap is smaller and income numbers are huge",
@@ -757,7 +757,7 @@ Predicting is the slow part: every query measures its distance to all n training
         level: 1,
         placement: true,
         mistakeTag: "unweighted-gini",
-        prompt: "Guess before we explain anything. 10 emails: 5 spam, 5 not. Split A sends (4 spam, 1 not) left and (1 spam, 4 not) right. Split B sends (5 spam, 3 not) left and (0 spam, 2 not) right. Which split leaves the groups less mixed overall?",
+        prompt: "10 emails: 5 spam, 5 not. Split A sends (4 spam, 1 not) left and (1 spam, 4 not) right. Split B sends (5 spam, 3 not) left and (0 spam, 2 not) right. Which split leaves the groups less mixed overall?",
         options: [
           "A",
           "B, because one of its sides is perfectly pure",
