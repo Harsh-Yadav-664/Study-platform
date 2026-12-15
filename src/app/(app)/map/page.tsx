@@ -21,7 +21,7 @@ export default async function MapPage() {
       <h1 className="display text-[38px] md:text-[46px] mt-2">
         What you know, <em>not what you&apos;ve watched.</em>
       </h1>
-      <div className="mt-4 flex flex-wrap gap-5 text-[13.5px] text-ink-2">
+      <div className="mt-4 flex flex-wrap gap-5 text-[14.5px] text-ink-2">
         <span className="flex items-center gap-2">
           <Swatch status="known" /> proven by a solo check
         </span>
@@ -42,17 +42,17 @@ export default async function MapPage() {
               const due = dueLabel(s.reviewDue);
               return (
                 <li key={s.id} className="grid grid-cols-[40px_1fr_auto] gap-4 items-center py-4 border-b border-dashed border-rule">
-                  <span className="font-mono text-[12px] text-ink-3">{String(n).padStart(2, "0")}</span>
+                  <span className="font-mono text-[13px] text-ink-3">{String(n).padStart(2, "0")}</span>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2.5">
                       <Swatch status={s.status} />
-                      <Link href={`/learn/${s.id}`} className="font-semibold text-[16px] hover:text-red">
+                      <Link href={`/learn/${s.id}`} className="font-semibold text-[17px] hover:text-red">
                         {s.title}
                       </Link>
                     </div>
-                    <p className="text-[14px] text-ink-2 mt-0.5 ml-[22px]">{s.outcome}</p>
+                    <p className="text-[15px] text-ink-2 mt-0.5 ml-[22px]">{s.outcome}</p>
                   </div>
-                  <div className="text-right text-[13px] whitespace-nowrap">
+                  <div className="text-right text-[14px] whitespace-nowrap">
                     <p className="font-mono text-ink-3">
                       {STATUS_LABEL[s.status]}
                       {s.status !== "not_learned" ? ` · ${Math.round(s.pKnown * 100)}%` : ""}

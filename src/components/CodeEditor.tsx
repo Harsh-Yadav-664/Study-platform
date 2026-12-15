@@ -35,7 +35,7 @@ export function CodeEditor({
     return (
       <textarea
         aria-label={ariaLabel}
-        className="field font-mono text-[14px] leading-6"
+        className="field font-mono text-[15px] leading-6"
         style={{ height, tabSize: 4, whiteSpace: "pre" }}
         spellCheck={false}
         readOnly={readOnly}

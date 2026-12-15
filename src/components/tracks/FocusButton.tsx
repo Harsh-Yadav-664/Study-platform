@@ -27,7 +27,7 @@ export function FocusButton({ track, title }: { track: TrackId; title: string })
       >
         Focus on {title}
       </button>
-      {error && <span className="text-[13px] text-red">{error}</span>}
+      {error && <span className="text-[14px] text-red">{error}</span>}
     </span>
   );
 }

@@ -40,7 +40,7 @@ export function VideoClip({ v, compact = false }: { v: VideoMedia; compact?: boo
           </span>
           <span className="text-left min-w-0">
             <span className="block font-semibold leading-snug group-hover:text-red transition-colors">{v.title}</span>
-            <span className="block text-[12.5px] text-ink-3 mt-0.5">
+            <span className="block text-[13.5px] text-ink-3 mt-0.5">
               {v.by}
               {clip && (
                 <>
@@ -53,8 +53,8 @@ export function VideoClip({ v, compact = false }: { v: VideoMedia; compact?: boo
           </span>
         </button>
       )}
-      {!compact && <p className="mt-2 text-[13.5px] text-ink-2">{v.why}</p>}
-      <a href={watch} target="_blank" rel="noreferrer" className="link-quiet text-[12px] mt-1 inline-block">
+      {!compact && <p className="mt-2 text-[14.5px] text-ink-2">{v.why}</p>}
+      <a href={watch} target="_blank" rel="noreferrer" className="link-quiet text-[13px] mt-1 inline-block">
         Open on YouTube ↗
       </a>
     </div>

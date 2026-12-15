@@ -106,7 +106,7 @@ export const JD_AREAS: JdArea[] = [
     id: "scripting",
     label: "Scripting and automation",
     keywords: ["scripting", "automation", "automate", "cli", "command line", "command-line", "logging", "regex", "regular expressions"],
-    topics: [{ track: "python", prefixes: ["std-os-sys", "std-cli-logging", "std-re", "files-"] }],
+    topics: [{ track: "python", prefixes: ["std-os-sys", "std-cli-logging", "std-re", "files-", "proj-cli", "proj-automation"] }],
   },
   {
     id: "performance",
@@ -118,8 +118,38 @@ export const JD_AREAS: JdArea[] = [
     id: "dsa",
     label: "Data structures and algorithms",
     keywords: ["data structures", "algorithms", "algorithmic", "dsa", "leetcode", "problem solving", "problem-solving", "big o", "big-o", "time complexity", "competitive programming"],
-    topics: [{ track: "python", prefixes: ["ds-complexity", "std-collections", "std-heapq-bisect", "fn-recursion"] }],
+    topics: [{ track: "python", prefixes: ["ds-complexity", "std-collections", "std-heapq-bisect", "fn-recursion", "cr-builtins", "cr-patterns", "cr-bitwise"] }],
     skills: DSA_SKILLS,
+  },
+  {
+    id: "coding-interviews",
+    label: "Coding interviews",
+    keywords: ["coding interview", "coding interviews", "coding round", "coding rounds", "technical interview", "technical interviews", "live coding", "whiteboard", "pair programming"],
+    topics: [{ track: "python", prefixes: ["cr-"] }],
+  },
+  {
+    id: "databases",
+    label: "Databases from Python",
+    keywords: ["sql", "sqlite", "postgres", "postgresql", "mysql", "relational databases", "database", "databases", "sqlalchemy", "orm"],
+    topics: [{ track: "python", prefixes: ["proj-databases", "std-data-formats"] }],
+  },
+  {
+    id: "shipping",
+    label: "Shipping: Docker, CI and deploys",
+    keywords: ["docker", "containers", "containerization", "containerisation", "ci/cd", "ci cd", "continuous integration", "continuous delivery", "github actions", "jenkins", "deployment", "deploy", "12-factor"],
+    topics: [{ track: "python", prefixes: ["proj-ship", "eco-tooling", "eco-packaging"] }],
+  },
+  {
+    id: "security",
+    label: "Secure coding",
+    keywords: ["security", "secure coding", "owasp", "application security", "appsec", "vulnerabilities", "authentication"],
+    topics: [{ track: "python", prefixes: ["proj-security"] }],
+  },
+  {
+    id: "scraping",
+    label: "Web scraping",
+    keywords: ["web scraping", "scraping", "scraper", "beautifulsoup", "beautiful soup", "scrapy", "selenium", "playwright", "crawler", "crawling"],
+    topics: [{ track: "python", prefixes: ["proj-scraping"] }],
   },
   {
     id: "maths",
@@ -245,13 +275,12 @@ export const JD_AREAS: JdArea[] = [
 
 /** Asked for often, not taught here (yet). Shown honestly so the learner knows to find them elsewhere. */
 export const JD_UNTAUGHT: JdUntaught[] = [
-  { id: "sql", label: "SQL and relational databases", keywords: ["sql", "postgres", "postgresql", "mysql", "relational databases", "sql server", "oracle"] },
+  { id: "sql", label: "Advanced SQL and data modelling", keywords: ["sql server", "oracle", "pl/sql", "t-sql", "stored procedures", "query optimization", "query optimisation", "data modeling", "data modelling", "database design"] },
   { id: "nosql", label: "NoSQL stores", keywords: ["nosql", "mongodb", "redis", "cassandra", "dynamodb", "elasticsearch"] },
-  { id: "containers", label: "Docker and Kubernetes", keywords: ["docker", "kubernetes", "k8s", "containers", "containerization", "containerisation", "helm"] },
+  { id: "containers", label: "Kubernetes and orchestration", keywords: ["kubernetes", "k8s", "helm", "openshift"] },
   { id: "cloud", label: "Cloud platforms", keywords: ["aws", "azure", "gcp", "google cloud", "sagemaker", "vertex ai", "bedrock", "cloud"] },
   { id: "big-data", label: "Big data and pipelines", keywords: ["spark", "pyspark", "hadoop", "kafka", "airflow", "dbt", "databricks", "snowflake", "big data", "etl"] },
   { id: "git", label: "Git and version control", keywords: ["git", "github", "gitlab", "bitbucket", "version control"] },
-  { id: "ci-cd", label: "CI/CD", keywords: ["ci/cd", "ci cd", "continuous integration", "continuous delivery", "jenkins", "github actions"] },
   { id: "linux", label: "Linux and the shell", keywords: ["linux", "unix", "bash", "shell scripting"] },
   { id: "frontend", label: "Front-end web", keywords: ["javascript", "typescript", "react", "html", "css", "node.js", "nodejs", "next.js"] },
   { id: "other-languages", label: "Other languages", keywords: ["java", "c++", "c#", "golang", "rust", "scala", "kotlin"] },

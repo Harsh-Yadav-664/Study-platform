@@ -39,7 +39,7 @@ export function Tabs<T extends string>({
           onClick={() => onChange(t.id)}
         >
           {t.label}
-          {t.note && <span className="ml-2 font-mono text-[11.5px] text-ink-4">{t.note}</span>}
+          {t.note && <span className="ml-2 font-mono text-[12.5px] text-ink-4">{t.note}</span>}
         </button>
       ))}
       <span ref={bar} className="tab-bar" style={{ left: 0, width: 0 }} aria-hidden />

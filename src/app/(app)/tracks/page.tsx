@@ -13,7 +13,7 @@ export default async function TracksPage() {
       <h1 className="display text-[38px] md:text-[46px] mt-2">
         One subject at a time. <em>Switch whenever you like.</em>
       </h1>
-      <p className="mt-3 text-[15.5px] text-ink-2 max-w-[62ch]">
+      <p className="mt-3 text-[16.5px] text-ink-2 max-w-[62ch]">
         Your focus is the track that Roadmap and Plan open on. Today still shows every plan you&apos;ve made, and your
         progress on each track stays put when you switch.
       </p>
@@ -25,24 +25,24 @@ export default async function TracksPage() {
               <h2 className="display text-[26px]">{t.title}</h2>
               {t.focused && <span className="tag">Your focus</span>}
             </div>
-            <p className="text-[14.5px] text-ink-2">{t.blurb}</p>
+            <p className="text-[15.5px] text-ink-2">{t.blurb}</p>
 
             {t.roadmap && (
               <div>
                 <div className="meter">
                   <i style={{ width: `${t.roadmap.total ? Math.round((t.roadmap.done / t.roadmap.total) * 100) : 0}%` }} />
                 </div>
-                <p className="mt-1 font-mono text-[12px] text-ink-3">
+                <p className="mt-1 font-mono text-[13px] text-ink-3">
                   {t.roadmap.done} of {t.roadmap.total} roadmap topics done
                 </p>
               </div>
             )}
             {t.skills.total > 0 && (
-              <p className="font-mono text-[12px] text-ink-3">
+              <p className="font-mono text-[13px] text-ink-3">
                 {t.skills.proven} of {t.skills.total} practice skills proven
               </p>
             )}
-            <p className="text-[13.5px] text-ink-3">
+            <p className="text-[14.5px] text-ink-3">
               {t.plan
                 ? `Plan: ${t.plan.daysLeft} of ${t.plan.days} days left, ${t.plan.minutesPerDay} min a day.`
                 : t.roadmap
@@ -53,17 +53,17 @@ export default async function TracksPage() {
             <div className="mt-auto flex flex-wrap items-center gap-3 pt-1">
               {!t.focused && <FocusButton track={t.id} title={t.title} />}
               {t.roadmap && (
-                <Link href={`/roadmap?track=${t.id}`} className="link-quiet text-[14px]">
+                <Link href={`/roadmap?track=${t.id}`} className="link-quiet text-[15px]">
                   Roadmap
                 </Link>
               )}
               {t.roadmap && (
-                <Link href={`/plan?track=${t.id}`} className="link-quiet text-[14px]">
+                <Link href={`/plan?track=${t.id}`} className="link-quiet text-[15px]">
                   {t.plan ? "Plan" : "Make a plan"}
                 </Link>
               )}
               {t.skills.total > 0 && (
-                <Link href="/map" className="link-quiet text-[14px]">
+                <Link href="/map" className="link-quiet text-[15px]">
                   Skill map
                 </Link>
               )}

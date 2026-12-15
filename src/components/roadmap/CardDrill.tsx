@@ -39,7 +39,7 @@ export function CardDrill({ cards }: { cards: CardDrillView["cards"] }) {
     return (
       <div className="sheet p-6 enter">
         <span className="stamp text-moss">Done</span>
-        <p className="mt-3 text-[15px]">
+        <p className="mt-3 text-[16px]">
           {tally.got} answered, {tally.missed} to see again soon. Missed ones come back first, in a different wording.
         </p>
         <Link href="/roadmap" className="btn btn-sm mt-4">
@@ -51,7 +51,7 @@ export function CardDrill({ cards }: { cards: CardDrillView["cards"] }) {
 
   return (
     <div className="sheet p-5 md:p-7">
-      <div className="flex justify-between gap-4 font-mono text-[12px] text-ink-3">
+      <div className="flex justify-between gap-4 font-mono text-[13px] text-ink-3">
         <Link href={`/roadmap/${card.topicId}`} className="hover:text-red">
           {card.topicTitle}
         </Link>
@@ -61,7 +61,7 @@ export function CardDrill({ cards }: { cards: CardDrillView["cards"] }) {
       </div>
       <div key={card.id} className="enter">
         {(card.trap || card.reworded) && (
-          <p className="mt-4 font-mono text-[11px] tracking-wide text-red">
+          <p className="mt-4 font-mono text-[12.5px] tracking-wide text-red">
             {[card.trap && "TRICK QUESTION", card.reworded && "ASKED ANOTHER WAY"].filter(Boolean).join(" · ")}
           </p>
         )}
@@ -71,11 +71,11 @@ export function CardDrill({ cards }: { cards: CardDrillView["cards"] }) {
             <button type="button" className="btn" onClick={() => setOpen(true)}>
               Show the answer
             </button>
-            <span className="text-[13.5px] text-ink-3">Say your answer out loud first, like in the room.</span>
+            <span className="text-[14.5px] text-ink-3">Say your answer out loud first, like in the room.</span>
           </div>
         ) : (
           <div className="mt-6 enter">
-            <div className="border-l-[3px] border-moss pl-4 text-[15.5px]">
+            <div className="border-l-[3px] border-moss pl-4 text-[16.5px]">
               <Markdown text={card.a} />
             </div>
             <p className="kicker mt-6">How did you do?</p>
@@ -89,7 +89,7 @@ export function CardDrill({ cards }: { cards: CardDrillView["cards"] }) {
           </div>
         )}
       </div>
-      {error && <p className="mt-3 text-[14px] text-red">{error}</p>}
+      {error && <p className="mt-3 text-[15px] text-red">{error}</p>}
     </div>
   );
 }

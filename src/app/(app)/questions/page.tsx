@@ -12,11 +12,11 @@ export default async function QuestionsPage() {
       <h1 className="display text-[36px] md:text-[42px] mt-2">
         Asked straight, <em>then asked sideways.</em>
       </h1>
-      <p className="mt-3 text-[15px] text-ink-2 max-w-[60ch]">
+      <p className="mt-3 text-[16px] text-ink-2 max-w-[60ch]">
         Questions from topics you&apos;ve opened. Each time one comes back it may be worded differently, because interviewers
         rephrase. Your rating sets when you see it next, and never later than your plan&apos;s last day.
       </p>
-      <p className="mt-2 font-mono text-[12px] text-ink-3">
+      <p className="mt-2 font-mono text-[13px] text-ink-3">
         {v.dueCount} due · {v.newCount} new
       </p>
       <div className="mt-8">
@@ -25,7 +25,7 @@ export default async function QuestionsPage() {
         ) : (
           <div className="dashed p-6">
             <p className="display text-[24px]">Nothing to drill yet.</p>
-            <p className="mt-2 text-[14.5px] text-ink-2">Open a topic on the roadmap. Its questions join this list.</p>
+            <p className="mt-2 text-[15.5px] text-ink-2">Open a topic on the roadmap. Its questions join this list.</p>
             <Link href="/roadmap" className="btn btn-sm mt-4">
               Open the roadmap
             </Link>

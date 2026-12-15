@@ -12616,6 +12616,1289 @@
      "skill": null,
      "docs": "https://docs.python.org/3/library/os.html#os.environ",
      "media": []
+    },
+    {
+     "id": "eco-whats-new",
+     "title": "What changed in Python 3.11 to 3.14",
+     "tier": "mastery",
+     "yield": 2,
+     "briefMin": 4,
+     "deepMin": 20,
+     "covers": [
+      "3.11: big speed-up, exception groups and except*, tomllib, precise error locations",
+      "3.12: type parameter syntax (def f[T], type X = ...), f-strings can reuse quotes, itertools.batched",
+      "3.13: new REPL, experimental free-threaded build and JIT, copy.replace, old modules removed",
+      "3.14: t-strings, lazy annotations, supported free-threading, except A, B without brackets",
+      "how to read What's New and pick a version for a project",
+      "version support windows and end of life"
+     ],
+     "brief": "- **3.11**: CPython got roughly 25% faster on average. Added `ExceptionGroup` with `except*`, `tomllib`, and tracebacks that point at the exact expression.\n- **3.12**: `def first[T](xs: list[T]) -> T` and `type Pair = tuple[int, int]` (PEP 695). f-strings can nest the same quotes. `itertools.batched`.\n- **3.13**: a friendlier REPL with colour and multi-line editing; an experimental build without the GIL and an experimental JIT; `copy.replace`; old modules like `cgi` removed.\n- **3.14**: template strings `t\"...\"` (PEP 750), annotations evaluated lazily (PEP 649), the free-threaded build officially supported, and `except A, B:` without brackets.\n- Each version gets about five years of fixes. Check python.org's status page before choosing.\n- **Trap:** using new syntax in a library that still claims `requires-python = \">=3.9\"`.",
+     "deep": "Interviewers for senior roles sometimes ask what's new to see whether you keep up. Knowing the headline changes also stops you writing old workarounds for solved problems.\n\n### 3.11 (October 2022)\n- **Speed**: the \"Faster CPython\" work made typical code about 1.25x faster through adaptive bytecode specialisation.\n- **Exception groups**: `ExceptionGroup` bundles several errors, and `except*` handles each type separately. `asyncio.TaskGroup` uses them.\n- **Better tracebacks** underline the exact part of a line that failed, such as which `None` in `a.b.c` caused the error.\n- `tomllib` reads TOML; `typing.Self` types methods that return their own class.\n\n### 3.12 (October 2023)\n```python\ndef first[T](items: list[T]) -> T:\n    return items[0]\n\ntype Grid = list[list[int]]\n```\nThe new syntax declares generic type parameters without importing `TypeVar`. PEP 701 made f-strings full grammar, so `f\"{d[\"key\"]}\"` is now legal. `itertools.batched(xs, 3)` yields chunks of three. `distutils` was removed; use setuptools or another build backend.\n\n### 3.13 (October 2024)\n- A new interactive shell with colour, multi-line editing and history.\n- **Free-threaded build** (PEP 703, `python3.13t`): an optional interpreter without the GIL, so threads can run Python code in parallel on several cores. Experimental in 3.13.\n- An experimental **JIT** compiler (PEP 744), off by default.\n- `copy.replace(obj, field=value)` works for dataclasses and named tuples.\n- PEP 594 removed old \"dead batteries\" such as `cgi`, `crypt` and `telnetlib`.\n\n### 3.14 (October 2025)\n```python\nname = \"Asha\"\nt = t\"Hello {name}\"     # a Template object, not a str\n```\n- **t-strings** (PEP 750) look like f-strings but give you the pieces and values separately, so libraries can escape them safely for HTML or SQL.\n- **Lazy annotations** (PEP 649/749): annotations are evaluated only when asked for, so forward references work without quotes and imports are cheaper.\n- The **free-threaded build is officially supported** (no longer experimental), though still optional.\n- `except ValueError, TypeError:` is allowed without brackets when there's no `as`.\n- `return`, `break` or `continue` inside `finally` now gives a `SyntaxWarning`.\n- `compression.zstd` adds Zstandard support, and `concurrent.interpreters` exposes multiple interpreters from Python.\n\nPython 3.15 was scheduled for October 2026; check its What's New page for the final feature list.\n\n### Choosing a version\nEach release gets about two years of bug fixes and three more of security fixes. Python's \"Status of Python versions\" page lists end-of-life dates. For an app you deploy, use the newest version your dependencies support. For a library, support every version that's still maintained and test them all in CI. Set `requires-python` honestly, and let ruff's `target-version` flag syntax your minimum version can't parse.\n\nUse it when: starting a project, upgrading one, or answering \"what do you like in recent Python?\" Pick one or two features you've actually used and explain why.",
+     "interview": [
+      {
+       "q": "Name a feature from a recent Python release you've used and why it mattered.",
+       "a": "A strong answer names one concrete feature and a real benefit, for example: 3.11's exception groups with `asyncio.TaskGroup` so one failing task doesn't hide the others, or 3.12's `type` aliases and `def f[T]` syntax making generic code readable.",
+       "twists": [
+        "Which recent change would you NOT adopt yet in a library, and why?"
+       ],
+       "trap": false
+      },
+      {
+       "q": "What is the free-threaded build of Python?",
+       "a": "An optional CPython build (from 3.13, `python3.13t`) with the GIL removed, so several threads can run Python bytecode at the same time on different cores. Experimental in 3.13 and officially supported from 3.14, it's still a separate build and some C extensions need updates.",
+       "twists": [
+        "Does the free-threaded build make single-threaded code faster?"
+       ],
+       "trap": false
+      },
+      {
+       "q": "How do t-strings differ from f-strings?",
+       "a": "An f-string immediately produces a `str`. A t-string (3.14) produces a `Template` object holding the literal parts and the interpolated values separately, so a library can escape or process the values, for example for safe HTML or SQL, before joining them.",
+       "twists": [],
+       "trap": true
+      },
+      {
+       "q": "How do you decide which Python version a project should target?",
+       "a": "For apps, the newest version that all dependencies support, within its support window. For libraries, every version that still receives fixes, tested in CI, with `requires-python` set to match.",
+       "twists": [],
+       "trap": false
+      }
+     ],
+     "checks": [
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "from itertools import batched\nprint(list(batched(\"abcdefg\", 3)))",
+       "options": [
+        "[('a', 'b', 'c'), ('d', 'e', 'f'), ('g',)]",
+        "[('a', 'b', 'c'), ('d', 'e', 'f')]",
+        "['abc', 'def', 'g']",
+        "Error: ImportError"
+       ],
+       "answer": 0,
+       "why": "`batched` (3.12+) yields tuples, and the last one may be shorter."
+      },
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "d = {\"key\": 5}\nprint(f\"{d[\"key\"] * 2}\")",
+       "options": [
+        "10",
+        "Error: SyntaxError",
+        "55",
+        "{d['key'] * 2}"
+       ],
+       "answer": 0,
+       "why": "Since 3.12 (PEP 701), f-strings can reuse the same quote character inside the braces."
+      },
+      {
+       "kind": "concept",
+       "prompt": "Which statement about Python 3.14 is FALSE?",
+       "code": null,
+       "options": [
+        "t-strings return a plain str, just like f-strings",
+        "Annotations are evaluated lazily",
+        "The free-threaded build is officially supported",
+        "`except A, B:` works without brackets when there's no `as`"
+       ],
+       "answer": 0,
+       "why": "A t-string gives a `Template` object with the parts kept separate; that's its whole point."
+      }
+     ],
+     "skill": null,
+     "docs": "https://docs.python.org/3/whatsnew/index.html",
+     "media": []
+    }
+   ]
+  },
+  {
+   "no": 13,
+   "id": "coding-rounds",
+   "title": "Coding rounds in Python",
+   "goal": "Use Python's strengths in a timed interview and explain your solution as you go.",
+   "topics": [
+    {
+     "id": "cr-builtins",
+     "title": "Built-ins and idioms that save time in a coding round",
+     "tier": "interview",
+     "yield": 3,
+     "briefMin": 5,
+     "deepMin": 22,
+     "covers": [
+      "sorted() and .sort() with key= and reverse=",
+      "min()/max() with key= and default=",
+      "Counter, defaultdict and deque in one line each",
+      "enumerate, zip and zip(strict=True)",
+      "divmod, abs, sum with a start value",
+      "float('inf') as a starting best value",
+      "string helpers: join, split, isalnum, ord and chr",
+      "slicing tricks: [::-1], [k:] + [:k]",
+      "heapq.nsmallest/nlargest and bisect",
+      "when an idiom hides an O(n) cost"
+     ],
+     "brief": "- `sorted(xs, key=len, reverse=True)` returns a new list; `xs.sort()` sorts in place and returns `None`.\n- `max(words, key=len)` gives the longest; `max([], default=0)` avoids a `ValueError`.\n- `Counter(s).most_common(2)`, `defaultdict(list)` for grouping, `deque` for O(1) pops from the left.\n- `for i, x in enumerate(xs)` and `for a, b in zip(xs, ys)`; `zip(..., strict=True)` (3.10+) catches length mismatches.\n- `q, r = divmod(17, 5)` gives `3, 2`. `best = float(\"inf\")` is a safe starting minimum.\n- `\"\".join(parts)` builds strings; `ord(\"a\")` is 97 and `chr(98)` is `\"b\"`.\n- `s[::-1]` reverses; `xs[k:] + xs[:k]` rotates left by `k`.\n- `heapq.nlargest(3, xs)` and `bisect.bisect_left(sorted_xs, x)` save writing your own.\n- **Trap:** `x in some_list` and `list.pop(0)` are O(n). Inside a loop they quietly make the solution O(n²).",
+     "deep": "Interviewers judge correctness first, then whether you know the language well enough not to rebuild it. Python's built-ins let you write the core of most array and string problems in a few lines, so your time goes into the logic.\n\n### Sorting with a key\n`key=` takes a function that maps each item to what should be compared. Tuples compare left to right, so you can sort by several things at once:\n\n```python\npeople = [(\"asha\", 31), (\"ben\", 25), (\"chen\", 31)]\npeople.sort(key=lambda p: (-p[1], p[0]))\nprint(people)  # [('asha', 31), ('chen', 31), ('ben', 25)]\n```\n\nThe minus sign flips numbers to descending while names stay ascending. Python's sort is **stable**: items with equal keys keep their original order, which you can rely on for multi-pass sorts.\n\n### Counting and grouping\n```python\nfrom collections import Counter, defaultdict\nprint(Counter(\"banana\").most_common(1))  # [('a', 3)]\n\ngroups = defaultdict(list)\nfor w in [\"eat\", \"tea\", \"tan\", \"ate\"]:\n    groups[\"\".join(sorted(w))].append(w)\nprint(list(groups.values()))  # [['eat', 'tea', 'ate'], ['tan']]\n```\n\nTwo Counters compare equal when they hold the same counts, so `Counter(a) == Counter(b)` is an anagram check in one line.\n\n### Safe starting values\n`float(\"inf\")` and `-float(\"inf\")` compare correctly with any int or float, so `best = float(\"inf\")` then `best = min(best, x)` needs no special case for the first item. `min()` and `max()` on an empty sequence raise `ValueError`; pass `default=` when the input can be empty.\n\n### Strings\nStrings are immutable, so `s += ch` in a loop copies the string each time. Collect pieces in a list and `\"\".join()` once. `ch.isalnum()`, `ch.isdigit()` and `ch.lower()` handle most cleaning; `ord(ch) - ord(\"a\")` maps a lowercase letter to 0-25 for array-indexed counting.\n\n### Hidden costs\nReadable code can still be slow:\n\n- `x in lst` scans the list. Convert to a `set` first when you test many times.\n- `lst.pop(0)` and `lst.insert(0, x)` shift every element. Use `collections.deque`.\n- `sorted()` inside a loop is O(n log n) each time.\n- Slicing copies: `xs[1:]` in a recursive call adds O(n) per level. Pass an index instead.\n\nSay these costs out loud when you use the idiom. It shows you know what the one-liner does.\n\nUse it when: any array, string or counting problem. Reach for the built-in first and write a manual loop only when you need control the built-in can't give.",
+     "interview": [
+      {
+       "q": "How would you sort a list of (name, score) pairs by score descending, then name ascending?",
+       "a": "`pairs.sort(key=lambda p: (-p[1], p[0]))`. Tuples compare element by element, and negating the score reverses only that part. For non-numeric keys you can sort twice, relying on stability: first by name, then by score with `reverse=True`.",
+       "twists": [
+        "The score is a string like \"B+\". You can't negate it. How do you still get one descending and one ascending key?"
+       ],
+       "trap": false
+      },
+      {
+       "q": "Why is `list.pop(0)` a bad choice for a queue?",
+       "a": "It shifts every remaining element left, so each pop is O(n) and a BFS becomes O(n²). `collections.deque.popleft()` is O(1).",
+       "twists": [
+        "Your BFS passes on small inputs but times out on 10^5 nodes. Nothing else looks wrong. What do you check first?"
+       ],
+       "trap": true
+      },
+      {
+       "q": "What's the fastest way in Python to check if two strings are anagrams?",
+       "a": "`Counter(a) == Counter(b)` is O(n). `sorted(a) == sorted(b)` is O(n log n) but also fine for short strings. For lowercase letters only, a 26-slot count array is the same O(n) with less overhead.",
+       "twists": [],
+       "trap": false
+      },
+      {
+       "q": "What does `max([])` do, and how do you avoid it?",
+       "a": "It raises `ValueError` because there is no largest item. Pass `default=` (for example `max(xs, default=0)`) or check for an empty list first.",
+       "twists": [
+        "`max(scores.values())` works in every test but crashes in production. What input causes it?"
+       ],
+       "trap": false
+      },
+      {
+       "q": "Why build a string with `''.join(parts)` instead of `+=` in a loop?",
+       "a": "Strings are immutable, so `+=` may copy the whole string each time, which is O(n²) in the worst case. Appending to a list and joining once is O(n). CPython sometimes optimises `+=` in place, but you shouldn't rely on it.",
+       "twists": [],
+       "trap": false
+      }
+     ],
+     "checks": [
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "words = [\"pear\", \"fig\", \"apple\", \"kiwi\"]\nprint(sorted(words, key=len)[:2], max(words, key=len))",
+       "options": [
+        "['fig', 'pear'] apple",
+        "['fig', 'kiwi'] apple",
+        "['apple', 'pear'] fig",
+        "['fig', 'pear'] pear"
+       ],
+       "answer": 0,
+       "why": "Sorting is stable, so the two 4-letter words keep their order (pear before kiwi). `max` with `key=len` returns the first longest item."
+      },
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "from collections import Counter\nc = Counter(\"mississippi\")\nprint(c.most_common(2), c[\"z\"])",
+       "options": [
+        "[('i', 4), ('s', 4)] 0",
+        "[('s', 4), ('i', 4)] 0",
+        "[('i', 4), ('s', 4)] None",
+        "Error: KeyError"
+       ],
+       "answer": 0,
+       "why": "Ties keep first-seen order, and a missing key in a Counter gives 0 instead of raising."
+      },
+      {
+       "kind": "review",
+       "prompt": "An AI wrote this to find the first non-repeating character. It's correct but times out on long inputs. Why?",
+       "code": "def first_unique(s):\n    for ch in s:\n        if s.count(ch) == 1:\n            return ch\n    return None",
+       "options": [
+        "Line 3: `s.count` scans the whole string each time, making it O(n²)",
+        "Line 2: iterating over a string is slow; use indexes",
+        "Line 5: should return an empty string",
+        "Nothing is wrong: `count` is O(1)"
+       ],
+       "answer": 0,
+       "why": "Count once with `Counter(s)`, then loop and return the first character whose count is 1. That's O(n)."
+      }
+     ],
+     "skill": "dsa-hashing",
+     "docs": "https://docs.python.org/3/library/functions.html",
+     "media": []
+    },
+    {
+     "id": "cr-patterns",
+     "title": "Common problem patterns, written the Python way",
+     "tier": "interview",
+     "yield": 3,
+     "briefMin": 7,
+     "deepMin": 35,
+     "covers": [
+      "hash map lookups (two sum, seen sets)",
+      "two pointers on a sorted list or string",
+      "sliding window with a running count",
+      "stack for matching brackets and next-greater problems",
+      "binary search with bisect or by hand",
+      "BFS with deque, DFS with recursion or a stack",
+      "heap for top-k and merge problems",
+      "prefix sums",
+      "picking a pattern from the problem's wording"
+     ],
+     "brief": "- **Hash map**: \"find a pair\", \"seen before\", \"count\" → a `dict` or `set` makes each lookup O(1).\n- **Two pointers**: sorted input or a palindrome check → `i` from the left, `j` from the right.\n- **Sliding window**: \"longest/shortest substring or subarray with...\" → grow `right`, shrink `left` while invalid.\n- **Stack**: brackets, undo, \"next greater element\" → a list with `append` and `pop`.\n- **Binary search**: sorted data or \"minimum value that works\" → `bisect` or a `lo`/`hi` loop.\n- **BFS** with `deque` for shortest steps in an unweighted graph; **DFS** for \"explore everything\".\n- **Heap**: \"top k\", \"k-th largest\", merging sorted lists → `heapq`.\n- **Prefix sums**: many range-sum questions → precompute running totals.\n- **Trap:** jumping to code before naming the pattern. Say which one fits and why, then write it.",
+     "deep": "Most coding-round questions are a handful of patterns in different clothes. Spotting the pattern is the hard part; Python makes the code short once you have.\n\n### Hash map: trade memory for speed\n```python\ndef two_sum(nums, target):\n    seen = {}\n    for i, x in enumerate(nums):\n        if target - x in seen:\n            return seen[target - x], i\n        seen[x] = i\nprint(two_sum([3, 8, 4, 5], 9))  # (2, 3)\n```\nCheck before storing, so an element never pairs with itself.\n\n### Two pointers\nWorks when moving one end tells you something, which usually means the input is sorted:\n```python\ndef is_palindrome(s):\n    s = [c.lower() for c in s if c.isalnum()]\n    i, j = 0, len(s) - 1\n    while i < j:\n        if s[i] != s[j]:\n            return False\n        i, j = i + 1, j - 1\n    return True\n```\n\n### Sliding window\n\"Longest substring without repeating characters\":\n```python\ndef longest_unique(s):\n    last, left, best = {}, 0, 0\n    for right, ch in enumerate(s):\n        if last.get(ch, -1) >= left:\n            left = last[ch] + 1\n        last[ch] = right\n        best = max(best, right - left + 1)\n    return best\nprint(longest_unique(\"abcabcbb\"))  # 3\n```\nEach index enters and leaves the window once, so it's O(n) even though it looks like two loops.\n\n### Stack\nUse a list. `stack[-1]` peeks, `stack.pop()` removes. For brackets, push openers and pop on a closer, checking they match. A \"monotonic stack\" keeps items in increasing or decreasing order to answer \"next greater\" in O(n).\n\n### Binary search\n`bisect.bisect_left(xs, x)` finds where `x` would go in a sorted list. For \"smallest capacity that works\" problems, binary search on the answer itself: `lo, hi = min_possible, max_possible`, then test the middle with a helper `fits(mid)`.\n\n### Graphs\n```python\nfrom collections import deque\ndef steps(graph, start, goal):\n    q, seen = deque([(start, 0)]), {start}\n    while q:\n        node, d = q.popleft()\n        if node == goal:\n            return d\n        for nxt in graph[node]:\n            if nxt not in seen:\n                seen.add(nxt)\n                q.append((nxt, d + 1))\n    return -1\n```\nMark nodes as seen when you enqueue them, not when you pop them, or the same node can be queued many times.\n\nRecursive DFS is short but Python's default recursion limit is about 1000. For deep inputs, use an explicit stack.\n\n### Heaps and prefix sums\n`heapq` is a min-heap. For the k largest, keep a heap of size k and `heappushpop`; or call `heapq.nlargest(k, xs)`. Prefix sums: `pre[i+1] = pre[i] + xs[i]`, then any range sum is `pre[j] - pre[i]` in O(1).\n\n### Reading the wording\n\"Sorted\" suggests two pointers or binary search. \"Contiguous\" suggests a window or prefix sums. \"Shortest path, unweighted\" means BFS. \"Top k\" means a heap. \"All combinations\" means backtracking.\n\nUse it when: you've read the problem and listed the constraints. Name the pattern, state its complexity, then code it.",
+     "interview": [
+      {
+       "q": "How do you solve two-sum in O(n)?",
+       "a": "Walk the list once with a dict from value to index. For each `x`, check whether `target - x` is already in the dict; if so, return both indexes, otherwise store `x`. Checking before storing stops an element pairing with itself.",
+       "twists": [
+        "The input is already sorted and you must use O(1) extra space. What changes?"
+       ],
+       "trap": false
+      },
+      {
+       "q": "Why is the sliding-window solution O(n) when it has a loop inside a loop?",
+       "a": "The left pointer only moves forward and never past the right one, so across the whole run it moves at most n times. Total work is about 2n, which is O(n).",
+       "twists": [
+        "Name a case where the window's left edge must jump instead of stepping one at a time."
+       ],
+       "trap": false
+      },
+      {
+       "q": "In BFS, why mark a node as visited when you enqueue it rather than when you dequeue it?",
+       "a": "If you mark on dequeue, the same node can be added to the queue many times by different neighbours before it's processed. That wastes time and memory and can blow up on dense graphs.",
+       "twists": [],
+       "trap": true
+      },
+      {
+       "q": "When would you use a heap instead of sorting?",
+       "a": "When you need only the k smallest or largest items, or you keep adding items and need the current minimum. A size-k heap is O(n log k) versus O(n log n) for a full sort, and it works on streams.",
+       "twists": [],
+       "trap": false
+      },
+      {
+       "q": "Your recursive DFS crashes with RecursionError on a long chain. What do you do?",
+       "a": "Rewrite it with an explicit stack (a list) so depth no longer uses the call stack. Raising the limit with `sys.setrecursionlimit` is a stopgap and can crash the interpreter on very deep inputs.",
+       "twists": [],
+       "trap": false
+      }
+     ],
+     "checks": [
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "from collections import deque\nq = deque([1, 2, 3])\nq.append(4)\nq.appendleft(0)\nprint(q.popleft(), q.pop(), list(q))",
+       "options": [
+        "0 4 [1, 2, 3]",
+        "1 4 [0, 2, 3]",
+        "0 3 [1, 2, 4]",
+        "4 0 [1, 2, 3]"
+       ],
+       "answer": 0,
+       "why": "`appendleft` puts 0 at the front; `popleft` takes it back, and `pop` takes from the right end."
+      },
+      {
+       "kind": "concept",
+       "prompt": "The problem says: \"Given a sorted array, find two numbers that add up to the target, using O(1) extra space.\" Which pattern fits best?",
+       "code": null,
+       "options": [
+        "Two pointers from both ends",
+        "Hash map of seen values",
+        "Sliding window",
+        "Breadth-first search"
+       ],
+       "answer": 0,
+       "why": "Sorted input plus O(1) space is the two-pointer signal: move the left pointer up if the sum is too small, the right one down if it's too big."
+      },
+      {
+       "kind": "review",
+       "prompt": "An AI wrote this BFS. It gives the right answer but is slow on big graphs. What's wrong?",
+       "code": "def reachable(graph, start):\n    queue = [start]\n    seen = set()\n    while queue:\n        node = queue.pop(0)\n        seen.add(node)\n        for nxt in graph[node]:\n            if nxt not in seen:\n                queue.append(nxt)\n    return seen",
+       "options": [
+        "Lines 5-6: `pop(0)` is O(n) and nodes are marked seen too late, so they're queued repeatedly",
+        "Line 3: `seen` should be a list",
+        "Line 7: should iterate over `sorted(graph[node])`",
+        "Nothing is wrong"
+       ],
+       "answer": 0,
+       "why": "Use `deque.popleft()` and add to `seen` when you enqueue. Otherwise a node with many neighbours gets queued many times."
+      }
+     ],
+     "skill": "dsa-two-pointers",
+     "docs": "https://docs.python.org/3/library/collections.html#collections.deque",
+     "media": []
+    },
+    {
+     "id": "cr-output-traps",
+     "title": "Output-prediction questions and how to work them out",
+     "tier": "interview",
+     "yield": 3,
+     "briefMin": 5,
+     "deepMin": 25,
+     "covers": [
+      "[[0] * 3] * 3 shares one inner list",
+      "default arguments evaluated once",
+      "closures in a loop capture the variable, not the value",
+      "is vs == on small ints and strings",
+      "chained comparisons like 1 < 2 < 3 and False == False in [False]",
+      "return inside finally overrides",
+      "mutating a list while iterating over it",
+      "+= on a list inside a tuple",
+      "a method to trace any snippet step by step"
+     ],
+     "brief": "- `[[0] * 3] * 3` makes three references to **one** row; changing `grid[0][0]` changes every row. Use `[[0] * 3 for _ in range(3)]`.\n- A default like `def f(x, acc=[])` is built once and shared by every call.\n- `[lambda: i for i in range(3)]`: every lambda sees the final `i`, so all return 2.\n- `is` checks identity. `256 is 256` may be `True` by caching; never rely on it. Use `==`.\n- `a < b < c` means `a < b and b < c`. So `False == False in [False]` is `True`.\n- `return` in `finally` replaces any earlier return or exception.\n- Removing items from a list while looping over it skips elements.\n- `t = ([1],); t[0] += [2]` raises `TypeError` **and** still changes the list.\n- **Trap:** guessing from what the code \"means\". Trace it line by line, writing each name's current object.",
+     "deep": "\"What does this print?\" questions test whether you know Python's actual rules, not what the code looks like it should do. Most of them reuse the same few rules. Learn the rules and a way to trace, and you rarely get caught.\n\n### A tracing method\n1. Write down each name and **which object** it points to, not just its value. Two names can point to one list.\n2. Note when expressions are evaluated: defaults at `def` time, loop variables at call time, comprehensions in their own scope.\n3. Step through line by line and update your notes. Don't skip \"obvious\" lines.\n\n### Shared objects\n```python\ngrid = [[0] * 3] * 3\ngrid[0][0] = 1\nprint(grid)  # [[1, 0, 0], [1, 0, 0], [1, 0, 0]]\n```\nThe outer `* 3` copies references, not rows. `[0] * 3` is safe because ints are immutable; replacing an int rebinds a slot instead of changing a shared object.\n\n### Late binding\n```python\nfs = [lambda: i for i in range(3)]\nprint([f() for f in fs])  # [2, 2, 2]\n```\nEach lambda looks up `i` when it runs, and by then the loop has finished. Fix it by binding now: `lambda i=i: i`.\n\n### Chained comparisons\n`x == y in z` is `x == y and y in z`. So `False == False in [False]` becomes `True and True`, which is `True`. With brackets, `(False == False) in [False]` asks whether `True` is in `[False]`, which is `False`. The same rule makes `1 < 3 > 2` `True`: it means `1 < 3 and 3 > 2`.\n\n### finally wins\n```python\ndef f():\n    try:\n        return \"try\"\n    finally:\n        return \"finally\"\nprint(f())  # finally\n```\nA `return` in `finally` also swallows exceptions, which is why linters warn about it (and 3.14 adds a `SyntaxWarning`).\n\n### The tuple that both fails and changes\n```python\nt = ([1],)\ntry:\n    t[0] += [2]\nexcept TypeError:\n    pass\nprint(t)  # ([1, 2],)\n```\n`+=` on a list calls `list.__iadd__`, which extends the list in place, then tries to store the result back into `t[0]`. The store fails because tuples are immutable, but the list was already changed.\n\n### Mutating while iterating\n```python\nxs = [1, 2, 2, 3]\nfor x in xs:\n    if x == 2:\n        xs.remove(x)\nprint(xs)  # [1, 2, 3]\n```\nRemoving shifts the next item into the current index, and the loop's position moves past it. Build a new list instead: `[x for x in xs if x != 2]`.\n\nUse it when: any snippet question. Say the rule you're applying out loud; interviewers care about the reasoning as much as the answer.",
+     "interview": [
+      {
+       "q": "What does `[[0] * 3] * 3` create, and what's the bug?",
+       "a": "A list holding three references to the same inner list. Changing one cell changes that column in every row. Use a comprehension, `[[0] * 3 for _ in range(3)]`, so each row is a new list.",
+       "twists": [
+        "Why is `[0] * 3` safe when `[[0] * 3] * 3` isn't?"
+       ],
+       "trap": true
+      },
+      {
+       "q": "What does `[f() for f in [lambda: i for i in range(3)]]` return and why?",
+       "a": "`[2, 2, 2]`. The lambdas close over the variable `i`, not its value at creation time. When they run, `i` is 2. Binding a default, `lambda i=i: i`, captures each value.",
+       "twists": [
+        "Would the same happen with a generator expression that calls each lambda immediately?"
+       ],
+       "trap": true
+      },
+      {
+       "q": "What happens when `finally` contains a `return`?",
+       "a": "It overrides the `try` block's return value and discards any exception in flight. That's why it's considered a bug and linters flag it.",
+       "twists": [
+        "The `try` block raises `ValueError` and `finally` returns 0. What does the caller see?"
+       ],
+       "trap": false
+      },
+      {
+       "q": "Why does `t = ([1],); t[0] += [2]` both raise and change `t`?",
+       "a": "`+=` first calls `list.__iadd__`, which extends the list in place, then assigns the result to `t[0]`. The assignment raises `TypeError` because tuples don't support item assignment, but the in-place change already happened.",
+       "twists": [],
+       "trap": true
+      },
+      {
+       "q": "Is `a is b` a reliable way to compare two numbers?",
+       "a": "No. `is` compares identity. CPython caches small ints from -5 to 256 and some strings, so `is` can appear to work in tests and then fail for larger values. Always use `==` for values; keep `is` for `None` and sentinels.",
+       "twists": [],
+       "trap": false
+      }
+     ],
+     "checks": [
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "grid = [[0] * 2] * 2\ngrid[1][0] = 5\nprint(grid)",
+       "options": [
+        "[[5, 0], [5, 0]]",
+        "[[0, 0], [5, 0]]",
+        "[[5, 5], [0, 0]]",
+        "Error: TypeError"
+       ],
+       "answer": 0,
+       "why": "Both rows are the same list object, so the change shows in each."
+      },
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "def f():\n    try:\n        return 1\n    finally:\n        print(\"cleanup\")\nprint(f())",
+       "options": [
+        "cleanup\n1",
+        "1\ncleanup",
+        "1",
+        "cleanup"
+       ],
+       "answer": 0,
+       "why": "`finally` runs before the function actually returns, so its print comes first. It has no `return` of its own, so 1 is kept."
+      },
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "print(1 < 3 > 2, (1 < 3) > 2)",
+       "options": [
+        "True False",
+        "False False",
+        "True True",
+        "Error: TypeError"
+       ],
+       "answer": 0,
+       "why": "The first is chained: `1 < 3 and 3 > 2`. The second compares `True > 2`, and `True` is 1."
+      },
+      {
+       "kind": "review",
+       "prompt": "An AI wrote this to drop empty strings from a list in place. Which input breaks it?",
+       "code": "def drop_empty(items):\n    for s in items:\n        if s == \"\":\n            items.remove(s)\n    return items",
+       "options": [
+        "Two empty strings in a row: the second one is skipped",
+        "A list with no empty strings: it raises ValueError",
+        "An empty list: it raises IndexError",
+        "Nothing breaks it"
+       ],
+       "answer": 0,
+       "why": "Removing shifts the next item into the current slot, and the loop moves past it. Use `items[:] = [s for s in items if s]`."
+      }
+     ],
+     "skill": null,
+     "docs": "https://docs.python.org/3/reference/expressions.html#comparisons",
+     "media": []
+    },
+    {
+     "id": "cr-bitwise",
+     "title": "Bitwise operators and bit tricks",
+     "tier": "interview",
+     "yield": 2,
+     "briefMin": 4,
+     "deepMin": 18,
+     "covers": [
+      "&, |, ^, ~, << and >>",
+      "bin(), int(s, 2) and int.bit_count()",
+      "x & 1 for odd/even, x & (x - 1) clears the lowest set bit",
+      "XOR to find the single unpaired number",
+      "bitmasks for subsets",
+      "~x is -x - 1 because Python ints are unbounded",
+      "negative numbers and masking with & 0xFFFFFFFF"
+     ],
+     "brief": "- `&` and, `|` or, `^` xor, `~` not, `<<` shift left (×2), `>>` shift right (floor ÷2).\n- `bin(10)` is `'0b1010'`; `int(\"1010\", 2)` is 10; `(10).bit_count()` (3.10+) counts set bits: 2.\n- `x & 1` is 1 for odd numbers. `x & (x - 1)` drops the lowest set bit; it's 0 for powers of two (x > 0).\n- `a ^ a` is 0 and `a ^ 0` is `a`, so XOR-ing every number finds the one without a pair.\n- A mask from `0` to `2**n - 1` lists every subset of n items: bit i set means item i is in.\n- Python ints never overflow, so `~5` is `-6` and negatives have \"infinite\" leading 1s.\n- **Trap:** porting a 32-bit trick from C or Java. Mask with `& 0xFFFFFFFF` when you need fixed width.",
+     "deep": "Bit questions come up less in Python interviews than in C++ ones, but a few classics appear often, and they test whether you understand how Python's integers differ.\n\n### The operators\n```python\na, b = 0b1100, 0b1010\nprint(a & b, a | b, a ^ b)    # 8 14 6\nprint(1 << 4, 100 >> 2)        # 16 25\n```\n`<<` multiplies by a power of two; `>>` floor-divides by one, so `-7 >> 1` is `-4`, matching `-7 // 2`.\n\n### Classic tricks\n```python\ndef is_power_of_two(x):\n    return x > 0 and x & (x - 1) == 0\n\ndef single(nums):\n    out = 0\n    for n in nums:\n        out ^= n\n    return out\nprint(single([4, 1, 2, 1, 2]))  # 4\n```\nSubtracting 1 flips the lowest set bit and every zero below it, so `x & (x - 1)` removes exactly that bit. XOR is its own inverse, and order doesn't matter, so pairs cancel.\n\n### Subsets with masks\n```python\nitems = [\"a\", \"b\", \"c\"]\nfor mask in range(1 << len(items)):\n    print([items[i] for i in range(len(items)) if mask >> i & 1])\n```\nThis prints all 8 subsets. Precedence matters: `>>` binds tighter than `&`, so `mask >> i & 1` is `(mask >> i) & 1`. In Python, `&` also binds tighter than `==`, so `x & (x - 1) == 0` means `(x & (x - 1)) == 0`. C has it the other way round, a common bug when porting.\n\n### Python ints are not 32-bit\nIn C, `~5` is a fixed bit pattern. In Python, ints are arbitrary precision and act as if negatives had infinitely many leading 1s (two's complement, extended forever). So:\n\n- `~x == -x - 1` always.\n- `bin(-5)` is `'-0b101'`, not a 32-bit pattern.\n- A loop like `while x: x >>= 1` never ends for negative `x`, because `-1 >> 1` is still `-1`.\n\nWhen a problem says \"treat as a 32-bit unsigned integer\", mask: `x & 0xFFFFFFFF`. To turn a masked value back into a signed one: `x - (1 << 32) if x >= 1 << 31 else x`.\n\n### Counting bits\n`int.bit_count()` (3.10+) counts ones; `int.bit_length()` gives how many bits the number needs. Before 3.10, `bin(x).count(\"1\")` did the job.\n\nUse it when: flags and permissions, subset enumeration for small n (up to about 20), and the classic \"single number\" or \"power of two\" questions. For readable flag sets in real code, prefer `enum.Flag`.",
+     "interview": [
+      {
+       "q": "How do you check if a positive integer is a power of two?",
+       "a": "`x > 0 and x & (x - 1) == 0`. A power of two has exactly one set bit, and subtracting 1 clears it while setting the bits below, so the AND is zero.",
+       "twists": [
+        "Why is the `x > 0` part needed?"
+       ],
+       "trap": false
+      },
+      {
+       "q": "Every number appears twice except one. Find it in O(n) time and O(1) space.",
+       "a": "XOR all the numbers together. `a ^ a` is 0 and XOR is commutative, so every pair cancels and the unpaired number is left.",
+       "twists": [
+        "Now every number appears three times except one. Why doesn't plain XOR work any more?"
+       ],
+       "trap": false
+      },
+      {
+       "q": "What is `~5` in Python and why?",
+       "a": "-6. Python ints act like two's complement with unlimited width, so `~x` is always `-x - 1`. There's no fixed 32-bit pattern unless you mask.",
+       "twists": [],
+       "trap": true
+      },
+      {
+       "q": "A C solution loops `while (x) x >>= 1;` to count bits. Why can this hang in Python?",
+       "a": "For a negative `x`, right shift keeps the sign, so `-1 >> 1` is still `-1` and the loop never ends. Mask to a fixed width first or handle negatives separately.",
+       "twists": [],
+       "trap": false
+      }
+     ],
+     "checks": [
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "print(6 & 3, 6 | 3, 6 ^ 3, ~6)",
+       "options": [
+        "2 7 5 -7",
+        "2 7 5 -6",
+        "3 7 4 -7",
+        "2 9 5 249"
+       ],
+       "answer": 0,
+       "why": "110 & 011 = 010, | = 111, ^ = 101, and `~6` is `-6 - 1`."
+      },
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "print((255).bit_count(), (8).bit_length(), -9 >> 1)",
+       "options": [
+        "8 4 -5",
+        "8 3 -4",
+        "8 4 -4",
+        "7 4 -5"
+       ],
+       "answer": 0,
+       "why": "255 has eight ones; 8 is 0b1000 (4 bits); right shift floors, so -9 >> 1 is -5."
+      },
+      {
+       "kind": "review",
+       "prompt": "An AI ported this from Java to count set bits. Which input makes it misbehave?",
+       "code": "def count_bits(x):\n    n = 0\n    while x != 0:\n        n += x & 1\n        x >>= 1\n    return n",
+       "options": [
+        "Any negative number: the loop never ends",
+        "Zero: it returns 1",
+        "Powers of two: it's off by one",
+        "Nothing is wrong"
+       ],
+       "answer": 0,
+       "why": "Python ints keep their sign on shift, so a negative never reaches 0. Use `x.bit_count()` or mask with `& 0xFFFFFFFF` first."
+      }
+     ],
+     "skill": null,
+     "docs": "https://docs.python.org/3/reference/expressions.html#binary-bitwise-operations",
+     "media": []
+    },
+    {
+     "id": "cr-vs-other-languages",
+     "title": "Python compared with Java, C++ and JavaScript",
+     "tier": "interview",
+     "yield": 2,
+     "briefMin": 4,
+     "deepMin": 18,
+     "covers": [
+      "dynamic but strong typing",
+      "names refer to objects: 'pass by object reference'",
+      "ints never overflow; / always gives a float",
+      "no ++, no switch (but match), indentation is syntax",
+      "interpreted to bytecode, with a GIL in CPython",
+      "duck typing instead of interfaces",
+      "when Python is the wrong choice"
+     ],
+     "brief": "- Python is **dynamically** typed (types live on objects, not names) and **strongly** typed (`\"3\" + 4` raises, unlike JavaScript).\n- Arguments are passed by **object reference**: a function can mutate a list you pass, but rebinding the parameter doesn't affect the caller.\n- `int` has no size limit; `/` always returns a float; `//` floors toward negative infinity (Java and C truncate toward zero).\n- No `++` or `--`; use `+= 1`. `match` (3.10+) is pattern matching, not a C-style `switch`.\n- CPython compiles to bytecode and interprets it. The GIL limits CPU threads (a free-threaded build exists from 3.13).\n- Duck typing: if it has the method, it works. `Protocol` adds static checks.\n- **Trap:** saying Python is \"pass by value\" or \"pass by reference\". Neither describes it.",
+     "deep": "Interviewers ask this to see whether you understand Python's model, not to start a language war. Anchor every answer in a concrete difference.\n\n### Typing\nPython is dynamically typed: a name can point to an int now and a string later. It is also strongly typed: it won't silently convert between unrelated types.\n\n```python\nx = 5\nx = \"five\"          # fine: names have no type\nprint(\"3\" + str(4))  # 34; \"3\" + 4 would raise TypeError\n```\nJavaScript is dynamic and weak (`\"3\" + 4` is `\"34\"`). Java and C++ are static: the compiler checks types before the program runs. Type hints plus mypy give Python some of that checking without changing how it runs.\n\n### Passing arguments\nEvery value is an object, and names are references to objects. Calling a function binds parameter names to the same objects the caller passed:\n\n```python\ndef grow(xs):\n    xs.append(4)    # mutates the caller's list\n    xs = [0]        # rebinds the local name only\nnums = [1, 2, 3]\ngrow(nums)\nprint(nums)  # [1, 2, 3, 4]\n```\nSo \"pass by object reference\" (or \"call by sharing\") is the accurate phrase. It behaves like Java's object references, and unlike C++ references, where assigning to the parameter changes the caller's variable.\n\n### Numbers\nPython ints grow as needed, so `2 ** 100` is exact and nothing overflows. That removes a class of bugs (like the mid-point overflow in binary search) but makes big-number work slower. Integer division differs too: `-7 // 2` is `-4` in Python, while `-7 / 2` in Java (ints) is `-3`.\n\n### Syntax habits that don't carry over\n- Indentation defines blocks; there are no braces.\n- No `i++`. No `for (int i = 0; ...)`; use `for i in range(n)`.\n- No ternary `?:`; use `a if cond else b`.\n- `match` matches structure (types, sequences, mappings), not just constants.\n- `and`, `or`, `not` are words, and they return one of the operands rather than a bool.\n\n### Execution and speed\nCPython compiles source to bytecode and runs it in a loop, so pure-Python number crunching is far slower than C++ or Java's JIT-compiled code. Teams get speed by pushing heavy work into C-backed libraries (NumPy, pandas), using PyPy, or rewriting hot spots in Rust or C. The GIL means one thread runs Python bytecode at a time, so threads help with I/O but not CPU work; multiprocessing or the free-threaded 3.13+ build lift that.\n\n### When to choose something else\nMobile apps, browser code, hard real-time or very low-latency systems, and places where a single static binary matters. Python wins on scripts, data and ML, back-end services and anything where developer time costs more than CPU time.\n\nUse it when: asked \"why Python?\" or \"what surprised you coming from Java?\". Give two or three concrete differences with a one-line example each.",
+     "interview": [
+      {
+       "q": "Is Python pass by value or pass by reference?",
+       "a": "Neither. It passes object references: the parameter is a new name for the same object. Mutating that object is visible to the caller; rebinding the name is not.",
+       "twists": [
+        "A function does `lst += [1]` on a parameter. Does the caller see it? What about `lst = lst + [1]`?"
+       ],
+       "trap": true
+      },
+      {
+       "q": "Python is dynamically typed. Is it weakly typed?",
+       "a": "No, it's strongly typed. Types are checked at runtime and Python refuses implicit conversions between unrelated types, so `\"3\" + 4` raises `TypeError` instead of guessing.",
+       "twists": [],
+       "trap": false
+      },
+      {
+       "q": "What's `-7 // 2` in Python, and how does it differ from Java?",
+       "a": "-4. Python's floor division rounds toward negative infinity; Java's integer division truncates toward zero and gives -3. `%` follows the same rule, so `-7 % 2` is 1 in Python and -1 in Java.",
+       "twists": [
+        "You port a Java hash function that uses `%` on negative numbers. What changes?"
+       ],
+       "trap": false
+      },
+      {
+       "q": "Why is pure Python slower than Java for a tight numeric loop?",
+       "a": "CPython interprets bytecode and every value is a heap object with dynamic dispatch, while Java's JIT compiles hot loops to machine code with primitive types. NumPy, PyPy or a compiled extension close the gap.",
+       "twists": [],
+       "trap": false
+      }
+     ],
+     "checks": [
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "def f(xs):\n    xs += [3]\n    xs = [0]\nnums = [1, 2]\nf(nums)\nprint(nums)",
+       "options": [
+        "[1, 2, 3]",
+        "[1, 2]",
+        "[0]",
+        "[0, 3]"
+       ],
+       "answer": 0,
+       "why": "`+=` on a list mutates the shared object. The later rebinding only changes the local name."
+      },
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "print(-7 // 2, -7 % 2, 2 ** 64)",
+       "options": [
+        "-4 1 18446744073709551616",
+        "-3 -1 18446744073709551616",
+        "-4 -1 0",
+        "-3 1 Error"
+       ],
+       "answer": 0,
+       "why": "Floor division goes down, the remainder takes the divisor's sign, and ints don't overflow."
+      },
+      {
+       "kind": "concept",
+       "prompt": "Which statement about Python is FALSE?",
+       "code": null,
+       "options": [
+        "Its ints can overflow at 2**63",
+        "Names don't have types; objects do",
+        "`\"3\" + 4` raises TypeError",
+        "Indentation is part of the syntax"
+       ],
+       "answer": 0,
+       "why": "Python ints are arbitrary precision; they grow instead of overflowing."
+      }
+     ],
+     "skill": null,
+     "docs": "https://docs.python.org/3/faq/programming.html#how-do-i-write-a-function-with-output-parameters-call-by-reference",
+     "media": []
+    },
+    {
+     "id": "cr-solution-walkthrough",
+     "title": "Solving out loud: from question to tested code",
+     "tier": "interview",
+     "yield": 3,
+     "briefMin": 4,
+     "deepMin": 16,
+     "covers": [
+      "clarify inputs, outputs and constraints first",
+      "work one example by hand",
+      "state a brute force and its complexity",
+      "improve, then say the new complexity",
+      "write clean code with good names",
+      "test with normal, edge and tricky cases",
+      "what to say when you're stuck",
+      "using AI-generated code in take-home tasks honestly"
+     ],
+     "brief": "- **Clarify**: input size, empty input, duplicates, negatives, sorted or not, what to return if there's no answer.\n- **Example**: work one small case by hand before coding.\n- **Brute force**: say it and its Big-O, even if you won't write it. It proves you can solve it.\n- **Improve**: name the pattern (hash map, window, heap...) and the new time and space cost.\n- **Code**: clear names, small helpers, no clever one-liners you can't explain.\n- **Test**: run your example, then edge cases (empty, one item, all same) by tracing the code.\n- **Stuck?** Say what you're trying and why it fails. Interviewers often hint when they can see your thinking.\n- **Trap:** coding in silence for ten minutes. The interviewer grades the process, not just the final answer.",
+     "deep": "A correct solution delivered in silence often scores lower than a near-correct one explained well. Interviewers are judging how you'd work on their team: do you ask about requirements, weigh trade-offs and check your work?\n\n### 1. Clarify (2-3 minutes)\nRepeat the problem in your own words, then ask:\n- How big can the input be? (10^3 allows O(n²); 10^5 usually needs O(n log n) or better.)\n- Can it be empty? Can values be negative, repeated or `None`?\n- What should I return if there's no answer: `-1`, `None`, or raise?\n- Is the input sorted? May I modify it?\n\nWrite the answers as a comment so you don't forget them.\n\n### 2. Example and brute force\nTake a small input and solve it by hand. This often reveals the pattern. Then say the brute force: \"Check every pair, O(n²) time, O(1) space.\" You don't have to code it, but naming it gives you a fallback.\n\n### 3. Improve\nAsk what the brute force repeats. \"I'm searching for `target - x` again and again; a set makes that O(1).\" Then state the new costs: \"O(n) time, O(n) space.\" If there's a trade-off (memory for speed), say which you'd choose and why.\n\n### 4. Code\n```python\ndef longest_streak(nums: list[int]) -> int:\n    values = set(nums)\n    best = 0\n    for n in values:\n        if n - 1 not in values:          # n starts a run\n            length = 1\n            while n + length in values:\n                length += 1\n            best = max(best, length)\n    return best\n```\nNarrate as you write: \"I only start counting at the beginning of a run, so each number is visited at most twice.\" Use names like `values` and `length` instead of `s` and `c`. Type hints are a nice touch and cost seconds.\n\n### 5. Test\nTrace your example through the code, then try:\n- empty input → 0\n- one element → 1\n- duplicates, like `[1, 2, 2, 3]` → 3\n- negatives or the largest allowed values\n\nFinding your own bug is a plus, not a minus. Say \"Let me check the empty case\" and fix it calmly.\n\n### When you're stuck\nSay what you know: \"Sorting would make this easy but costs n log n; can I do better?\" Ask whether a hint is OK. Silence is the only truly bad move.\n\n### Take-home tasks and AI tools\nMany companies now allow AI assistants in take-homes or ask how you used them. Be open about it, and make sure you can explain every line: expect follow-up questions on why the code works, its edge cases and how you'd change it. Reviewing AI output critically (like the \"An AI wrote this\" checks on this site) is exactly the skill they're looking for.\n\nUse it when: every live coding round. Practise out loud alone; it feels odd at first and becomes natural fast.",
+     "interview": [
+      {
+       "q": "What questions should you ask before coding?",
+       "a": "Input size and limits, edge cases (empty, duplicates, negatives), whether input is sorted or can be modified, and what to return when there's no valid answer. The answers decide which approach is acceptable.",
+       "twists": [
+        "The interviewer says \"assume whatever you like\". What do you do?"
+       ],
+       "trap": false
+      },
+      {
+       "q": "Why mention a brute-force solution you won't write?",
+       "a": "It shows you can solve the problem at all, gives a baseline complexity to beat, and is a fallback if time runs out. It also makes the optimisation easier to explain: you're removing a specific repeated cost.",
+       "twists": [],
+       "trap": false
+      },
+      {
+       "q": "You realise mid-way that your approach is wrong. What now?",
+       "a": "Say so plainly, explain what breaks it (ideally with an input), and propose the fix or a new approach. Catching your own mistake is a positive signal; hiding it isn't.",
+       "twists": [
+        "You have five minutes left and the optimal solution half-written. Finish it, or switch to the brute force?"
+       ],
+       "trap": false
+      },
+      {
+       "q": "How would you test a function in an interview with no test runner?",
+       "a": "Trace your worked example through the code line by line, then try edge cases: empty input, one element, all equal, the largest values. Say expected outputs before tracing so you can't fool yourself.",
+       "twists": [],
+       "trap": false
+      }
+     ],
+     "checks": [
+      {
+       "kind": "concept",
+       "prompt": "The input can have up to 100,000 items. Which time complexity should you aim for?",
+       "code": null,
+       "options": [
+        "O(n log n) or better",
+        "O(n²) is fine",
+        "O(2^n)",
+        "It doesn't matter in Python"
+       ],
+       "answer": 0,
+       "why": "10^5 squared is 10^10 operations, far too slow. O(n) or O(n log n) runs in well under a second."
+      },
+      {
+       "kind": "concept",
+       "prompt": "You've written a solution and the interviewer says nothing. What's the best next step?",
+       "code": null,
+       "options": [
+        "Trace your example and edge cases through it out loud",
+        "Ask if you passed",
+        "Start optimising the code style",
+        "Wait for them to speak"
+       ],
+       "answer": 0,
+       "why": "Testing your own code is part of the round. It often finds a bug before they have to point it out."
+      },
+      {
+       "kind": "review",
+       "prompt": "An AI wrote this solution in a take-home. Before submitting, which check would catch its bug?",
+       "code": "def average_rating(ratings):\n    return sum(ratings) / len(ratings)",
+       "options": [
+        "Calling it with an empty list: it raises ZeroDivisionError",
+        "Calling it with floats: `sum` only works on ints",
+        "Calling it with one item: it returns 0",
+        "Nothing is wrong"
+       ],
+       "answer": 0,
+       "why": "Edge-case testing catches this immediately. Decide with the interviewer what an empty input should return."
+      }
+     ],
+     "skill": null,
+     "docs": "https://docs.python.org/3/library/doctest.html",
+     "media": []
+    }
+   ]
+  },
+  {
+   "no": 14,
+   "id": "projects",
+   "title": "Build real things",
+   "goal": "Turn what you know into small, working programs other people can use.",
+   "topics": [
+    {
+     "id": "proj-cli",
+     "title": "Project: a command-line to-do app, end to end",
+     "tier": "core",
+     "yield": 2,
+     "briefMin": 6,
+     "deepMin": 40,
+     "covers": [
+      "plan the commands before writing code",
+      "argparse with subcommands",
+      "keep logic separate from input and output",
+      "save data as JSON with an atomic write",
+      "exit codes and error messages on stderr",
+      "tests for the logic with pytest",
+      "a [project.scripts] entry so it installs as a command"
+     ],
+     "brief": "- Write the commands first: `todo add \"buy milk\"`, `todo list`, `todo done 2`.\n- Use `argparse` subparsers, one per command. `--help` comes free.\n- Put the rules (add, complete, list) in plain functions that take and return data. `main()` only parses arguments, calls them and prints.\n- Store tasks in a JSON file. Write to a temporary file, then `os.replace()` it over the old one so a crash never leaves half a file.\n- Errors go to `sys.stderr` with a non-zero exit code: `sys.exit(1)`.\n- Test the plain functions with pytest; they need no files or terminal.\n- Add `[project.scripts] todo = \"todo.cli:main\"` so `uv tool install .` gives a real `todo` command.\n- **Trap:** mixing `print` and `input` into your logic. It makes every function hard to test.",
+     "deep": "A small CLI is the best first project: it uses files, data structures, functions, errors and tests, and you'll actually use it.\n\n### Design the interface\nWrite how you'll call it before any code:\n```text\ntodo add \"Renew passport\" --due 2026-12-20\ntodo list            # open tasks\ntodo list --all      # including done\ntodo done 3\n```\n\n### Separate the core from the shell\n```python\n# todo/core.py\nfrom dataclasses import dataclass, asdict\n\n@dataclass\nclass Task:\n    id: int\n    text: str\n    done: bool = False\n\ndef add(tasks: list[Task], text: str) -> Task:\n    if not text.strip():\n        raise ValueError(\"task text is empty\")\n    task = Task(id=max((t.id for t in tasks), default=0) + 1, text=text.strip())\n    tasks.append(task)\n    return task\n\ndef complete(tasks: list[Task], task_id: int) -> Task:\n    for t in tasks:\n        if t.id == task_id:\n            t.done = True\n            return t\n    raise KeyError(task_id)\n```\nThese functions never touch the terminal or disk, so tests are one-liners. Note `max(..., default=0)`: ids stay unique even after deletions, which `len(tasks) + 1` wouldn't guarantee.\n\n### Save safely\n```python\nimport json, os, tempfile\nfrom pathlib import Path\n\ndef save(path: Path, tasks: list[Task]) -> None:\n    fd, tmp = tempfile.mkstemp(dir=path.parent, suffix=\".tmp\")\n    with os.fdopen(fd, \"w\", encoding=\"utf-8\") as f:\n        json.dump([asdict(t) for t in tasks], f, indent=2)\n    os.replace(tmp, path)   # atomic on the same file system\n```\nWriting straight to the real file risks an empty or truncated file if the program dies mid-write.\n\n### The shell\n```python\n# todo/cli.py\nimport argparse, sys\n\ndef main(argv: list[str] | None = None) -> int:\n    p = argparse.ArgumentParser(prog=\"todo\")\n    sub = p.add_subparsers(dest=\"cmd\", required=True)\n    a = sub.add_parser(\"add\"); a.add_argument(\"text\")\n    d = sub.add_parser(\"done\"); d.add_argument(\"id\", type=int)\n    sub.add_parser(\"list\").add_argument(\"--all\", action=\"store_true\")\n    args = p.parse_args(argv)\n    tasks = load(DATA)\n    try:\n        if args.cmd == \"add\":\n            print(f\"Added #{add(tasks, args.text).id}\")\n        elif args.cmd == \"done\":\n            complete(tasks, args.id)\n        else:\n            for t in tasks:\n                if args.all or not t.done:\n                    print(f\"{t.id:>3} [{'x' if t.done else ' '}] {t.text}\")\n    except (ValueError, KeyError) as e:\n        print(f\"todo: {e}\", file=sys.stderr)\n        return 1\n    save(DATA, tasks)\n    return 0\n```\nPassing `argv` makes `main` testable too: `main([\"add\", \"x\"])`. Returning an int and calling `sys.exit(main())` lets shells and scripts check success.\n\n### Test it\n```python\ndef test_ids_stay_unique():\n    tasks = []\n    add(tasks, \"a\"); add(tasks, \"b\")\n    tasks.pop(0)\n    assert add(tasks, \"c\").id == 3\n```\n\n### Stretch goals\nDue dates with `datetime.date.fromisoformat`, colour output, a `--json` flag, storing data in the user's config folder (`platformdirs`), or switching storage to `sqlite3`.\n\nUse it when: you want a portfolio project that shows clean structure. Put it on GitHub with a README showing the commands.",
+     "interview": [
+      {
+       "q": "Why separate a CLI's core logic from argument parsing and printing?",
+       "a": "The core can then be tested with plain inputs and outputs, reused from a web app or another script, and changed without touching the interface. The CLI layer becomes thin and boring, which is what you want.",
+       "twists": [
+        "Your `add_task()` calls `input()` to confirm. What does that do to your tests?"
+       ],
+       "trap": false
+      },
+      {
+       "q": "How do you save a file so a crash can't corrupt it?",
+       "a": "Write to a temporary file in the same directory, flush and close it, then `os.replace()` it over the original. The rename is atomic on the same file system, so readers see either the old file or the new one, never half of each.",
+       "twists": [],
+       "trap": false
+      },
+      {
+       "q": "Why should a CLI return non-zero exit codes on failure?",
+       "a": "Shells, CI and other scripts check the exit code to know whether a command worked. `0` means success; anything else is failure. Printing an error but exiting 0 makes failures invisible to automation.",
+       "twists": [
+        "A cron job runs your tool every night and \"never fails\", but the data is stale. What might be wrong?"
+       ],
+       "trap": false
+      },
+      {
+       "q": "How would you generate ids for new items?",
+       "a": "Use one more than the current largest id (`max(..., default=0) + 1`) or a UUID. `len(items) + 1` breaks after a deletion, because it can reuse an id that still exists.",
+       "twists": [],
+       "trap": true
+      }
+     ],
+     "checks": [
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "import argparse\np = argparse.ArgumentParser(prog=\"todo\")\nsub = p.add_subparsers(dest=\"cmd\", required=True)\nd = sub.add_parser(\"done\")\nd.add_argument(\"id\", type=int)\nargs = p.parse_args([\"done\", \"7\"])\nprint(args.cmd, args.id + 1)",
+       "options": [
+        "done 8",
+        "done 71",
+        "done 7",
+        "Error: TypeError"
+       ],
+       "answer": 0,
+       "why": "`type=int` converts the argument, so arithmetic works. Without it, `args.id` would be the string \"7\"."
+      },
+      {
+       "kind": "review",
+       "prompt": "An AI wrote the id logic for a to-do app. What goes wrong?",
+       "code": "def add(tasks, text):\n    task = {\"id\": len(tasks) + 1, \"text\": text}\n    tasks.append(task)\n    return task",
+       "options": [
+        "Line 2: after deleting a task, a new task can reuse an id that still exists",
+        "Line 3: `append` is O(n)",
+        "Line 2: dict keys must be quoted differently",
+        "Nothing is wrong"
+       ],
+       "answer": 0,
+       "why": "With ids 1, 2, 3, deleting 1 leaves two tasks, so the next id is 3 again. Use `max(ids, default=0) + 1`."
+      },
+      {
+       "kind": "concept",
+       "prompt": "Why does `main()` take an `argv` parameter instead of reading `sys.argv` directly?",
+       "code": null,
+       "options": [
+        "So tests can call it with a list of arguments",
+        "argparse requires it",
+        "It makes the program faster",
+        "So it works on Windows"
+       ],
+       "answer": 0,
+       "why": "`parse_args(None)` falls back to `sys.argv`, so real runs work, while tests pass their own list."
+      }
+     ],
+     "skill": null,
+     "docs": "https://docs.python.org/3/library/argparse.html",
+     "media": []
+    },
+    {
+     "id": "proj-automation",
+     "title": "Project: automate files and folders safely",
+     "tier": "core",
+     "yield": 2,
+     "briefMin": 5,
+     "deepMin": 30,
+     "covers": [
+      "walk folders with pathlib (iterdir, rglob)",
+      "sort files by extension or date into folders",
+      "a --dry-run mode that only prints",
+      "never overwrite: handle name clashes",
+      "shutil.move/copy2 and Path.rename",
+      "log what you changed so it can be undone",
+      "schedule it with cron or Task Scheduler"
+     ],
+     "brief": "- `Path(\"~/Downloads\").expanduser()` then `.iterdir()` for one level or `.rglob(\"*\")` for all.\n- Decide a destination per file, e.g. by `p.suffix.lower()` or the modified date from `p.stat().st_mtime`.\n- Always build a **dry run** first: print what would move, change nothing.\n- Before moving, check `dest.exists()`; add a counter like `report (1).pdf` instead of overwriting.\n- `shutil.move` works across drives; `copy2` keeps timestamps.\n- Write each move to a log (CSV or JSON) so you can undo it.\n- Run on a schedule with cron (Linux/macOS) or Task Scheduler (Windows).\n- **Trap:** testing on your real folder first. Run against a copy until the dry run looks right.",
+     "deep": "Automation scripts are where Python saves most people the most time, and where a small bug can delete or scramble real files. The rule is: look before you touch.\n\n### Plan the rules\n```python\nfrom pathlib import Path\n\nRULES = {\n    \".pdf\": \"Documents\", \".docx\": \"Documents\",\n    \".jpg\": \"Images\", \".png\": \"Images\",\n    \".zip\": \"Archives\", \".csv\": \"Data\",\n}\n\ndef destination(src: Path, root: Path) -> Path | None:\n    folder = RULES.get(src.suffix.lower())\n    return root / folder / src.name if folder else None\n```\nLower-casing the suffix catches `PHOTO.JPG`. Returning `None` means \"leave it alone\"; unknown files are safer left in place.\n\n### Never overwrite\n```python\ndef free_name(path: Path) -> Path:\n    n, candidate = 1, path\n    while candidate.exists():\n        candidate = path.with_name(f\"{path.stem} ({n}){path.suffix}\")\n        n += 1\n    return candidate\n```\n\n### Dry run first\n```python\nimport shutil, csv, sys\n\ndef organise(root: Path, apply: bool) -> None:\n    moves = []\n    for src in sorted(root.iterdir()):\n        if not src.is_file():\n            continue\n        dest = destination(src, root)\n        if dest is None:\n            continue\n        dest = free_name(dest)\n        moves.append((src, dest))\n        print((\"MOVE \" if apply else \"would move \") + f\"{src.name} -> {dest.relative_to(root)}\")\n        if apply:\n            dest.parent.mkdir(parents=True, exist_ok=True)\n            shutil.move(src, dest)\n    if apply:\n        with open(root / \"moves.csv\", \"a\", newline=\"\") as f:\n            csv.writer(f).writerows((str(s), str(d)) for s, d in moves)\n\norganise(Path(sys.argv[1]).expanduser(), apply=\"--apply\" in sys.argv)\n```\nThe default does nothing harmful; you opt in with `--apply`. The CSV log lets an undo script move each file back.\n\n### Gotchas\n- `iterdir()` order isn't guaranteed; `sorted()` makes output repeatable.\n- Don't change a folder while iterating it with `rglob`; collect the list first.\n- Hidden and system files (`.DS_Store`, `desktop.ini`) should usually be skipped.\n- Paths with spaces and non-English names are fine with `pathlib`; don't build paths with string `+`.\n- On Windows, a file open in another program can't be moved; catch `PermissionError` and carry on.\n\n### Scheduling\nOn Linux or macOS, `crontab -e` and a line like `0 9 * * * /path/to/.venv/bin/python /path/organise.py ~/Downloads --apply`. On Windows, Task Scheduler runs the same command. Use full paths: scheduled jobs don't load your shell's settings.\n\n### Other ideas with the same shape\nRename photos by date taken, merge CSV exports into one report, back up a folder to a dated zip (`shutil.make_archive`), or clean files older than 30 days (with a dry run).\n\nUse it when: you do the same file chore every week. Start with dry runs and keep the log.",
+     "interview": [
+      {
+       "q": "Why give an automation script a dry-run mode?",
+       "a": "It shows exactly what would change without changing anything, so you can catch a wrong rule before it moves or deletes real files. Making dry run the default and requiring `--apply` is safer still.",
+       "twists": [
+        "Your organiser ran on the wrong folder. What two features would have limited the damage?"
+       ],
+       "trap": false
+      },
+      {
+       "q": "How do you avoid overwriting files when moving them?",
+       "a": "Check whether the destination exists and pick a new name (like adding `(1)`) until it doesn't. Never rely on `shutil.move` to refuse; on most systems it silently replaces an existing file.",
+       "twists": [],
+       "trap": false
+      },
+      {
+       "q": "Why use `shutil.move` instead of `Path.rename`?",
+       "a": "`rename` fails when source and destination are on different drives or file systems. `shutil.move` falls back to copy-and-delete in that case.",
+       "twists": [
+        "The script works on your laptop but fails moving files to a USB drive. Why?"
+       ],
+       "trap": false
+      },
+      {
+       "q": "Why use absolute paths in a cron job?",
+       "a": "Cron runs with a minimal environment and a different working directory, so relative paths, your virtual environment and shell aliases aren't there. Use the full path to the venv's Python and to every file.",
+       "twists": [],
+       "trap": false
+      }
+     ],
+     "checks": [
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "from pathlib import Path\np = Path(\"/home/asha/Downloads/Report.Final.PDF\")\nprint(p.suffix.lower(), p.stem, p.with_name(p.stem + \" (1)\" + p.suffix).name)",
+       "options": [
+        ".pdf Report.Final Report.Final (1).PDF",
+        ".final.pdf Report Report (1).Final.PDF",
+        ".pdf Report Report (1).PDF",
+        "PDF Report.Final Report.Final (1)PDF"
+       ],
+       "answer": 0,
+       "why": "`suffix` is only the last extension, `stem` is everything before it, and `with_name` keeps the folder."
+      },
+      {
+       "kind": "review",
+       "prompt": "An AI wrote this cleanup script. What's the most dangerous problem?",
+       "code": "import os, time\n\ndef clean(folder, days=30):\n    cutoff = time.time() - days * 86400\n    for name in os.listdir(folder):\n        path = os.path.join(folder, name)\n        if os.path.getmtime(path) < cutoff:\n            os.remove(path)",
+       "options": [
+        "It deletes immediately with no dry run or log, and crashes on subfolders",
+        "Line 4: 86400 is the wrong number of seconds in a day",
+        "Line 5: `listdir` returns full paths, so `join` doubles them",
+        "Nothing is wrong"
+       ],
+       "answer": 0,
+       "why": "There's no preview and no record of what was removed, and `os.remove` raises on a directory. Add a dry run, skip non-files and log deletions."
+      },
+      {
+       "kind": "concept",
+       "prompt": "Your script should move files from `C:` to a USB drive `E:`. Which call works?",
+       "code": null,
+       "options": [
+        "shutil.move(src, dest)",
+        "Path(src).rename(dest)",
+        "os.rename(src, dest)",
+        "Path(src).replace(dest)"
+       ],
+       "answer": 0,
+       "why": "The others are renames, which fail across drives. `shutil.move` copies then deletes when needed."
+      }
+     ],
+     "skill": null,
+     "docs": "https://docs.python.org/3/library/pathlib.html",
+     "media": []
+    },
+    {
+     "id": "proj-scraping",
+     "title": "Project: collect data from websites responsibly",
+     "tier": "interview",
+     "yield": 2,
+     "briefMin": 6,
+     "deepMin": 35,
+     "covers": [
+      "check for an official API or data download first",
+      "robots.txt, terms of use and personal data",
+      "fetch with httpx: timeouts, headers, status codes",
+      "parse HTML with BeautifulSoup and CSS selectors",
+      "rate limiting and caching",
+      "pagination",
+      "pages built by JavaScript need a browser tool (Playwright)",
+      "save results to CSV"
+     ],
+     "brief": "- First look for an **API** or a download link; it's faster, more stable and clearly allowed.\n- Read `robots.txt` and the site's terms. Don't collect personal data you have no right to.\n- Fetch with `httpx.get(url, timeout=10)`, check `r.raise_for_status()`, and send a real `User-Agent` that says who you are.\n- Parse with BeautifulSoup: `soup.select(\"article h2 a\")` uses CSS selectors.\n- Wait between requests (`time.sleep(1)`) and cache pages while developing so you don't fetch them repeatedly.\n- Follow \"next page\" links until there are none.\n- If the HTML you fetch is empty but the browser shows data, the page uses JavaScript: find its JSON API or use Playwright.\n- **Trap:** firing hundreds of requests in a tight loop. It can overload a small site and get you blocked.",
+     "deep": "Scraping is useful for research, price tracking and personal datasets. It's also easy to do rudely or against a site's rules, so the order of steps matters.\n\n### 1. Is there a better source?\nMany sites offer an API, RSS feed or CSV export. Check the page footer, developer docs, or the browser's network tab: the data often arrives as JSON you can request directly, which is far easier than parsing HTML.\n\n### 2. Are you allowed?\n- `robots.txt` (at the site root) says which paths automated clients should avoid. `urllib.robotparser` reads it.\n- The terms of service may forbid scraping or commercial reuse.\n- Personal data (names, emails, profiles) has legal protections in many places (GDPR in the EU, India's DPDP Act). Avoid collecting it unless you clearly have a basis to.\n- Copyrighted content can't just be republished.\n\n### 3. Fetch politely\n```python\nimport time, httpx\n\nclient = httpx.Client(\n    headers={\"User-Agent\": \"price-notes/0.1 (personal project)\"},\n    timeout=10,\n    follow_redirects=True,\n)\n\ndef get(url: str) -> str:\n    r = client.get(url)\n    r.raise_for_status()\n    time.sleep(1)          # one request per second at most\n    return r.text\n```\nA timeout stops one slow page from hanging your script forever. `raise_for_status()` turns 404 and 500 responses into exceptions instead of silently parsing an error page.\n\n### 4. Parse\n```python\nfrom bs4 import BeautifulSoup\n\ndef parse_books(html: str) -> list[dict]:\n    soup = BeautifulSoup(html, \"html.parser\")\n    rows = []\n    for card in soup.select(\"article.book\"):\n        title = card.select_one(\"h3 a\")\n        price = card.select_one(\".price\")\n        if title and price:\n            rows.append({\"title\": title[\"title\"], \"price\": price.get_text(strip=True)})\n    return rows\n```\n`select_one` returns `None` when nothing matches, so check before using it: real pages are messy and layouts change.\n\n### 5. Pagination and saving\n```python\nimport csv\nfrom urllib.parse import urljoin\n\nurl, rows = START_URL, []\nwhile url:\n    html = get(url)\n    rows += parse_books(html)\n    nxt = BeautifulSoup(html, \"html.parser\").select_one(\"li.next a\")\n    url = urljoin(url, nxt[\"href\"]) if nxt else None\n\nwith open(\"books.csv\", \"w\", newline=\"\", encoding=\"utf-8\") as f:\n    w = csv.DictWriter(f, fieldnames=[\"title\", \"price\"])\n    w.writeheader(); w.writerows(rows)\n```\n`urljoin` turns relative links like `page-2.html` into full URLs.\n\n### JavaScript-heavy pages\nIf `r.text` lacks the data you see in the browser, it's rendered by JavaScript. Look for the JSON request in the network tab first. Otherwise Playwright drives a real browser: slower and heavier, so use it only when needed.\n\n### Practise legally\nSites built for practice, such as books.toscrape.com and quotes.toscrape.com, exist so you can try all of this without worrying.\n\nUse it when: no API exists, the site allows it, and you'll run it gently. Keep scrapers small and expect to fix selectors when the site changes.",
+     "interview": [
+      {
+       "q": "What do you check before scraping a website?",
+       "a": "Whether there's an API or export, what `robots.txt` and the terms of service allow, and whether the data includes personal or copyrighted content. Then plan a polite request rate.",
+       "twists": [
+        "The data is public and robots.txt allows it, but each item has a person's email. Any concerns?"
+       ],
+       "trap": false
+      },
+      {
+       "q": "Your scraper gets the page but the data isn't in the HTML. Why?",
+       "a": "The page builds its content with JavaScript after loading. Check the browser's network tab for the JSON request it makes and call that, or use a browser automation tool like Playwright.",
+       "twists": [
+        "`r.status_code` is 200 and `r.text` is long, yet `select()` finds nothing. List two possible causes."
+       ],
+       "trap": false
+      },
+      {
+       "q": "Why set a timeout and call `raise_for_status()`?",
+       "a": "Without a timeout, one stalled connection can hang the script forever. Without `raise_for_status()`, a 404 or 500 error page gets parsed as if it were data, giving silent wrong results.",
+       "twists": [],
+       "trap": false
+      },
+      {
+       "q": "How do you avoid being blocked or causing harm while scraping?",
+       "a": "Limit the request rate, identify your client honestly, cache responses during development, back off on 429 or 503 responses, and only fetch what you need. Never try to get around blocks, logins or CAPTCHAs.",
+       "twists": [],
+       "trap": true
+      }
+     ],
+     "checks": [
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "from urllib.parse import urljoin\nprint(urljoin(\"https://books.example/catalogue/page-1.html\", \"page-2.html\"))\nprint(urljoin(\"https://books.example/catalogue/page-1.html\", \"/about\"))",
+       "options": [
+        "https://books.example/catalogue/page-2.html\nhttps://books.example/about",
+        "https://books.example/page-2.html\nhttps://books.example/catalogue/about",
+        "page-2.html\n/about",
+        "https://books.example/catalogue/page-1.html/page-2.html\nhttps://books.example/about"
+       ],
+       "answer": 0,
+       "why": "A relative link replaces the last path part; a link starting with `/` starts from the site root."
+      },
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "from html.parser import HTMLParser\nclass Links(HTMLParser):\n    def __init__(self):\n        super().__init__()\n        self.found = []\n    def handle_starttag(self, tag, attrs):\n        if tag == \"a\":\n            self.found.append(dict(attrs).get(\"href\"))\np = Links()\np.feed('<p><a href=\"/a\">A</a> <a>no link</a> <a href=\"/b\">B</a></p>')\nprint(p.found)",
+       "options": [
+        "['/a', None, '/b']",
+        "['/a', '/b']",
+        "['A', 'no link', 'B']",
+        "Error: KeyError"
+       ],
+       "answer": 0,
+       "why": "Every `<a>` tag is seen, and `.get` returns None for the one without an href. Real scrapers must handle missing attributes."
+      },
+      {
+       "kind": "review",
+       "prompt": "An AI wrote this price tracker. Which problem should you fix first?",
+       "code": "import httpx\nfrom bs4 import BeautifulSoup\n\nfor page in range(1, 500):\n    html = httpx.get(f\"https://shop.example/p/{page}\").text\n    soup = BeautifulSoup(html, \"html.parser\")\n    print(soup.select_one(\".price\").text)",
+       "options": [
+        "No delay, timeout or status check: 500 rapid requests, and a missing price crashes it",
+        "Line 6: BeautifulSoup needs the lxml parser",
+        "Line 4: range should start at 0",
+        "Nothing is wrong"
+       ],
+       "answer": 0,
+       "why": "Add a rate limit, a timeout, `raise_for_status()`, and handle `select_one` returning None. Check the site's rules too."
+      }
+     ],
+     "skill": null,
+     "docs": "https://docs.python.org/3/library/urllib.robotparser.html",
+     "media": []
+    },
+    {
+     "id": "proj-databases",
+     "title": "Databases from Python: sqlite3, SQL and an ORM",
+     "tier": "core",
+     "yield": 3,
+     "briefMin": 6,
+     "deepMin": 35,
+     "covers": [
+      "connect, cursor, execute, fetchone/fetchall",
+      "parameterised queries with ? or :name (never f-strings)",
+      "commit, rollback and the connection as a context manager",
+      "row_factory for dict-like rows",
+      "executemany for bulk inserts",
+      "indexes and why queries get slow",
+      "SQLAlchemy or an ORM: when and why",
+      "N+1 query problem",
+      "connection pooling and PostgreSQL in production"
+     ],
+     "brief": "- `sqlite3` is built in: `con = sqlite3.connect(\"app.db\")`, then `con.execute(sql, params)`.\n- Always pass values separately: `con.execute(\"SELECT * FROM users WHERE email = ?\", (email,))`. Never build SQL with f-strings.\n- Changes need `con.commit()`. `with con:` commits on success and rolls back on error (it doesn't close the connection).\n- `con.row_factory = sqlite3.Row` lets you read `row[\"email\"]`.\n- `executemany` inserts many rows in one call.\n- Slow lookups on a column usually need an index: `CREATE INDEX ... ON users(email)`.\n- ORMs like SQLAlchemy map tables to classes; watch for the **N+1** problem (one query per row in a loop).\n- Production apps usually use PostgreSQL with a connection pool.\n- **Trap:** `f\"... WHERE name = '{name}'\"`. That's SQL injection.",
+     "deep": "Almost every real app stores data in a database. Python's built-in `sqlite3` is perfect for learning, scripts and small apps, and the same ideas carry over to PostgreSQL.\n\n### The basics\n```python\nimport sqlite3\n\ncon = sqlite3.connect(\":memory:\")       # or a file path\ncon.row_factory = sqlite3.Row\ncon.execute(\"CREATE TABLE users (id INTEGER PRIMARY KEY, email TEXT UNIQUE, name TEXT)\")\nwith con:\n    con.executemany(\"INSERT INTO users (email, name) VALUES (?, ?)\",\n                    [(\"a@x.io\", \"Asha\"), (\"b@x.io\", \"Ben\")])\nrow = con.execute(\"SELECT name FROM users WHERE email = ?\", (\"b@x.io\",)).fetchone()\nprint(row[\"name\"])  # Ben\n```\n`INTEGER PRIMARY KEY` gives auto-increment ids. `fetchone()` returns `None` when nothing matches, so check before indexing.\n\n### Parameters, always\n```python\nname = \"x' OR '1'='1\"\ncon.execute(f\"SELECT * FROM users WHERE name = '{name}'\")    # returns every user\ncon.execute(\"SELECT * FROM users WHERE name = ?\", (name,))   # safe: treated as data\n```\nPlaceholders send values separately from the SQL, so input can never change the query's structure. Note `(name,)`: a one-item tuple needs the comma. Placeholders work for values only, not table or column names; if those must vary, pick from a fixed allowlist.\n\n### Transactions\nWrites happen inside a transaction until you commit. `with con:` commits when the block succeeds and rolls back if it raises, so a transfer either fully happens or not at all:\n\n```python\nwith con:\n    con.execute(\"UPDATE accounts SET balance = balance - ? WHERE id = ?\", (50, 1))\n    con.execute(\"UPDATE accounts SET balance = balance + ? WHERE id = ?\", (50, 2))\n```\nThe `with` block doesn't close the connection; call `con.close()` or use `contextlib.closing`.\n\n### Speed: indexes\nWithout an index, `WHERE email = ?` scans every row. An index makes it a fast lookup, at the cost of slightly slower writes. `EXPLAIN QUERY PLAN SELECT ...` shows whether SQLite uses one. Columns you filter, join or sort on often are candidates.\n\n### ORMs\nSQLAlchemy (and Django's ORM, or SQLModel) map tables to Python classes:\n```python\nstmt = select(User).where(User.email == email)\nuser = session.scalars(stmt).first()\n```\nBenefits: less SQL boilerplate, safe parameters by default, migrations (Alembic) and portability between databases. Costs: another layer to learn and hidden queries. The classic hidden cost is **N+1**: loading 100 orders, then touching `order.customer` in a loop runs 100 extra queries. Fix it with eager loading (`selectinload`) or a join.\n\n### Production\nSQLite allows one writer at a time and lives in a file, which suits desktop apps, tests and low-traffic sites. Web apps with many users usually run PostgreSQL. Opening a connection is slow, so apps keep a **pool** of open connections and reuse them. Async apps use drivers like `asyncpg` or `psycopg` 3.\n\nUse it when: your data has structure, relationships, or needs safe concurrent updates. Start with sqlite3 and plain SQL so you understand what an ORM does for you.",
+     "interview": [
+      {
+       "q": "How do you prevent SQL injection in Python?",
+       "a": "Use parameterised queries: put placeholders (`?`, `%s` or `:name`, depending on the driver) in the SQL and pass values separately. The driver sends values as data, so they can't change the query. Never build SQL with f-strings or `+`.",
+       "twists": [
+        "Can you use a `?` placeholder for a table name? What do you do instead?"
+       ],
+       "trap": true
+      },
+      {
+       "q": "What does `with con:` do for a sqlite3 connection?",
+       "a": "It wraps the block in a transaction: commit if it finishes, roll back if it raises. It does not close the connection.",
+       "twists": [
+        "After the `with` block, is the connection still usable?"
+       ],
+       "trap": false
+      },
+      {
+       "q": "What is the N+1 query problem?",
+       "a": "Loading a list with one query, then running one more query per item to fetch related data, often hidden by an ORM's lazy loading. 100 rows become 101 queries. Fix it with a join or eager loading.",
+       "twists": [],
+       "trap": false
+      },
+      {
+       "q": "When is SQLite a good choice and when isn't it?",
+       "a": "Good for local apps, tests, prototypes and read-heavy sites with modest traffic: zero setup, one file. Less suitable for many concurrent writers or several app servers sharing one database, where PostgreSQL fits better.",
+       "twists": [],
+       "trap": false
+      },
+      {
+       "q": "A query filtering on `email` got slow as the table grew. What do you check?",
+       "a": "Whether there's an index on `email`. Without one the database scans every row. `EXPLAIN` (or `EXPLAIN QUERY PLAN` in SQLite) shows the plan; add an index if it's a full scan.",
+       "twists": [],
+       "trap": false
+      }
+     ],
+     "checks": [
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "import sqlite3\ncon = sqlite3.connect(\":memory:\")\ncon.execute(\"CREATE TABLE t (name TEXT)\")\ncon.executemany(\"INSERT INTO t VALUES (?)\", [(\"ann\",), (\"bo\",)])\nevil = \"x' OR '1'='1\"\nsafe = con.execute(\"SELECT count(*) FROM t WHERE name = ?\", (evil,)).fetchone()[0]\nunsafe = con.execute(f\"SELECT count(*) FROM t WHERE name = '{evil}'\").fetchone()[0]\nprint(safe, unsafe)",
+       "options": [
+        "0 2",
+        "2 2",
+        "0 0",
+        "Error: OperationalError"
+       ],
+       "answer": 0,
+       "why": "With a placeholder the input is just a strange name that matches nothing. In the f-string it rewrites the WHERE clause to match every row."
+      },
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "import sqlite3\ncon = sqlite3.connect(\":memory:\")\ncon.execute(\"CREATE TABLE a (n INTEGER)\")\ntry:\n    with con:\n        con.execute(\"INSERT INTO a VALUES (1)\")\n        raise ValueError\nexcept ValueError:\n    pass\nprint(con.execute(\"SELECT count(*) FROM a\").fetchone()[0])",
+       "options": [
+        "0",
+        "1",
+        "Error: ValueError",
+        "None"
+       ],
+       "answer": 0,
+       "why": "The exception inside `with con:` rolls the transaction back, so the insert is undone."
+      },
+      {
+       "kind": "review",
+       "prompt": "An AI wrote this login lookup. What's the serious problem?",
+       "code": "def find_user(con, email):\n    sql = f\"SELECT id, name FROM users WHERE email = '{email}'\"\n    return con.execute(sql).fetchone()",
+       "options": [
+        "Line 2: building SQL from input allows SQL injection",
+        "Line 3: `fetchone` should be `fetchall`",
+        "Line 2: emails need to be lower-cased",
+        "Nothing is wrong: sqlite3 escapes f-strings"
+       ],
+       "answer": 0,
+       "why": "Use `con.execute(\"... WHERE email = ?\", (email,))`. Drivers never escape f-strings; they can't tell input from SQL."
+      }
+     ],
+     "skill": null,
+     "docs": "https://docs.python.org/3/library/sqlite3.html",
+     "media": []
+    },
+    {
+     "id": "proj-security",
+     "title": "Writing secure Python",
+     "tier": "interview",
+     "yield": 2,
+     "briefMin": 5,
+     "deepMin": 28,
+     "covers": [
+      "never eval() or exec() untrusted input; ast.literal_eval for literals",
+      "pickle and yaml.load run code: use json or yaml.safe_load",
+      "subprocess with a list, not shell=True",
+      "path traversal: resolve and check paths",
+      "secrets for tokens, hashlib plus a slow KDF for passwords",
+      "hmac.compare_digest for comparing secrets",
+      "keep secrets in environment variables, not in code",
+      "check dependencies with pip-audit"
+     ],
+     "brief": "- `eval(user_text)` runs any code. To read literals like `\"[1, 2]\"`, use `ast.literal_eval` or `json.loads`.\n- `pickle.loads` and `yaml.load` on untrusted data can run code. Use JSON, or `yaml.safe_load`.\n- `subprocess.run([\"convert\", name])` with a list; `shell=True` plus user input invites command injection.\n- User-supplied file names can contain `../`. Resolve the path and check it stays inside your folder.\n- Tokens: `secrets.token_urlsafe()`, never `random`. Passwords: a slow hash like `hashlib.scrypt` or argon2, with a salt.\n- Compare tokens with `hmac.compare_digest` to avoid timing leaks.\n- Secrets go in environment variables or a secret manager, never in the repo.\n- **Trap:** \"it's an internal tool\". Internal tools get exposed, copied and reused.",
+     "deep": "Most Python security bugs come from a short list of mistakes: running data as code, building commands or queries from strings, trusting paths, and weak handling of secrets. Learn the safe version of each.\n\n### Data is not code\n```python\nimport ast, json\nast.literal_eval(\"[1, 2, {'a': 3}]\")   # literals only: safe\njson.loads('{\"a\": 1}')                  # safe\neval(\"__import__('os').remove('x')\")    # runs anything: never on input\n```\nThe same goes for deserialisers. `pickle` can construct arbitrary objects and call functions while loading, so only unpickle data you wrote yourself. `yaml.load` without a safe loader is similar; use `yaml.safe_load`.\n\n### Commands\n```python\nimport subprocess\nsubprocess.run([\"zip\", \"-r\", out_name, folder], check=True)     # args passed as-is\nsubprocess.run(f\"zip -r {out_name} {folder}\", shell=True)       # out_name = \"x; rm -rf ~\"\n```\nWith a list, each argument goes straight to the program and the shell never interprets `;` or `$(...)`. If you truly need a shell, quote each value with `shlex.quote`.\n\n### SQL\nUse placeholders (see the databases topic). It's the same lesson as commands: keep data separate from the instructions.\n\n### Paths\nA download endpoint that does `open(BASE / filename)` with `filename = \"../../etc/passwd\"` serves any file. Resolve and check:\n```python\nfrom pathlib import Path\nBASE = Path(\"/srv/files\").resolve()\n\ndef safe_path(name: str) -> Path:\n    p = (BASE / name).resolve()\n    if not p.is_relative_to(BASE):\n        raise PermissionError(name)\n    return p\n```\n`resolve()` removes `..` and follows symlinks before the check.\n\n### Randomness and passwords\nThe `random` module is predictable by design; anyone who sees enough outputs can predict the rest. Use `secrets.token_urlsafe(32)` for reset links, API keys and session ids.\n\nNever store passwords, or fast hashes of them. Use a deliberately slow, salted key-derivation function: `argon2-cffi` or `bcrypt`, or the built-in `hashlib.scrypt`. Then compare with `hmac.compare_digest(a, b)`, which takes the same time whether the first or last character differs, so attackers can't learn a secret by timing responses.\n\n### Secrets and configuration\nAPI keys and passwords belong in environment variables (`os.environ[\"API_KEY\"]`) or a secret manager. Keep `.env` files out of git with `.gitignore`. If a key was ever committed, assume it leaked: rotate it, because deleting the commit doesn't remove it from history or forks.\n\n### Dependencies and tools\n`pip-audit` checks installed packages against known vulnerabilities. Ruff's `S` rules (from Bandit) flag `eval`, `shell=True`, `pickle` and hard-coded passwords. Pin versions in apps and update regularly. Watch for typosquatted package names (`requets` instead of `requests`).\n\nUse it when: any code touches user input, files, commands, databases or secrets, which is nearly all code.",
+     "interview": [
+      {
+       "q": "Why is `eval()` on user input dangerous, and what do you use instead?",
+       "a": "`eval` executes any Python expression, including `__import__('os').system(...)`. For literal data use `ast.literal_eval` or `json.loads`; for maths, parse it with a small parser or a library.",
+       "twists": [
+        "Someone suggests `eval(text, {'__builtins__': {}})` makes it safe. Does it?"
+       ],
+       "trap": true
+      },
+      {
+       "q": "Why is `pickle` considered unsafe?",
+       "a": "Unpickling can call arbitrary callables (via `__reduce__`), so a crafted pickle runs code on load. Only load pickles you created and trust; use JSON or another data-only format for anything from outside.",
+       "twists": [],
+       "trap": false
+      },
+      {
+       "q": "What's wrong with `subprocess.run(f\"convert {name} out.png\", shell=True)`?",
+       "a": "The shell interprets the whole string, so a file name like `x; rm -rf ~` runs extra commands. Pass a list (`[\"convert\", name, \"out.png\"]`) without `shell=True`, or `shlex.quote` each value.",
+       "twists": [],
+       "trap": false
+      },
+      {
+       "q": "How should you generate a password-reset token?",
+       "a": "With `secrets.token_urlsafe()`, which uses the operating system's secure random source. `random` is predictable and must never be used for security. Store only a hash of the token and give it an expiry.",
+       "twists": [
+        "The token is compared with `==`. What's the subtle risk?"
+       ],
+       "trap": false
+      },
+      {
+       "q": "An API key was committed to a public repo and removed in the next commit. Is that enough?",
+       "a": "No. It's still in git history and possibly in forks, caches and scrapers that watch for keys. Revoke and rotate the key immediately, then remove it from history if needed.",
+       "twists": [],
+       "trap": true
+      }
+     ],
+     "checks": [
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "import ast\nprint(ast.literal_eval(\"{'a': [1, 2]}\")[\"a\"][1])\ntry:\n    ast.literal_eval(\"__import__('os')\")\nexcept ValueError:\n    print(\"refused\")",
+       "options": [
+        "2\nrefused",
+        "2\n<module 'os'>",
+        "[1, 2]\nrefused",
+        "Error: ValueError"
+       ],
+       "answer": 0,
+       "why": "`literal_eval` accepts plain literals like dicts and lists but refuses function calls with ValueError."
+      },
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "from pathlib import PurePosixPath\nimport os.path\nbase = \"/srv/files\"\np = os.path.normpath(os.path.join(base, \"../../etc/passwd\"))\nprint(p, PurePosixPath(p).is_relative_to(base))",
+       "options": [
+        "/etc/passwd False",
+        "/srv/files/etc/passwd True",
+        "/srv/etc/passwd False",
+        "/srv/files/../../etc/passwd True"
+       ],
+       "answer": 0,
+       "why": "Normalising removes the `..` parts and the path escapes the base folder. That's the check that catches path traversal."
+      },
+      {
+       "kind": "review",
+       "prompt": "An AI wrote this password check for a login form. What's the main issue?",
+       "code": "import hashlib\n\ndef check(password, stored_hash):\n    return hashlib.md5(password.encode()).hexdigest() == stored_hash",
+       "options": [
+        "MD5 is fast and unsalted, so leaked hashes are easy to crack; use a slow salted KDF and compare_digest",
+        "Line 4: `.encode()` should be `.decode()`",
+        "Line 4: `hexdigest` should be `digest`",
+        "Nothing is wrong: hashing makes it safe"
+       ],
+       "answer": 0,
+       "why": "Fast hashes let attackers try billions of guesses per second. Use argon2, bcrypt or `hashlib.scrypt` with a per-user salt."
+      }
+     ],
+     "skill": null,
+     "docs": "https://docs.python.org/3/library/secrets.html",
+     "media": []
+    },
+    {
+     "id": "proj-ship",
+     "title": "Shipping a Python app: config, logs, Docker and deploys",
+     "tier": "interview",
+     "yield": 2,
+     "briefMin": 5,
+     "deepMin": 30,
+     "covers": [
+      "configuration from environment variables (12-factor style)",
+      "logging instead of print, with levels",
+      "a health check endpoint",
+      "a small Dockerfile with uv and a slim image",
+      "running with a production server (uvicorn/gunicorn)",
+      "CI: lint, type-check and test on every push",
+      "where to host: PaaS, containers, serverless"
+     ],
+     "brief": "- Read settings from environment variables (`os.environ`, or pydantic-settings). The same image runs in dev and production with different values.\n- Use `logging` with levels (`INFO`, `WARNING`, `ERROR`), not `print`. In containers, log to stdout.\n- Add `/health` so the platform knows your app is alive.\n- A Dockerfile: slim Python base, install locked deps with `uv sync --locked`, copy code, run as a non-root user.\n- Serve web apps with a production server: `uvicorn` (often under `gunicorn` workers for FastAPI) or `gunicorn` for Flask/Django.\n- CI (GitHub Actions) runs ruff, mypy and pytest on every push.\n- Start on a PaaS (Render, Railway, Fly.io); move to containers on a cloud when you need control.\n- **Trap:** `app.run(debug=True)` in production. The debugger can run code from the browser.",
+     "deep": "Code that runs on your laptop is half the job. Shipping means it runs the same way somewhere else, tells you when it breaks, and can be updated safely.\n\n### Configuration\nKeep anything that changes between environments out of the code: database URLs, API keys, debug flags.\n```python\nfrom pydantic_settings import BaseSettings\n\nclass Settings(BaseSettings):\n    database_url: str\n    debug: bool = False\n    log_level: str = \"INFO\"\n\nsettings = Settings()   # reads DATABASE_URL, DEBUG, LOG_LEVEL; fails fast if one is missing\n```\nFailing at startup when a required setting is missing beats failing on the first request at 2 a.m. For local development, a `.env` file (git-ignored) fills the same variables.\n\n### Logging\n```python\nimport logging\nlogging.basicConfig(level=settings.log_level, format=\"%(asctime)s %(levelname)s %(name)s %(message)s\")\nlog = logging.getLogger(__name__)\n\nlog.info(\"order placed\", extra={\"order_id\": order.id})\nlog.exception(\"payment failed\")   # inside except: includes the traceback\n```\nLevels let you turn detail up or down without code changes. Platforms collect stdout, so containers shouldn't write log files. Never log passwords, tokens or full card numbers.\n\n### Docker\n```dockerfile\nFROM python:3.13-slim\nCOPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv\nWORKDIR /app\nCOPY pyproject.toml uv.lock ./\nRUN uv sync --locked --no-dev\nCOPY . .\nRUN useradd --create-home app\nUSER app\nCMD [\"/app/.venv/bin/uvicorn\", \"shop.main:app\", \"--host\", \"0.0.0.0\", \"--port\", \"8000\"]\n```\nCopying the lock file before the code lets Docker reuse the dependency layer when only code changes, making rebuilds fast. `--no-dev` keeps test tools out of the image. Running as a non-root user limits damage if the app is compromised. Pin the uv version in real projects.\n\n### Production servers\nFlask's and Django's built-in servers are for development. In production, Flask and Django run under `gunicorn`; FastAPI runs on `uvicorn`, often with several worker processes. Never enable debug mode publicly: Werkzeug's debugger page can execute code.\n\n### Health checks and CI\nA `/health` route returning 200 (optionally checking the database) lets the platform restart a stuck app and route traffic only to healthy instances. CI runs on every push:\n```yaml\n- run: uv sync --locked\n- run: uv run ruff check .\n- run: uv run mypy .\n- run: uv run pytest\n```\nA red build blocks the merge, so broken code doesn't reach users.\n\n### Where to host\n- **PaaS** (Render, Railway, Fly.io, Heroku): push code or an image, they run it. Best for a first deploy.\n- **Containers on a cloud** (AWS ECS, Google Cloud Run, Azure Container Apps): more control, more setup.\n- **Serverless functions** (AWS Lambda): pay per request; good for spiky, short jobs, with cold-start delays.\n\nUse it when: a project should run for someone other than you. Config from the environment, logs to stdout, one container, tests in CI.",
+     "interview": [
+      {
+       "q": "Why read configuration from environment variables?",
+       "a": "The same code and image can run in development, staging and production with different settings, and secrets stay out of the repository. It's the config rule from the twelve-factor app approach.",
+       "twists": [
+        "A teammate hard-codes the production database URL \"just for now\". Name two risks."
+       ],
+       "trap": false
+      },
+      {
+       "q": "Why use `logging` instead of `print`?",
+       "a": "Logging has levels you can filter, timestamps and logger names, can send output anywhere, and records tracebacks with `log.exception`. You can turn on debug detail in production without changing code.",
+       "twists": [
+        "Your library prints debug messages to stdout. Why do its users dislike that?"
+       ],
+       "trap": false
+      },
+      {
+       "q": "In a Dockerfile, why copy the lock file and install dependencies before copying the source code?",
+       "a": "Docker caches each layer. Dependencies change rarely; code changes often. Installing deps in an earlier layer means most rebuilds reuse it and only redo the cheap copy of your code.",
+       "twists": [],
+       "trap": false
+      },
+      {
+       "q": "Why shouldn't you run Flask with `debug=True` in production?",
+       "a": "Debug mode serves an interactive debugger on errors that can execute Python code from the browser, and it reloads on file changes. Use a production server like gunicorn with debug off.",
+       "twists": [],
+       "trap": true
+      }
+     ],
+     "checks": [
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "import logging, io\nbuf = io.StringIO()\nlog = logging.getLogger(\"shop\")\nh = logging.StreamHandler(buf)\nh.setFormatter(logging.Formatter(\"%(levelname)s:%(message)s\"))\nlog.addHandler(h)\nlog.setLevel(logging.WARNING)\nlog.info(\"started\")\nlog.warning(\"low stock\")\nlog.error(\"payment failed\")\nprint(buf.getvalue().strip())",
+       "options": [
+        "WARNING:low stock\nERROR:payment failed",
+        "INFO:started\nWARNING:low stock\nERROR:payment failed",
+        "ERROR:payment failed",
+        ""
+       ],
+       "answer": 0,
+       "why": "With the level at WARNING, INFO messages are dropped; WARNING and above are written."
+      },
+      {
+       "kind": "concept",
+       "prompt": "Which belongs in an environment variable rather than in the code?",
+       "code": null,
+       "options": [
+        "The database password",
+        "The list of URL routes",
+        "A function's default argument",
+        "The app's name in the page title"
+       ],
+       "answer": 0,
+       "why": "Secrets and anything that differs between environments go in the environment, so they never enter the repo."
+      },
+      {
+       "kind": "review",
+       "prompt": "An AI wrote this Dockerfile for a FastAPI app. What's the main problem?",
+       "code": "FROM python:3.13\nWORKDIR /app\nCOPY . .\nRUN pip install -r requirements.txt\nENV API_KEY=sk-live-1234\nCMD [\"uvicorn\", \"main:app\", \"--reload\"]",
+       "options": [
+        "Line 5 bakes a secret into the image, and line 6 uses dev-only `--reload`",
+        "Line 1: `python:3.13` doesn't exist",
+        "Line 2: WORKDIR must be /usr/src",
+        "Nothing is wrong"
+       ],
+       "answer": 0,
+       "why": "Anyone with the image can read `API_KEY`. Pass secrets at run time, drop `--reload` and copy dependency files before the code for faster builds."
+      }
+     ],
+     "skill": null,
+     "docs": "https://docs.python.org/3/howto/logging.html",
+     "media": []
     }
    ]
   }

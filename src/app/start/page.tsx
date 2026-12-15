@@ -7,9 +7,15 @@ import { PUBLIC_PATHS } from "@/server/views";
 
 export const dynamic = "force-dynamic";
 
-export default async function StartPage() {
+/** Where a new learner goes after setup. Only these pages are allowed, so the link can't send anyone elsewhere. */
+const NEXT = ["/check", "/plan/job", "/plan", "/roadmap"] as const;
+type Next = (typeof NEXT)[number];
+
+export default async function StartPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+  const { next: raw } = await searchParams;
+  const next: Next = (NEXT as readonly string[]).includes(raw ?? "") ? (raw as Next) : "/check";
   const session = await getServerSession();
-  if (session && (await getEnrollment(session.user.id))) redirect("/today");
+  if (session && (await getEnrollment(session.user.id))) redirect(next === "/check" ? "/today" : next);
   return (
     <div className="min-h-screen">
       <header className="border-b-[1.5px] border-ink bg-paper">
@@ -17,7 +23,7 @@ export default async function StartPage() {
           <Logo />
         </div>
       </header>
-      <StartFlow paths={PUBLIC_PATHS} hasSession={Boolean(session)} />
+      <StartFlow paths={PUBLIC_PATHS} hasSession={Boolean(session)} next={next} />
     </div>
   );
 }

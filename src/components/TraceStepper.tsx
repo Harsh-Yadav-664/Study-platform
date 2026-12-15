@@ -12,19 +12,19 @@ export function TraceStepper({ trace }: { trace: Skill["trace"] }) {
     <div className="sheet p-5">
       <div className="flex items-center justify-between gap-3">
         <p className="kicker">Trace it · {trace.title}</p>
-        <p className="font-mono text-[12px] text-ink-3">
+        <p className="font-mono text-[13px] text-ink-3">
           step {i + 1} / {trace.steps.length}
         </p>
       </div>
       <div className="mt-3 grid md:grid-cols-[1.3fr_1fr] gap-4">
-        <CodeBlock code={trace.code} highlight={step.line} className="text-[13.5px]" />
+        <CodeBlock code={trace.code} highlight={step.line} className="text-[14.5px]" />
         <div className="space-y-3">
           <div>
             <p className="kicker mb-1">Variables now</p>
             {vars.length === 0 ? (
-              <p className="text-[13px] text-ink-3">none yet</p>
+              <p className="text-[14px] text-ink-3">none yet</p>
             ) : (
-              <table className="w-full font-mono text-[13px] border-collapse">
+              <table className="w-full font-mono text-[14px] border-collapse">
                 <tbody>
                   {vars.map(([k, val]) => (
                     <tr key={k} className="border-b border-rule">
@@ -39,10 +39,10 @@ export function TraceStepper({ trace }: { trace: Skill["trace"] }) {
           {step.out !== undefined && step.out !== "" && (
             <div>
               <p className="kicker mb-1">Printed so far</p>
-              <pre className="font-mono text-[13px] bg-white border border-rule px-2 py-1 whitespace-pre-wrap">{step.out}</pre>
+              <pre className="font-mono text-[14px] bg-white border border-rule px-2 py-1 whitespace-pre-wrap">{step.out}</pre>
             </div>
           )}
-          <p className="margin-note text-[16px]">{step.note}</p>
+          <p className="margin-note text-[17px]">{step.note}</p>
         </div>
       </div>
       <div className="mt-4 flex gap-3">

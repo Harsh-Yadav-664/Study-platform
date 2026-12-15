@@ -87,7 +87,7 @@ export function JobPlanner({ hasPlan }: { hasPlan: boolean }) {
         </label>
         <textarea
           id="jd-text"
-          className="field mt-2 !h-[200px] font-sans text-[14.5px] leading-relaxed resize-y"
+          className="field mt-2 !h-[200px] font-sans text-[15.5px] leading-relaxed resize-y"
           placeholder="Paste the requirements part of a job ad here."
           value={text}
           maxLength={MAX}
@@ -97,11 +97,11 @@ export function JobPlanner({ hasPlan }: { hasPlan: boolean }) {
           <button type="button" className="btn" onClick={analyze} disabled={pending || text.trim().length < 40}>
             {result ? "Read it again" : "Find my gaps"}
           </button>
-          <p className="text-[13px] text-ink-3">
+          <p className="text-[14px] text-ink-3">
             Read with a fixed word list on our server, then thrown away. It isn&apos;t saved or sent to an AI.
           </p>
           {hasPlan && !result && (
-            <button type="button" className="link-quiet text-[13px] ml-auto" onClick={drop} disabled={pending}>
+            <button type="button" className="link-quiet text-[14px] ml-auto" onClick={drop} disabled={pending}>
               Drop my job plan
             </button>
           )}
@@ -111,7 +111,7 @@ export function JobPlanner({ hasPlan }: { hasPlan: boolean }) {
       {result && (
         <section className="space-y-6">
           {result.areas.length === 0 ? (
-            <p className="dashed p-5 text-[15px]">
+            <p className="dashed p-5 text-[16px]">
               Nothing in that text matches what we teach yet. Try pasting the skills or requirements section.
             </p>
           ) : (
@@ -135,28 +135,28 @@ export function JobPlanner({ hasPlan }: { hasPlan: boolean }) {
                           onChange={() => toggle(a.id)}
                         />
                         <div className="flex-1 min-w-0">
-                          <label htmlFor={`area-${a.id}`} className="font-semibold text-[15.5px] cursor-pointer">
+                          <label htmlFor={`area-${a.id}`} className="font-semibold text-[16.5px] cursor-pointer">
                             {a.label}
                           </label>
-                          <p className="font-mono text-[11.5px] text-ink-3 mt-0.5">matched: {a.hits.join(", ")}</p>
+                          <p className="font-mono text-[12.5px] text-ink-3 mt-0.5">matched: {a.hits.join(", ")}</p>
                           <div className="mt-2 max-w-[360px]">
                             <div className="meter">
                               <i style={{ width: `${pct}%` }} />
                             </div>
-                            <p className="mt-1 font-mono text-[12px] text-ink-3">
+                            <p className="mt-1 font-mono text-[13px] text-ink-3">
                               {a.covered} of {a.total} covered
                             </p>
                           </div>
                           <details className="mt-2">
-                            <summary className="text-[13px] link-quiet cursor-pointer">What this covers</summary>
-                            <ul className="mt-2 text-[14px] space-y-1">
+                            <summary className="text-[14px] link-quiet cursor-pointer">What this covers</summary>
+                            <ul className="mt-2 text-[15px] space-y-1">
                               {a.topics.map((t) => (
                                 <li key={t.id} className="flex gap-2 items-baseline">
                                   <span className={`sw sw-${t.state === "new" ? "new" : t.state === "done" ? "done" : "skip"}`} aria-hidden />
                                   <Link href={`/roadmap/${t.id}`} className="hover:text-red transition-colors">
                                     {t.title}
                                   </Link>
-                                  <span className="font-mono text-[11.5px] text-ink-4">
+                                  <span className="font-mono text-[12.5px] text-ink-4">
                                     {t.trackTitle}
                                     {STATE_TEXT[t.state] ? ` · ${STATE_TEXT[t.state]}` : ""}
                                   </span>
@@ -168,7 +168,7 @@ export function JobPlanner({ hasPlan }: { hasPlan: boolean }) {
                                   <Link href={`/learn/${s.id}`} className="hover:text-red transition-colors">
                                     {s.title}
                                   </Link>
-                                  <span className="font-mono text-[11.5px] text-ink-4">practice{s.status === "known" ? " · proven" : ""}</span>
+                                  <span className="font-mono text-[12.5px] text-ink-4">practice{s.status === "known" ? " · proven" : ""}</span>
                                 </li>
                               ))}
                             </ul>
@@ -185,7 +185,7 @@ export function JobPlanner({ hasPlan }: { hasPlan: boolean }) {
           {(result.untaught.length > 0 || result.pending.length > 0) && (
             <div className="dashed p-5">
               <p className="kicker">Not taught here yet</p>
-              <p className="text-[14px] text-ink-2 mt-1">The ad asks for these too. Plan time for them elsewhere.</p>
+              <p className="text-[15px] text-ink-2 mt-1">The ad asks for these too. Plan time for them elsewhere.</p>
               <ul className="mt-3 flex flex-wrap gap-2">
                 {[...result.pending, ...result.untaught].map((u) => (
                   <li key={u.id} className="tag" title={`matched: ${u.hits.join(", ")}`}>
@@ -202,9 +202,9 @@ export function JobPlanner({ hasPlan }: { hasPlan: boolean }) {
                 <legend className="kicker">How deep</legend>
                 <div className="mt-2 grid sm:grid-cols-3 gap-2.5">
                   {(Object.keys(GOAL_TEXT) as Goal[]).map((g) => (
-                    <button key={g} type="button" className="choice !font-sans !text-[14px] flex-col !gap-0.5" data-selected={goal === g} onClick={() => setGoal(g)}>
+                    <button key={g} type="button" className="choice !font-sans !text-[15px] flex-col !gap-0.5" data-selected={goal === g} onClick={() => setGoal(g)}>
                       <b>{GOAL_TEXT[g].title}</b>
-                      <span className="text-ink-3 text-[13px]">{GOAL_TEXT[g].note}</span>
+                      <span className="text-ink-3 text-[14px]">{GOAL_TEXT[g].note}</span>
                     </button>
                   ))}
                 </div>
@@ -267,7 +267,7 @@ export function JobPlanner({ hasPlan }: { hasPlan: boolean }) {
                 <button type="button" className="btn" onClick={build} disabled={pending || picked.size === 0}>
                   {hasPlan ? "Replace my job plan" : "Build a plan for this job"}
                 </button>
-                <p className="text-[13px] text-ink-3">
+                <p className="text-[14px] text-ink-3">
                   {picked.size} area{picked.size === 1 ? "" : "s"} · it runs next to your other plans on Today.
                 </p>
               </div>
@@ -276,8 +276,8 @@ export function JobPlanner({ hasPlan }: { hasPlan: boolean }) {
         </section>
       )}
 
-      {error && <p className="text-[14px] text-red">{error}</p>}
-      {saved && <p className="text-[14px] font-semibold">{saved}</p>}
+      {error && <p className="text-[15px] text-red">{error}</p>}
+      {saved && <p className="text-[15px] font-semibold">{saved}</p>}
     </div>
   );
 }

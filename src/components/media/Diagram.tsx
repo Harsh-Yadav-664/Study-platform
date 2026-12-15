@@ -133,7 +133,7 @@ export function Diagram({ d }: { d: DiagramMedia }) {
           })}
         </svg>
       </div>
-      <figcaption className="mt-2 text-[13.5px] text-ink-2">
+      <figcaption className="mt-2 text-[14.5px] text-ink-2">
         <span className="font-semibold text-ink">{d.title}.</span> {d.caption}
       </figcaption>
     </figure>

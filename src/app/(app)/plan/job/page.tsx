@@ -15,7 +15,7 @@ export default async function JobPlanPage() {
       <h1 className="display text-[38px] md:text-[46px] mt-2">
         Paste the job ad. <em>See the gap.</em>
       </h1>
-      <p className="mt-3 text-[15.5px] text-ink-2 max-w-[62ch]">
+      <p className="mt-3 text-[16.5px] text-ink-2 max-w-[62ch]">
         We match the ad against what this site teaches, show what you already cover, and say plainly what it asks for that
         we don&apos;t teach yet. Then build a plan for the rest, in the days you have.
       </p>

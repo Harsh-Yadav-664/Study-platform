@@ -40,7 +40,7 @@ export function DrillPlayer({ view }: { view: DrillView }) {
           {right} of {view.items.length} <em>solved alone.</em>
         </h1>
         {view.context === "prove" && last && (
-          <p className="mt-4 flex items-center gap-2 text-[16px]">
+          <p className="mt-4 flex items-center gap-2 text-[17px]">
             <Swatch status={last.skillStatus} /> This skill is now <b>{STATUS_LABEL[last.skillStatus]}</b>.
             {last.skillStatus !== "known" && " Do its lesson ladder, and it'll come back for review."}
           </p>
@@ -62,7 +62,7 @@ export function DrillPlayer({ view }: { view: DrillView }) {
       <p className="kicker">
         {view.title} · {i + 1} of {view.items.length}
       </p>
-      <p className="mt-2 text-[14px] text-ink-3 max-w-[70ch]">{view.subtitle}</p>
+      <p className="mt-2 text-[15px] text-ink-3 max-w-[70ch]">{view.subtitle}</p>
       <div className="mt-6 flex items-center gap-3">
         <span className="tag">SOLO · {current.skillTitle.toUpperCase()}</span>
       </div>

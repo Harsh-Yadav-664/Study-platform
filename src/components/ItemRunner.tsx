@@ -149,7 +149,7 @@ export function ItemRunner({
                 style={right === undefined ? undefined : { background: right ? "var(--color-moss-soft)" : "var(--color-red-soft)" }}
               >
                 <span className="w-9 flex items-center justify-center border-r border-rule font-mono text-xs text-ink-3">{i + 1}</span>
-                <code className="flex-1 px-3 py-2 font-mono text-[14px] whitespace-pre overflow-x-auto">{line.text}</code>
+                <code className="flex-1 px-3 py-2 font-mono text-[15px] whitespace-pre overflow-x-auto">{line.text}</code>
                 {!locked && (
                   <span className="flex flex-col border-l border-rule">
                     <button
@@ -199,7 +199,7 @@ export function ItemRunner({
             }}
             height={300}
           />
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-ink-3 font-mono">
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px] text-ink-3 font-mono">
             <span>{item.visibleTests.length} visible test{item.visibleTests.length === 1 ? "" : "s"}</span>
             <span>+ {item.hiddenTestCount} hidden</span>
             {item.needsNumpy && <span>uses numpy (first run downloads it)</span>}
@@ -234,7 +234,7 @@ export function ItemRunner({
         {result?.soloCounted && <span className="font-mono text-xs text-moss">+1 solved alone</span>}
       </div>
 
-      {error && <p className="mt-4 border-l-4 border-red pl-3 text-[14px] text-ink-2">{error}</p>}
+      {error && <p className="mt-4 border-l-4 border-red pl-3 text-[15px] text-ink-2">{error}</p>}
 
       {g && <Feedback result={result!} itemKind={item.kind} />}
 
@@ -255,7 +255,7 @@ export function ItemRunner({
           return helpTarget ? createPortal(panel, helpTarget) : panel;
         })()}
       {solo && context !== "interview" && (
-        <p className="mt-8 text-[13px] text-ink-3 font-mono">SOLO: no hints, no coach. That&apos;s what makes this count.</p>
+        <p className="mt-8 text-[14px] text-ink-3 font-mono">SOLO: no hints, no coach. That&apos;s what makes this count.</p>
       )}
     </div>
   );
@@ -270,11 +270,11 @@ function swap<T>(arr: T[], a: number, b: number): T[] {
 function ErrorExplain({ error }: { error: { type: string; message: string; line: number | null } }) {
   return (
     <div className="border-l-4 border-red bg-red-soft/50 px-4 py-3">
-      <p className="font-mono text-[13.5px]">
+      <p className="font-mono text-[14.5px]">
         {error.type}
         {error.line ? ` (line ${error.line})` : ""}: {error.message}
       </p>
-      {ERROR_MEANINGS[error.type] && <p className="mt-1 text-[14px] text-ink-2">{ERROR_MEANINGS[error.type]}</p>}
+      {ERROR_MEANINGS[error.type] && <p className="mt-1 text-[15px] text-ink-2">{ERROR_MEANINGS[error.type]}</p>}
     </div>
   );
 }
@@ -289,7 +289,7 @@ function BrowserRunPanel({ run }: { run: BrowserRunOutcome }) {
     <div className="mt-3 space-y-2">
       {r.error && <ErrorExplain error={r.error} />}
       {r.tests.length > 0 && (
-        <ul className="font-mono text-[13px] space-y-1">
+        <ul className="font-mono text-[14px] space-y-1">
           {r.tests.map((t) => (
             <li key={t.name} className="flex gap-2">
               <span className={t.passed ? "text-moss" : "text-red"}>{t.passed ? "✓" : "✗"}</span>
@@ -300,10 +300,10 @@ function BrowserRunPanel({ run }: { run: BrowserRunOutcome }) {
         </ul>
       )}
       {r.stdout && (
-        <pre className="sheet-soft px-3 py-2 font-mono text-[13px] whitespace-pre-wrap max-h-40 overflow-auto">{r.stdout}</pre>
+        <pre className="sheet-soft px-3 py-2 font-mono text-[14px] whitespace-pre-wrap max-h-40 overflow-auto">{r.stdout}</pre>
       )}
       <DiagnosisNotes items={diagnose(r)} />
-      <p className="text-[12.5px] text-ink-3">Practice run in your browser. Only &ldquo;Submit&rdquo; counts, and it also runs the hidden tests.</p>
+      <p className="text-[13.5px] text-ink-3">Practice run in your browser. Only &ldquo;Submit&rdquo; counts, and it also runs the hidden tests.</p>
     </div>
   );
 }
@@ -314,10 +314,10 @@ function DiagnosisNotes({ items }: { items: Diagnosis[] }) {
   return (
     <div className="border-l-2 border-ink pl-3 enter">
       <p className="kicker mb-1">Worth a look</p>
-      <ul className="space-y-1.5 text-[14.5px] text-ink-2">
+      <ul className="space-y-1.5 text-[15.5px] text-ink-2">
         {items.slice(0, 2).map((d) => (
           <li key={d.tag}>
-            {d.line ? <span className="font-mono text-[12px] text-ink-3 mr-1.5">line {d.line}</span> : null}
+            {d.line ? <span className="font-mono text-[13px] text-ink-3 mr-1.5">line {d.line}</span> : null}
             {d.ask}
           </li>
         ))}
@@ -330,10 +330,10 @@ function Feedback({ result, itemKind }: { result: SubmitResult; itemKind: Public
   const g = result.grade;
   return (
     <div className="mt-6 max-w-[760px] space-y-3 enter">
-      {g.judgeMessage && <p className="border-l-4 border-red pl-3 text-[14px]">{g.judgeMessage}</p>}
+      {g.judgeMessage && <p className="border-l-4 border-red pl-3 text-[15px]">{g.judgeMessage}</p>}
       {g.error && <ErrorExplain error={g.error} />}
       {g.tests && g.tests.length > 0 && (
-        <ul className="font-mono text-[13px] space-y-1">
+        <ul className="font-mono text-[14px] space-y-1">
           {g.tests.map((t, i) => (
             <li key={i} className="flex gap-2">
               <span className={t.passed ? "text-moss" : "text-red"}>{t.passed ? "✓" : "✗"}</span>
@@ -347,24 +347,24 @@ function Feedback({ result, itemKind }: { result: SubmitResult; itemKind: Public
         </ul>
       )}
       {g.stdout && itemKind === "code" && (
-        <pre className="sheet-soft px-3 py-2 font-mono text-[13px] whitespace-pre-wrap max-h-40 overflow-auto">{g.stdout}</pre>
+        <pre className="sheet-soft px-3 py-2 font-mono text-[14px] whitespace-pre-wrap max-h-40 overflow-auto">{g.stdout}</pre>
       )}
       {!result.interviewHeld && <DiagnosisNotes items={g.diagnosis ?? []} />}
-      {g.feedback && <p className="text-[15px]">{g.feedback}</p>}
+      {g.feedback && <p className="text-[16px]">{g.feedback}</p>}
       {g.explanation && (
         <div className="sheet-soft px-4 py-3">
           <p className="kicker mb-1">Why</p>
-          <p className="text-[15px] text-ink-2">{g.explanation}</p>
+          <p className="text-[16px] text-ink-2">{g.explanation}</p>
         </div>
       )}
       {g.sample && (
         <div className="sheet-soft px-4 py-3">
           <p className="kicker mb-1">One good answer</p>
-          <p className="text-[15px] text-ink-2 italic">{g.sample}</p>
+          <p className="text-[16px] text-ink-2 italic">{g.sample}</p>
         </div>
       )}
       {!result.firstTry && !result.interviewHeld && (
-        <p className="text-[12.5px] text-ink-3">Retries help you learn, but only your first try moves your map.</p>
+        <p className="text-[13.5px] text-ink-3">Retries help you learn, but only your first try moves your map.</p>
       )}
     </div>
   );
@@ -473,7 +473,7 @@ function HelpPanel({
   return (
     <div className={inPane ? "enter" : "mt-10 border-t-[1.5px] border-dashed border-ink pt-5 max-w-[760px]"}>
       {!inPane && <p className="kicker">Coach</p>}
-      <p className={`text-[13px] text-ink-3 ${inPane ? "" : "mt-1"}`}>
+      <p className={`text-[14px] text-ink-3 ${inPane ? "" : "mt-1"}`}>
         Hints first, one at a time{item.hasApproaches ? ", then the ways to solve it" : ""}. The answer comes last, and it&apos;s your call.
       </p>
       <ol className="help-track mt-3" aria-label="Help so far">
@@ -486,7 +486,7 @@ function HelpPanel({
       {hints.length > 0 && (
         <ol className="mt-4 space-y-3">
           {hints.map((h, i) => (
-            <li key={i} className="margin-note text-[16px] enter">
+            <li key={i} className="margin-note text-[17px] enter">
               <span className="kicker not-italic block mb-0.5">{labels[i]}</span>
               {h}
             </li>
@@ -499,15 +499,15 @@ function HelpPanel({
           <ol className="space-y-2.5">
             {approaches.map((a, i) => (
               <li key={a.name} className="sheet-soft px-3 py-2.5">
-                <p className="text-[14.5px] font-semibold">
+                <p className="text-[15.5px] font-semibold">
                   {i + 1}. {a.name}
-                  {a.cost && <span className="font-mono font-normal text-[12px] text-ink-3 ml-2">{a.cost}</span>}
+                  {a.cost && <span className="font-mono font-normal text-[13px] text-ink-3 ml-2">{a.cost}</span>}
                 </p>
-                <p className="mt-0.5 text-[14px] text-ink-2">{a.idea}</p>
+                <p className="mt-0.5 text-[15px] text-ink-2">{a.idea}</p>
               </li>
             ))}
           </ol>
-          {!solution && <p className="mt-2 text-[12.5px] text-ink-3">Pick one and try coding it. The answer is still there if you need it.</p>}
+          {!solution && <p className="mt-2 text-[13.5px] text-ink-3">Pick one and try coding it. The answer is still there if you need it.</p>}
         </div>
       )}
       <div className="mt-4 flex flex-wrap gap-3 items-center">
@@ -522,14 +522,14 @@ function HelpPanel({
           </button>
         )}
         {answerReady && !solution && !confirming && (
-          <button type="button" className="link-quiet text-[13px]" onClick={() => setConfirming(true)} disabled={pending}>
+          <button type="button" className="link-quiet text-[14px]" onClick={() => setConfirming(true)} disabled={pending}>
             Show the answer
           </button>
         )}
       </div>
       <div className="reveal" data-open={confirming}>
         <div>
-          <div className="mt-3 dashed p-3 text-[13.5px]">
+          <div className="mt-3 dashed p-3 text-[14.5px]">
             <p>
               {approaches
                 ? "One of the approaches above may be enough to write it yourself, and that's what makes it stick. Your call."
@@ -546,16 +546,16 @@ function HelpPanel({
           </div>
         </div>
       </div>
-      {msg && <p className="mt-3 text-[14px] text-ink-2">{msg}</p>}
+      {msg && <p className="mt-3 text-[15px] text-ink-2">{msg}</p>}
       {solution && (
         <div className="mt-4 enter">
           <p className="kicker mb-1">The answer</p>
           {item.kind === "code" || item.kind === "order" ? (
-            <CodeBlock code={solution} className="text-[13px]" />
+            <CodeBlock code={solution} className="text-[14px]" />
           ) : (
-            <p className="sheet-soft px-3 py-2 text-[14.5px]">{solution}</p>
+            <p className="sheet-soft px-3 py-2 text-[15.5px]">{solution}</p>
           )}
-          <p className="mt-2 text-[12.5px] text-ink-3">
+          <p className="mt-2 text-[13.5px] text-ink-3">
             {item.kind === "code" ? "Read it, close it, then write it again from memory. " : ""}This one counts as practice, not proof.
             {transfer && onSolutionSeen ? " Next up: the same idea on a new problem, so it sticks." : ""}
           </p>
@@ -567,11 +567,11 @@ function HelpPanel({
           <div className="mb-3 space-y-3">
             {thread.map((m, i) =>
               m.who === "you" ? (
-                <p key={i} className="text-[14px] text-ink-3">
+                <p key={i} className="text-[15px] text-ink-3">
                   You: {m.text}
                 </p>
               ) : (
-                <p key={i} className="margin-note text-[16px] whitespace-pre-line enter">
+                <p key={i} className="margin-note text-[17px] whitespace-pre-line enter">
                   {m.text}
                 </p>
               )

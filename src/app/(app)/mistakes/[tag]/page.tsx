@@ -19,17 +19,17 @@ export default async function MistakePracticePage({
   if (!v) notFound();
   return (
     <div className="mx-auto max-w-[900px] px-5 md:px-8 py-10">
-      <Link href="/mistakes" className="link-quiet text-[13.5px]">
+      <Link href="/mistakes" className="link-quiet text-[14.5px]">
         ← Mistake notebook
       </Link>
       <p className="kicker mt-6">Fix the habit</p>
       <h1 className="display text-[32px] md:text-[38px] mt-2">{v.label}</h1>
-      {v.why && <p className="mt-3 text-[15px] text-ink-2 max-w-[62ch]">{v.why}</p>}
+      {v.why && <p className="mt-3 text-[16px] text-ink-2 max-w-[62ch]">{v.why}</p>}
       {v.item ? (
         <div className="mt-8">
           <ItemRunner key={v.item.id} item={v.item} context="lesson" />
           {v.count > 1 && (
-            <p className="mt-8 text-[13.5px] text-ink-3">
+            <p className="mt-8 text-[14.5px] text-ink-3">
               Exercise {v.index + 1} of {v.count}.{" "}
               <Link href={`/mistakes/${v.tag}?n=${v.index + 1}`} className="link-quiet">
                 Another one →

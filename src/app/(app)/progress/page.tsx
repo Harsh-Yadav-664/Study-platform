@@ -17,10 +17,10 @@ export default async function ProgressPage() {
         <Link href="/map" className="sheet p-5 flex flex-col gap-3 lift">
           <span className="display text-[24px]">Skill map</span>
           <MapMeter known={v.counts.known} shaky={v.counts.shaky} total={v.counts.total} />
-          <span className="font-mono text-[12px] text-ink-3">
+          <span className="font-mono text-[13px] text-ink-3">
             {v.counts.known} proven · {v.counts.shaky} shaky · {v.counts.notLearned} to learn
           </span>
-          <span className="text-[14.5px] text-ink-2">Every skill on your path, and which ones a solo check has proven.</span>
+          <span className="text-[15.5px] text-ink-2">Every skill on your path, and which ones a solo check has proven.</span>
         </Link>
         <Link href="/proof" className="sheet p-5 flex flex-col gap-3 lift">
           <span className="display text-[24px]">Proof</span>
@@ -28,15 +28,19 @@ export default async function ProgressPage() {
             {v.solo.solvedAlone}
             <span className="text-[18px] text-ink-3 font-sans"> / {v.solo.attempted} first tries</span>
           </span>
-          <span className="text-[14.5px] text-ink-2">Questions you solved alone, first try, no hints. The record you can show.</span>
+          <span className="text-[15.5px] text-ink-2">Questions you solved alone, first try, no hints. The record you can show.</span>
+        </Link>
+        <Link href="/mistakes" className="sheet p-5 flex flex-col gap-3 lift">
+          <span className="display text-[24px]">Your mistakes</span>
+          <span className="text-[15.5px] text-ink-2">
+            The slips you repeat, like off-by-one slices or a mutable default, each with your own code and an exercise aimed at it.
+          </span>
+        </Link>
+        <Link href="/tracks" className="sheet p-5 flex flex-col gap-3 lift">
+          <span className="display text-[24px]">Roadmap progress</span>
+          <span className="text-[15.5px] text-ink-2">Topics done and skills proven in each subject: Python, AI and ML, DSA. Switch your focus here.</span>
         </Link>
       </div>
-      <p className="mt-6 text-[14px] text-ink-3">
-        Studying more than one subject?{" "}
-        <Link href="/tracks" className="link-quiet">
-          See every track
-        </Link>
-      </p>
     </div>
   );
 }

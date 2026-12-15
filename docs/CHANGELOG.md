@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-15 (v4, easier to find, easier to read, Python complete)
+
+- **Home page rebuilt to sell the product.** A playable "What does this print?" question in the hero, the three ways to plan (fitted to you, the full roadmap, from a job ad) each with a small preview, the time-sizing idea, how lessons work, why people quit coding sites and what we do instead, every Python stage linked to the syllabus, the subjects and their status, and short answers to common questions. No pricing yet. A sticky header and a footer link to every public page.
+- **Public syllabus** at `/syllabus` (and `?track=ai-ml`): every stage and topic with what it covers, its level and time. Titles and covers only; no answers.
+- **Features you can see.** "Plan from a job ad" starts from the home page (`/start?next=/plan/job` runs the two setup questions, then opens the job planner). The check's results, Today (with no plan yet) and the roadmap now show the three ways to plan as cards. Today's side column links every roadmap and practice tool. Practice links the hands-on lessons; Progress links the mistake notebook and roadmap progress.
+- **Roadmap page.** The small For me / Everything tabs became three cards (Fitted to me, Everything in order, From a job ad), plus a row of links and a stage jump list. Fixed: the page asked learners who had taken the check to take it.
+- **Readability.** Text sizes raised across the app (body 16px, small labels 11.5px or more). Inline code is a light highlight instead of a boxed chip.
+- **Lessons.** The guess-first step needs a guess (or "Skip the guess") before moving on. The repeated "Guess before we explain anything." line was removed from 41 prompts. On phones, Theory no longer opens by itself over the question; a line offers it instead. Topic pages fold "What this covers" on phones so the title comes first.
+- **Python track completed.** Two new stages and one new topic, 13 topics in all (now 15 stages, 102 topics, 507 interview questions, 384 checks):
+  - Coding rounds in Python: built-ins and idioms that save time, common problem patterns, output-prediction traps, bitwise tricks, Python compared with Java, C++ and JavaScript, and solving out loud.
+  - Build real things: a command-line to-do app, safe file automation, responsible web scraping, databases with sqlite3 and an ORM, secure Python, and shipping (config, logging, Docker, CI, hosting).
+  - What changed in Python 3.11 to 3.14.
+- No payments or plan limits were added.
+
 ## 2026-12-14 (v3, tracks: Python and AI/ML)
 
 - **Tracks.** Subjects plug into one engine (`src/content/tracks.ts`): Python, AI and ML, DSA in Python. Each roadmap lives in `content-src/roadmaps/<track>/` and builds to `src/content/roadmap/<track>.json`; topic ids are unique across tracks. `/tracks` sets the learner's focus; `/roadmap` and `/plan` switch track with `?track=`. Plans are kept per track (migration `0003_study_plans_per_track`), and Today merges the day's blocks from every plan.

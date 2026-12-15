@@ -19,7 +19,10 @@ describe("job description → skill gap", () => {
 
   it("lists what isn't taught here instead of pretending", () => {
     const a = analyzeJd(JD, real);
-    expect(a.untaught.map((u) => u.id)).toEqual(expect.arrayContaining(["sql", "containers", "cloud"]));
+    expect(a.untaught.map((u) => u.id)).toEqual(expect.arrayContaining(["cloud"]));
+    // taught since the projects stage: databases from Python, Docker and CI
+    expect(a.areas.map((x) => x.id)).toEqual(expect.arrayContaining(["databases", "shipping"]));
+    expect(analyzeJd("Kubernetes and Helm", real).untaught.map((u) => u.id)).toContain("containers");
   });
 
   it("maps every matched area to real topics or practice skills", () => {
@@ -41,7 +44,8 @@ describe("job description → skill gap", () => {
 
   it("handles symbols like c++ and ci/cd", () => {
     const a = analyzeJd("C++ and CI/CD experience", real);
-    expect(a.untaught.map((u) => u.id)).toEqual(expect.arrayContaining(["other-languages", "ci-cd"]));
+    expect(a.untaught.map((u) => u.id)).toContain("other-languages");
+    expect(a.areas.map((x) => x.id)).toContain("shipping");
   });
 
   it("puts areas with no built topics in pending, so nothing is silently dropped", () => {

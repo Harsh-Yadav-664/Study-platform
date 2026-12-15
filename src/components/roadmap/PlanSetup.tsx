@@ -44,9 +44,9 @@ export function PlanSetup({
         <legend className="kicker">Goal</legend>
         <div className="mt-2 grid sm:grid-cols-3 gap-2.5">
           {(Object.keys(GOAL_TEXT) as Goal[]).map((g) => (
-            <button key={g} type="button" className="choice !font-sans !text-[14px] flex-col !gap-0.5" data-selected={goal === g} onClick={() => setGoal(g)}>
+            <button key={g} type="button" className="choice !font-sans !text-[15px] flex-col !gap-0.5" data-selected={goal === g} onClick={() => setGoal(g)}>
               <b>{GOAL_TEXT[g].title}</b>
-              <span className="text-ink-3 text-[13px]">{GOAL_TEXT[g].note}</span>
+              <span className="text-ink-3 text-[14px]">{GOAL_TEXT[g].note}</span>
             </button>
           ))}
         </div>
@@ -97,13 +97,13 @@ export function PlanSetup({
       <fieldset>
         <legend className="kicker">Path</legend>
         <div className="mt-2 grid sm:grid-cols-2 gap-2.5">
-          <button type="button" className="choice !font-sans !text-[14px] flex-col !gap-0.5" data-selected={source === "mine"} onClick={() => setSource("mine")}>
+          <button type="button" className="choice !font-sans !text-[15px] flex-col !gap-0.5" data-selected={source === "mine"} onClick={() => setSource("mine")}>
             <b>Fitted to me</b>
-            <span className="text-ink-3 text-[13px]">Skim what you&apos;ve proven, spend the time on the rest</span>
+            <span className="text-ink-3 text-[14px]">Skim what you&apos;ve proven, spend the time on the rest</span>
           </button>
-          <button type="button" className="choice !font-sans !text-[14px] flex-col !gap-0.5" data-selected={source === "everyone"} onClick={() => setSource("everyone")}>
+          <button type="button" className="choice !font-sans !text-[15px] flex-col !gap-0.5" data-selected={source === "everyone"} onClick={() => setSource("everyone")}>
             <b>Full roadmap</b>
-            <span className="text-ink-3 text-[13px]">Every topic in order, the same for everyone</span>
+            <span className="text-ink-3 text-[14px]">Every topic in order, the same for everyone</span>
           </button>
         </div>
       </fieldset>
@@ -112,9 +112,9 @@ export function PlanSetup({
         <button type="button" className="btn" onClick={save} disabled={pending}>
           {initial ? "Rebuild my plan" : "Build my plan"}
         </button>
-        <p className="text-[13px] text-ink-3">Day 1 starts today. Rebuilding starts the count again.</p>
+        <p className="text-[14px] text-ink-3">Day 1 starts today. Rebuilding starts the count again.</p>
       </div>
-      {error && <p className="text-[14px] text-red">{error}</p>}
+      {error && <p className="text-[15px] text-red">{error}</p>}
     </div>
   );
 }

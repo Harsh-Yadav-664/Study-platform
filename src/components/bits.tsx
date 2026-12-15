@@ -24,7 +24,7 @@ export function MapMeter({ known, shaky, total }: { known: number; shaky: number
 export function JudgeNotice({ judge }: { judge: "judge0" | "local" | "off" }) {
   if (judge !== "off") return null;
   return (
-    <div className="dashed p-4 text-[14px]">
+    <div className="dashed p-4 text-[15px]">
       <b>Code checking is off on this server.</b> Multiple-choice, ordering and explain steps work. Writing code needs a
       code checker: run <code className="font-mono">npm run demo</code> locally, or set <code className="font-mono">JUDGE0_URL</code> in production.
     </div>
