@@ -7,6 +7,8 @@ import { packs as intermediate } from "./skills/intermediate";
 import { packs as dsaA } from "./skills/dsa-a";
 import { packs as dsaB } from "./skills/dsa-b";
 import { packs as ml } from "./skills/ml";
+import { packs as mlAlgosA } from "./skills/ml-algos-a";
+import { packs as mlAlgosB } from "./skills/ml-algos-b";
 
 export const ALL_PACKS: SkillPack[] = [
   ...foundationsA,
@@ -17,6 +19,8 @@ export const ALL_PACKS: SkillPack[] = [
   ...dsaA,
   ...dsaB,
   ...ml,
+  ...mlAlgosA,
+  ...mlAlgosB,
 ];
 
 export const PATHS: PathDef[] = [

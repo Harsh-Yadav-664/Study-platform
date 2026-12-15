@@ -1,0 +1,52 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ItemRunner } from "@/components/ItemRunner";
+import { requireEnrolledUser } from "@/server/page-auth";
+import { getMistakePractice } from "@/server/mistakes";
+
+export default async function MistakePracticePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ tag: string }>;
+  searchParams: Promise<{ n?: string | string[] }>;
+}) {
+  const [{ tag }, sp] = await Promise.all([params, searchParams]);
+  if (!/^[a-z0-9-]{1,40}$/.test(tag)) notFound();
+  const { user } = await requireEnrolledUser();
+  const raw = typeof sp.n === "string" ? Number.parseInt(sp.n, 10) : NaN;
+  const v = await getMistakePractice(user.id, tag, Number.isFinite(raw) ? raw : undefined);
+  if (!v) notFound();
+  return (
+    <div className="mx-auto max-w-[900px] px-5 md:px-8 py-10">
+      <Link href="/mistakes" className="link-quiet text-[13.5px]">
+        ← Mistake notebook
+      </Link>
+      <p className="kicker mt-6">Fix the habit</p>
+      <h1 className="display text-[32px] md:text-[38px] mt-2">{v.label}</h1>
+      {v.why && <p className="mt-3 text-[15px] text-ink-2 max-w-[62ch]">{v.why}</p>}
+      {v.item ? (
+        <div className="mt-8">
+          <ItemRunner key={v.item.id} item={v.item} context="lesson" />
+          {v.count > 1 && (
+            <p className="mt-8 text-[13.5px] text-ink-3">
+              Exercise {v.index + 1} of {v.count}.{" "}
+              <Link href={`/mistakes/${v.tag}?n=${v.index + 1}`} className="link-quiet">
+                Another one →
+              </Link>
+            </p>
+          )}
+        </div>
+      ) : (
+        <p className="mt-8 text-ink-2">
+          No exercise aims at this one yet.{" "}
+          {v.skill ? (
+            <Link href={`/learn/${v.skill.id}`} className="link-quiet">
+              The {v.skill.title} lesson covers it.
+            </Link>
+          ) : null}
+        </p>
+      )}
+    </div>
+  );
+}

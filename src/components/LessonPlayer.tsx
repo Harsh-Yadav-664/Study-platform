@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState } from "react";
-import type { LessonView } from "@/server/views";
+import type { LessonStep, LessonView } from "@/server/views";
+import type { PublicItem } from "@/server/content/public";
 import type { SubmitResult } from "@/server/actions";
 import { ItemRunner } from "./ItemRunner";
 import { Markdown } from "./Markdown";
@@ -14,7 +15,7 @@ import { VideoClip } from "./media/VideoClip";
 
 type Panel = "theory" | "coach" | null;
 
-type Step = { type: "item"; index: number } | { type: "idea" };
+type Step = { type: "item"; index: number } | { type: "idea" } | { type: "trace" };
 
 const ROLE_INTRO: Record<string, { title: string; em: string; margin: string }> = {
   hook: {
@@ -42,6 +43,16 @@ const ROLE_INTRO: Record<string, { title: string; em: string; margin: string }> 
     em: "Is it right?",
     margin: "AI code often looks right and fails on edge cases. Judging it is the skill you'll use most at work.",
   },
+  modify: {
+    title: "Change working code.",
+    em: "Make it do something new.",
+    margin: "Run it first and see what it does now. Then change as little as you can.",
+  },
+  transfer: {
+    title: "Same idea, new problem.",
+    em: "Different clothes.",
+    margin: "Spot which part of the idea you just used applies here. The setting changed; the move didn't.",
+  },
   write: {
     title: "Write it yourself.",
     em: "From a blank-ish page.",
@@ -59,13 +70,18 @@ const ROLE_INTRO: Record<string, { title: string; em: string; margin: string }> 
   },
 };
 
-export function LessonPlayer({ view }: { view: LessonView }) {
+export function LessonPlayer({ view: initial }: { view: LessonView }) {
   const router = useRouter();
+  // Items can grow during the lesson: revealing an answer adds a "same idea, new problem" step.
+  const [lessonSteps, setLessonSteps] = useState<LessonStep[]>(initial.steps);
+  const view = useMemo(() => ({ ...initial, steps: lessonSteps }), [initial, lessonSteps]);
+  const deep = view.route === "deep";
   const steps: Step[] = useMemo(() => {
-    const items = view.steps.map((_, index) => ({ type: "item" as const, index }));
-    const hookCount = view.steps.filter((s) => s.item.role === "hook").length;
-    return [...items.slice(0, hookCount), { type: "idea" as const }, ...items.slice(hookCount)];
-  }, [view.steps]);
+    const items = lessonSteps.map((_, index) => ({ type: "item" as const, index }));
+    const hookCount = lessonSteps.filter((s) => s.item.role === "hook").length;
+    const ideas: Step[] = deep ? [{ type: "idea" }, { type: "trace" }] : [{ type: "idea" }];
+    return [...items.slice(0, hookCount), ...ideas, ...items.slice(hookCount)];
+  }, [lessonSteps, deep]);
 
   const [passed, setPassed] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(view.steps.map((s) => [s.item.id, s.passed]))
@@ -73,7 +89,9 @@ export function LessonPlayer({ view }: { view: LessonView }) {
   const [tried, setTried] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(view.steps.map((s) => [s.item.id, s.tried]))
   );
-  const [ideaSeen, setIdeaSeen] = useState(view.steps.some((s) => s.tried && s.item.role !== "hook"));
+  const [ideaSeen, setIdeaSeen] = useState(initial.steps.some((s) => s.tried && s.item.role !== "hook"));
+  const [traceSeen, setTraceSeen] = useState(initial.steps.some((s) => s.tried && !["hook", "predict"].includes(s.item.role)));
+  const [suggestDeep, setSuggestDeep] = useState(false);
   const [status, setStatus] = useState(view.status);
   const [justAnswered, setJustAnswered] = useState<string | null>(null);
   const center = useRef<HTMLElement>(null);
@@ -84,7 +102,11 @@ export function LessonPlayer({ view }: { view: LessonView }) {
   const [stuck, setStuck] = useState<string | null>(null);
 
   const firstOpen = steps.findIndex((s) =>
-    s.type === "idea" ? !ideaSeen : !(passed[view.steps[s.index].item.id] || (view.steps[s.index].item.role === "hook" && tried[view.steps[s.index].item.id]))
+    s.type === "idea"
+      ? !ideaSeen
+      : s.type === "trace"
+        ? !traceSeen
+        : !(passed[view.steps[s.index].item.id] || (view.steps[s.index].item.role === "hook" && tried[view.steps[s.index].item.id]))
   );
   const [cursor, setCursor] = useState(firstOpen === -1 ? steps.length : Math.max(0, firstOpen));
   const done = cursor >= steps.length;
@@ -94,7 +116,9 @@ export function LessonPlayer({ view }: { view: LessonView }) {
   const isDone = (s: Step) =>
     s.type === "idea"
       ? ideaSeen
-      : Boolean(passed[view.steps[s.index].item.id]) ||
+      : s.type === "trace"
+        ? traceSeen
+        : Boolean(passed[view.steps[s.index].item.id]) ||
         (view.steps[s.index].item.role === "hook" && Boolean(tried[view.steps[s.index].item.id]));
 
   const onResult = (itemId: string, r: SubmitResult) => {
@@ -103,6 +127,19 @@ export function LessonPlayer({ view }: { view: LessonView }) {
     setStatus(r.skillStatus);
     setJustAnswered(itemId);
     setStuck(r.grade.correct ? null : itemId);
+    if (r.suggestDeep && !deep) setSuggestDeep(true);
+  };
+
+  /** After a revealed answer: put the skill's "same idea, new problem" right after this step. */
+  const onSolutionSeen = (transfer: PublicItem | null) => {
+    if (!deep) setSuggestDeep(true);
+    if (!transfer) return;
+    setLessonSteps((list) => {
+      if (list.some((x) => x.item.id === transfer.id)) return list;
+      const at = currentItem ? list.findIndex((x) => x.item.id === currentItem.item.id) : -1;
+      const extra: LessonStep = { item: transfer, label: "Same idea, new problem", passed: false, tried: false };
+      return at === -1 ? [...list, extra] : [...list.slice(0, at + 1), extra, ...list.slice(at + 1)];
+    });
   };
 
   const go = (i: number) => {
@@ -119,7 +156,8 @@ export function LessonPlayer({ view }: { view: LessonView }) {
 
   const roleCount: Record<string, number> = {};
   const labels = steps.map((s) => {
-    if (s.type === "idea") return "The idea, in 3 minutes";
+    if (s.type === "idea") return deep ? "Understand the idea" : "The idea, in 3 minutes";
+    if (s.type === "trace") return "See it run";
     const st = view.steps[s.index];
     const total = view.steps.filter((x) => x.item.role === st.item.role).length;
     roleCount[st.item.role] = (roleCount[st.item.role] ?? 0) + 1;
@@ -156,6 +194,29 @@ export function LessonPlayer({ view }: { view: LessonView }) {
         <p className="mt-3 text-[13px] text-ink-3 hidden lg:block">
           <span className="text-ink-2">Goal:</span> {view.skill.outcome}
         </p>
+        <div className="mt-4 text-[13px] border-t border-dashed border-rule pt-3">
+          <p className="font-mono text-[11.5px] text-ink-3 uppercase tracking-wide">
+            {deep ? "In-depth route" : "Quick route"} · {steps.length} steps
+          </p>
+          <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1">
+            {deep ? (
+              <Link href={`/learn/${view.skill.id}`} className="link-quiet">
+                Back to the quick route
+              </Link>
+            ) : (
+              <>
+                <Link href={`/learn/${view.skill.id}?route=deep`} className="link-quiet" title={`${view.otherRouteSteps} smaller steps`}>
+                  Practise in depth
+                </Link>
+                {status !== "known" && (
+                  <Link href={`/prove/${view.skill.id}`} className="link-quiet" title="Two solo questions. Pass them and the skill turns green.">
+                    Know this? Skip to the solo check
+                  </Link>
+                )}
+              </>
+            )}
+          </p>
+        </div>
         <ol className="mt-5 hidden lg:block">
           {steps.map((s, i) => {
             const d = isDone(s);
@@ -191,7 +252,7 @@ export function LessonPlayer({ view }: { view: LessonView }) {
         {!done && (
           <div className="lesson-bar">
             <span className="tag">
-              STEP {cursor + 1} · {current?.type === "idea" ? "THE IDEA" : currentItem?.label.toUpperCase()}
+              STEP {cursor + 1} · {current?.type === "idea" ? "THE IDEA" : current?.type === "trace" ? "SEE IT RUN" : currentItem?.label.toUpperCase()}
             </span>
             <div className="flex items-center gap-2">
               {view.theory.length > 0 && (
@@ -242,10 +303,12 @@ export function LessonPlayer({ view }: { view: LessonView }) {
                 <p className="kicker mb-1">Think of it like this</p>
                 <p className="font-display italic text-[19px] leading-snug">{view.skill.analogy}</p>
               </div>
-              <div className="mt-8">
-                <p className="text-[13.5px] text-ink-3 mb-3">Step through it one line at a time. Say what each variable holds before you press Next.</p>
-                <TraceStepper trace={view.skill.trace} />
-              </div>
+              {!deep && (
+                <div className="mt-8">
+                  <p className="text-[13.5px] text-ink-3 mb-3">Step through it one line at a time. Say what each variable holds before you press Next.</p>
+                  <TraceStepper trace={view.skill.trace} />
+                </div>
+              )}
               <button
                 className="btn mt-8"
                 onClick={() => {
@@ -254,6 +317,27 @@ export function LessonPlayer({ view }: { view: LessonView }) {
                 }}
               >
                 Got it. Let me try.
+              </button>
+            </div>
+          )}
+
+          {current?.type === "trace" && (
+            <div className="enter max-w-[860px]">
+              <h2 className="display text-[34px] md:text-[40px]">
+                See it run. <em>One line at a time.</em>
+              </h2>
+              <p className="mt-3 mb-6 text-[15px] text-ink-3 max-w-[64ch]">
+                Before each Next, say out loud what every variable will hold. Tracing by hand is the skill that makes the rest easy.
+              </p>
+              <TraceStepper trace={view.skill.trace} />
+              <button
+                className="btn mt-8"
+                onClick={() => {
+                  setTraceSeen(true);
+                  go(cursor + 1);
+                }}
+              >
+                I can trace it. Next.
               </button>
             </div>
           )}
@@ -273,12 +357,23 @@ export function LessonPlayer({ view }: { view: LessonView }) {
                 item={currentItem.item}
                 context="lesson"
                 onResult={(r) => onResult(currentItem.item.id, r)}
+                onSolutionSeen={onSolutionSeen}
                 helpTarget={helpSlot}
               />
               {stuck === currentItem.item.id && coachOk && shown !== "coach" && (
                 <button type="button" className="link-quiet text-[14px] mt-4 enter" onClick={() => setPanel("coach")}>
                   Stuck? Get a hint →
                 </button>
+              )}
+              {suggestDeep && !deep && (
+                <div className="mt-6 dashed p-4 max-w-[680px] enter">
+                  <p className="text-[14.5px]">
+                    This one&apos;s putting up a fight. The in-depth route takes it in smaller steps: see it run, fix a bug, change working code, then build.
+                  </p>
+                  <Link href={`/learn/${view.skill.id}?route=deep`} className="btn btn-paper btn-sm mt-3">
+                    Practise this in depth
+                  </Link>
+                </div>
               )}
               {canAdvance && (
                 <div className="mt-8 flex items-center gap-4">
@@ -295,7 +390,7 @@ export function LessonPlayer({ view }: { view: LessonView }) {
 
           {done && (
             <div className="enter max-w-[680px]">
-              <span className="tag">LADDER DONE</span>
+              <span className="tag">{deep ? "IN-DEPTH ROUTE DONE" : "LESSON DONE"}</span>
               <h2 className="display text-[38px] mt-4">
                 {status === "known" ? (
                   <>
@@ -303,7 +398,7 @@ export function LessonPlayer({ view }: { view: LessonView }) {
                   </>
                 ) : (
                   <>
-                    Ladder finished. <em>Not proven yet.</em>
+                    Lesson finished. <em>Not proven yet.</em>
                   </>
                 )}
               </h2>
@@ -320,6 +415,11 @@ export function LessonPlayer({ view }: { view: LessonView }) {
                 ) : (
                   <Link href="/interview" className="btn">
                     Try the interview room
+                  </Link>
+                )}
+                {!deep && status !== "known" && (
+                  <Link href={`/learn/${view.skill.id}?route=deep`} className="btn btn-paper">
+                    Practise in depth
                   </Link>
                 )}
                 <Link href="/today" className="btn btn-paper" onClick={() => router.refresh()}>

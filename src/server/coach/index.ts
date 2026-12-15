@@ -1,4 +1,5 @@
 import type { Item } from "@/content/schema";
+import { askFor, mistakeLabelFor } from "@/lib/diagnosis";
 import { ERROR_MEANINGS } from "@/lib/errors";
 import { SOCRATIC_SYSTEM_PROMPT } from "./prompts";
 
@@ -8,6 +9,8 @@ export interface CoachInput {
   question: string;
   lastError?: { type: string; message: string; line: number | null } | null;
   failedTests?: string[];
+  /** Patterns the grader spotted (known tags only); turned into questions, never fixes */
+  diagnosis?: { tag: string; line: number | null; detail: string }[];
   mistakeTags: string[];
   hintsSeen: number;
 }
@@ -44,6 +47,11 @@ export function builtInCoach(input: CoachInput): CoachReply {
   } else if (input.failedTests && input.failedTests.length > 0) {
     parts.push(`Your code runs, but "${input.failedTests[0]}" fails. Take that case's input and walk through your code line by line on paper. Where does it go a different way than you expect?`);
   }
+  const spotted = (input.diagnosis ?? []).map((d) => ({ d, ask: askFor(d.tag, d.detail) })).find((x) => x.ask);
+  if (spotted) {
+    const where = spotted.d.line ? `Look at line ${spotted.d.line}. ` : "";
+    parts.push(`${where}${spotted.ask}`);
+  }
   const repeat = input.mistakeTags.find((t) => t === input.item.mistakeTag);
   if (repeat) parts.push(`This is the "${repeat.replace(/-/g, " ")}" trap again. It's come up before, so it's worth slowing down here.`);
 
@@ -64,6 +72,11 @@ function buildContext(input: CoachInput): string {
     input.code ? `Their code:\n\`\`\`python\n${input.code.slice(0, 4000)}\n\`\`\`` : "",
     input.lastError ? `Error: ${input.lastError.type} on line ${input.lastError.line ?? "?"}: ${input.lastError.message}` : "",
     input.failedTests?.length ? `Failed tests: ${input.failedTests.join(", ")}` : "",
+    input.diagnosis?.length
+      ? `Patterns a code checker spotted (may be wrong; ask about them, don't fix them): ${input.diagnosis
+          .map((d) => `${mistakeLabelFor(d.tag)}${d.line ? ` (line ${d.line})` : ""}`)
+          .join("; ")}`
+      : "",
     input.mistakeTags.length ? `Their recurring mistake tags: ${input.mistakeTags.join(", ")}` : "",
     `They ask: ${input.question.slice(0, 600)}`,
   ]

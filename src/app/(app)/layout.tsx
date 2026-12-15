@@ -18,6 +18,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <AppNav dueCount={shell.dueCount} />
           </div>
           <div className="ml-auto flex items-center gap-4">
+            <Link href="/tracks" className="hidden lg:inline text-[13px] text-ink-3 hover:text-ink transition-colors" title="Your focus track. Switch it here.">
+              {shell.focusTrackTitle}
+            </Link>
             <Link href="/proof" className="hidden sm:flex items-baseline gap-2 font-mono text-[12px] tracking-wide" title="First tries on solo questions, with no hints">
               SOLVED ALONE <b className="font-display text-[20px]">{shell.solvedAlone}</b>
               <span className="text-ink-3">/ {shell.soloAttempted}</span>

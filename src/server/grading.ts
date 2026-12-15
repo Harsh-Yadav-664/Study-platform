@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Item } from "@/content/schema";
+import { diagnose, type Diagnosis } from "@/lib/diagnosis";
 import type { HarnessResult } from "@/lib/python/harness";
 import { orderLineId } from "@/server/content/public";
 import { runCode } from "@/server/judge";
@@ -42,6 +43,8 @@ export interface GradeResult {
   judgeMessage?: string;
   /** Mistake tags inferred from this answer */
   mistakeTags: string[];
+  /** code: patterns spotted in the code, as questions (never the fix) */
+  diagnosis?: Diagnosis[];
 }
 
 export function normalizeForRubric(text: string): string {
@@ -54,7 +57,7 @@ export function gradeExplain(rubric: string[][], need: number, text: string): { 
   return { hits, correct: text.trim().length >= 15 && hits >= need };
 }
 
-function codeMistakeTags(item: Item, res: HarnessResult): string[] {
+function codeMistakeTags(item: Item, res: HarnessResult, diagnosis: Diagnosis[]): string[] {
   const tags: string[] = [];
   if (res.error) {
     const t = res.error.type;
@@ -66,6 +69,7 @@ function codeMistakeTags(item: Item, res: HarnessResult): string[] {
     else if (t === "RecursionError") tags.push("no-base-case");
   }
   if (!res.ok && item.mistakeTag) tags.push(item.mistakeTag);
+  for (const d of diagnosis) tags.push(d.tag);
   return [...new Set(tags)];
 }
 
@@ -131,6 +135,7 @@ export async function gradeItem(item: Item, answer: Answer, ctx: { requestHost?:
         return { correct: false, explanation: "", judge: "crash", judgeMessage: outcome.crash, mistakeTags: [] };
       }
       const correct = outcome.ok;
+      const diagnosis = correct ? [] : diagnose(outcome, { entry: item.entry });
       return {
         correct,
         explanation: correct ? item.explanation : "",
@@ -141,7 +146,8 @@ export async function gradeItem(item: Item, answer: Answer, ctx: { requestHost?:
             ? { name: t.name, hidden: true, passed: t.passed, error: t.passed ? undefined : t.error }
             : { name: t.name, hidden: false, passed: t.passed, error: t.error, message: t.message }
         ),
-        mistakeTags: codeMistakeTags(item, outcome),
+        mistakeTags: codeMistakeTags(item, outcome, diagnosis),
+        diagnosis,
       };
     }
   }

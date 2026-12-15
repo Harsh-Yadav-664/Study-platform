@@ -227,6 +227,110 @@ When your own function gets bad input, **raise** an error with a clear message: 
       ],
       explanation:
         "Two kinds of bad input: text that isn't a number, and numbers outside the allowed range. Both get a clear ValueError, so the caller knows exactly what went wrong.",
+      approaches: [
+        {
+          name: "Convert in try, then check the range",
+          idea: "Call int() inside try and turn its ValueError into one with your own message. After the try block, check the range and raise your own ValueError if the number is below 1 or above 99.",
+          cost: "Clear messages for both cases; the range check stays outside the try",
+        },
+        {
+          name: "Let int() fail on its own",
+          idea: "Call int() with no try at all, since it already raises ValueError for bad text. Then do the same range check and raise for numbers out of range.",
+          cost: "Shortest, but the caller sees Python's message instead of yours",
+        },
+        {
+          name: "Check the text before converting",
+          idea: "Strip the text, check that it is made only of digits, raise if not, and only then convert and check the range.",
+          cost: "Works, but you must think of every odd input by hand (look before you leap)",
+        },
+      ],
+    },
+    {
+      id: "errors-modify-report",
+      skillId: errorsId,
+      role: "modify",
+      kind: "code",
+      level: 2,
+      mistakeTag: "exception-swallowed",
+      prompt:
+        "`parse_all(texts)` turns a list of strings into ints and silently skips any that aren't whole numbers. Change it so nothing vanishes quietly: return a tuple `(numbers, bad)` where `bad` lists the original texts that failed, in order. Example: `parse_all([\"3\", \"x\", \"5\"])` returns `([3, 5], [\"x\"])`.",
+      starter:
+        "def parse_all(texts):\n    numbers = []\n    for text in texts:\n        try:\n            numbers.append(int(text))\n        except ValueError:\n            continue\n    return numbers\n",
+      entry: "parse_all",
+      tests: [
+        { name: "Good and bad texts", code: 'assert parse_all(["3", "x", "5"]) == ([3, 5], ["x"])', hidden: false },
+        { name: "Empty list", code: "assert parse_all([]) == ([], [])", hidden: true },
+        { name: "All good means nothing is bad", code: 'assert parse_all(["1", " 7 "]) == ([1, 7], [])', hidden: true },
+        { name: "Bad texts keep their order and exact form", code: 'assert parse_all(["2.5", "", "4", "ten"]) == ([4], ["2.5", "", "ten"])', hidden: true },
+      ],
+      solution:
+        "def parse_all(texts):\n    numbers = []\n    bad = []\n    for text in texts:\n        try:\n            numbers.append(int(text))\n        except ValueError:\n            bad.append(text)\n    return numbers, bad\n",
+      hints: [
+        "Right now the except block throws the failed text away. Where could it go instead?",
+        "A function can return two things at once as a tuple: `return a, b`.",
+        "Make a second empty list called bad. In the except block, append the text to bad. At the end, return numbers and bad together.",
+        "    except ValueError:\n        bad.append(text)\nreturn numbers, bad",
+      ],
+      explanation:
+        "Skipping bad input can be fine, but the caller should be able to see what was skipped. Collecting the failures turns a silent drop into something you can log or show.",
+    },
+    {
+      id: "errors-transfer-time",
+      skillId: errorsId,
+      role: "transfer",
+      kind: "code",
+      level: 2,
+      mistakeTag: "boundary-condition",
+      prompt:
+        "A booking form sends times as text like `\"09:30\"`. Write `parse_time(text)` that returns a tuple `(hour, minute)` of ints, like `(9, 30)`. Raise `ValueError` if the text isn't two numbers joined by one `:`, if the hour isn't 0 to 23, or if the minute isn't 0 to 59.",
+      starter: "def parse_time(text):\n    # your code here\n    pass\n",
+      entry: "parse_time",
+      tests: [
+        { name: "Turns text into hour and minute", code: 'assert parse_time("09:30") == (9, 30)\nassert parse_time("23:59") == (23, 59)', hidden: false },
+        {
+          name: "Rejects text that isn't a time",
+          code: 'def rejects(text):\n    try:\n        parse_time(text)\n    except ValueError:\n        return True\n    return False\nassert rejects("noon")',
+          hidden: false,
+        },
+        { name: "Midnight is allowed", code: 'assert parse_time("00:00") == (0, 0)', hidden: true },
+        {
+          name: "Rejects out-of-range hours and minutes",
+          code: 'def rejects(text):\n    try:\n        parse_time(text)\n    except ValueError:\n        return True\n    return False\nassert rejects("24:00")\nassert rejects("12:60")\nassert rejects("-1:30")',
+          hidden: true,
+        },
+        {
+          name: "Rejects the wrong number of parts",
+          code: 'def rejects(text):\n    try:\n        parse_time(text)\n    except ValueError:\n        return True\n    return False\nassert rejects("12")\nassert rejects("12:30:00")\nassert rejects("")',
+          hidden: true,
+        },
+      ],
+      solution:
+        'def parse_time(text):\n    parts = text.split(":")\n    if len(parts) != 2:\n        raise ValueError("time must look like HH:MM")\n    try:\n        hour = int(parts[0])\n        minute = int(parts[1])\n    except ValueError:\n        raise ValueError("hour and minute must be whole numbers")\n    if not 0 <= hour <= 23:\n        raise ValueError("hour must be 0 to 23")\n    if not 0 <= minute <= 59:\n        raise ValueError("minute must be 0 to 59")\n    return (hour, minute)\n',
+      hints: [
+        "There are three ways the text can be wrong. What are they, and which one should you check first?",
+        "text.split(':') gives a list of parts. int() raises ValueError for text that isn't a number. Your own range checks need `raise ValueError(...)`.",
+        "Split on ':'. If there aren't exactly 2 parts, raise. Convert both parts with int inside try, raising your own ValueError on failure. Check hour is 0-23 and minute is 0-59, raising if not. Return the tuple.",
+        'parts = text.split(":")\nif len(parts) != 2:\n    raise ValueError("time must look like HH:MM")\ntry:\n    hour = int(parts[0])\n    ...',
+      ],
+      approaches: [
+        {
+          name: "Split, convert, then check ranges",
+          idea: "Split on the colon and raise if there aren't exactly two parts. Convert both with int() inside try, then check each number against its allowed range and raise a clear ValueError for each problem.",
+          cost: "A specific message for every kind of bad input",
+        },
+        {
+          name: "Unpack straight from split",
+          idea: "Write the split as two names on the left, inside the same try as the int() calls. Unpacking the wrong number of parts also raises ValueError, so one except covers both problems. Range checks come after.",
+          cost: "Shorter, but one message has to cover two different mistakes",
+        },
+        {
+          name: "Use datetime.strptime",
+          idea: "Let datetime.strptime parse the text with the format for hours and minutes. It raises ValueError for bad text and impossible times, and you read the hour and minute off the result.",
+          cost: "Least code, but the rules and messages are hidden inside the library",
+        },
+      ],
+      explanation:
+        "Same pattern as parse_quantity: convert inside try, then add your own checks that raise ValueError. Failing loudly on '24:00' beats booking a slot that doesn't exist.",
     },
     {
       id: "errors-explain-bare",
@@ -521,6 +625,99 @@ One-liners that replace whole loops:
         "return {p['name']: ... for p in products if ...}",
       ],
       explanation: "Key and value before the `for`, the filter after it. One line, and it reads like the task description.",
+      approaches: [
+        {
+          name: "Dict comprehension with a filter",
+          idea: "Build the dict in one expression: name as the key, price as the value, looping over the products and keeping only those whose stock is above 0.",
+          cost: "O(n), one line, reads like the task",
+        },
+        {
+          name: "Loop and fill a dict",
+          idea: "Start with an empty dict. Loop over the products, and when a product's stock is above 0, set its name to its price in the dict.",
+          cost: "Same speed, just more lines",
+        },
+        {
+          name: "Filter first, then build",
+          idea: "First make a list of only the in-stock products, then turn that list into a dict of name to price.",
+          cost: "Two passes and an extra list; fine for small data",
+        },
+      ],
+    },
+    {
+      id: "comp-modify-tags",
+      skillId: compId,
+      role: "modify",
+      kind: "code",
+      level: 2,
+      prompt:
+        "`clean_tags(tags)` lowercases every tag a user typed. Change it so it also strips spaces from each tag and drops tags that are empty after stripping. Example: `clean_tags([\" Python\", \"\", \"AI \", \"  \"])` returns `[\"python\", \"ai\"]`.",
+      starter: "def clean_tags(tags):\n    return [t.lower() for t in tags]\n",
+      entry: "clean_tags",
+      tests: [
+        { name: "Strips and drops blanks", code: 'assert clean_tags([" Python", "", "AI ", "  "]) == ["python", "ai"]', hidden: false },
+        { name: "Empty list", code: "assert clean_tags([]) == []", hidden: true },
+        { name: "Only blanks gives empty list", code: 'assert clean_tags(["", "   ", "\\t"]) == []', hidden: true },
+        { name: "Keeps order and inner spaces", code: 'assert clean_tags(["Deep Learning ", "nlp"]) == ["deep learning", "nlp"]', hidden: true },
+        {
+          name: "Doesn't change the input",
+          code: 'tags = [" A", "b"]\nclean_tags(tags)\nassert tags == [" A", "b"]',
+          hidden: true,
+        },
+      ],
+      solution: "def clean_tags(tags):\n    return [t.strip().lower() for t in tags if t.strip()]\n",
+      hints: [
+        "Two changes: one to what each tag becomes, one to which tags are kept. Which part of the comprehension handles each?",
+        "In [expr for x in items if cond], expr changes each item and cond decides which items stay. An empty string counts as False.",
+        "Make the expression strip and then lowercase the tag. Add a filter that keeps the tag only if it is non-empty after stripping.",
+        "return [t.strip().lower() for t in tags if ...]",
+      ],
+      explanation:
+        "The part before `for` transforms each tag; the `if` at the end filters. Testing `t.strip()` works because an empty string is falsy.",
+    },
+    {
+      id: "comp-transfer-grid",
+      skillId: compId,
+      role: "transfer",
+      kind: "code",
+      level: 3,
+      prompt:
+        "A heat sensor grid is a list of rows, each a list of temperatures. Write `hot_cells(grid, limit)` that returns a list of `(row, col)` positions where the temperature is above `limit`, scanning row by row, left to right. Example: `hot_cells([[20, 41], [39, 45]], 40)` returns `[(0, 1), (1, 1)]`.",
+      starter: "def hot_cells(grid, limit):\n    # your code here\n    pass\n",
+      entry: "hot_cells",
+      tests: [
+        { name: "Example", code: "assert hot_cells([[20, 41], [39, 45]], 40) == [(0, 1), (1, 1)]", hidden: false },
+        { name: "Empty grid", code: "assert hot_cells([], 30) == []", hidden: true },
+        { name: "Equal to the limit is not hot", code: "assert hot_cells([[40, 40]], 40) == []", hidden: true },
+        { name: "Rows can have different lengths", code: "assert hot_cells([[50], [10, 60, 70]], 45) == [(0, 0), (1, 1), (1, 2)]", hidden: true },
+        { name: "Empty rows are fine", code: "assert hot_cells([[], [99]], 0) == [(1, 0)]", hidden: true },
+      ],
+      solution:
+        "def hot_cells(grid, limit):\n    return [(r, c) for r, row in enumerate(grid) for c, temp in enumerate(row) if temp > limit]\n",
+      hints: [
+        "You need two loops, one over rows and one over the values in a row. How do you get each position number as well as the value?",
+        "enumerate(items) gives (index, value) pairs. A comprehension can have two `for` parts, written in the same order as nested loops.",
+        "For each row number r and row: for each column number c and temperature: if the temperature is above limit, keep the tuple (r, c).",
+        "return [(r, c) for r, row in enumerate(grid) for c, temp in ... if ...]",
+      ],
+      approaches: [
+        {
+          name: "Nested comprehension with enumerate",
+          idea: "Use two for parts in one list comprehension, outer over enumerate(grid) and inner over enumerate(row), with a filter on the temperature at the end.",
+          cost: "O(cells), one line; read the fors left to right like nested loops",
+        },
+        {
+          name: "Nested loops that append",
+          idea: "Start with an empty list. Loop over the rows with enumerate, loop over each row with enumerate, and append (r, c) when the value is above the limit.",
+          cost: "Same speed, easier to read when you are new to nested comprehensions",
+        },
+        {
+          name: "Loop over index ranges",
+          idea: "Loop r over range(len(grid)) and c over range(len(grid[r])), and look up grid[r][c] to compare with the limit.",
+          cost: "Works, but indexing by hand is noisier than enumerate",
+        },
+      ],
+      explanation:
+        "Same comprehension idea, now with two `for` parts: transform each cell into its position and filter by the condition. The `for`s go in the same order as nested loops.",
     },
     {
       id: "comp-explain-loop",
@@ -839,6 +1036,98 @@ The trap: a list written directly under \`class\` (not inside \`__init__\`) is a
       ],
       explanation:
         "Each method reads and changes the object's own data through self. The rules (no negative deposits, no overdraft) live inside the class, so no caller can skip them by accident.",
+      approaches: [
+        {
+          name: "Check first, then change",
+          idea: "In each method, test the rule before touching self.balance: deposit adds only when the amount is above 0, and withdraw returns False straight away if the amount is more than the balance, otherwise subtracts and returns True.",
+          cost: "O(1) per call; the object is never in a wrong state",
+        },
+        {
+          name: "Change, then undo if wrong",
+          idea: "In withdraw, subtract first. If the balance went below 0, add the amount back and return False; otherwise return True.",
+          cost: "Works, but the balance is briefly wrong in between",
+        },
+      ],
+    },
+    {
+      id: "classes-modify-thermostat",
+      skillId: classesId,
+      role: "modify",
+      kind: "code",
+      level: 2,
+      mistakeTag: "boundary-condition",
+      prompt:
+        "`Thermostat` stores whatever target you give it. Change `set_target` so the target always stays between 16 and 30: anything lower becomes 16, anything higher becomes 30. It should also return the target it actually stored. Example: `t.set_target(35)` returns `30`, and then `t.target` is `30`.",
+      starter:
+        "class Thermostat:\n    def __init__(self):\n        self.target = 24\n\n    def set_target(self, temp):\n        self.target = temp\n",
+      entry: "Thermostat",
+      tests: [
+        { name: "Too high is capped at 30", code: "t = Thermostat()\nassert t.set_target(35) == 30\nassert t.target == 30", hidden: false },
+        { name: "Too low is raised to 16", code: "t = Thermostat()\nassert t.set_target(5) == 16\nassert t.target == 16", hidden: true },
+        { name: "In-range values are kept", code: "t = Thermostat()\nassert t.set_target(22) == 22\nassert t.target == 22", hidden: true },
+        { name: "The edges 16 and 30 are allowed", code: "t = Thermostat()\nassert t.set_target(16) == 16\nassert t.set_target(30) == 30", hidden: true },
+        { name: "Two thermostats are separate", code: "a = Thermostat()\nb = Thermostat()\na.set_target(18)\nassert b.target == 24", hidden: true },
+      ],
+      solution:
+        "class Thermostat:\n    def __init__(self):\n        self.target = 24\n\n    def set_target(self, temp):\n        if temp < 16:\n            temp = 16\n        elif temp > 30:\n            temp = 30\n        self.target = temp\n        return self.target\n",
+      hints: [
+        "Where should the 16-to-30 rule live so that no caller can forget it?",
+        "A method can fix up its input before saving it on self, and `return` sends a value back to the caller.",
+        "If temp is below 16, use 16. If it is above 30, use 30. Save it on self.target, then return self.target.",
+        "def set_target(self, temp):\n    if temp < 16:\n        temp = 16\n    ...\n    self.target = temp\n    return ...",
+      ],
+      explanation:
+        "The class guards its own data: every path that sets the target goes through the same check. `max(16, min(30, temp))` is a one-line way to write the same clamp.",
+    },
+    {
+      id: "classes-transfer-parking",
+      skillId: classesId,
+      role: "transfer",
+      kind: "code",
+      level: 3,
+      prompt:
+        "Write a `ParkingLot` class. `ParkingLot(2)` has 2 spaces. `park(plate)` returns True and parks the car if there's a free space and that plate isn't already parked; otherwise it changes nothing and returns False. `leave(plate)` returns True if the car was parked and removes it, else False. `free_spaces()` returns how many spaces are empty.",
+      starter: "class ParkingLot:\n    # your code here\n    pass\n",
+      entry: "ParkingLot",
+      tests: [
+        {
+          name: "Fills up and refuses the next car",
+          code: 'lot = ParkingLot(2)\nassert lot.park("DL1") is True\nassert lot.park("HR2") is True\nassert lot.park("UP3") is False\nassert lot.free_spaces() == 0',
+          hidden: false,
+        },
+        { name: "Leaving frees a space", code: 'lot = ParkingLot(1)\nlot.park("DL1")\nassert lot.leave("DL1") is True\nassert lot.free_spaces() == 1\nassert lot.park("HR2") is True', hidden: true },
+        { name: "Leaving a car that isn't there", code: 'lot = ParkingLot(3)\nassert lot.leave("XX9") is False\nassert lot.free_spaces() == 3', hidden: true },
+        { name: "The same plate can't park twice", code: 'lot = ParkingLot(3)\nlot.park("DL1")\nassert lot.park("DL1") is False\nassert lot.free_spaces() == 2', hidden: true },
+        { name: "A lot with 0 spaces", code: 'lot = ParkingLot(0)\nassert lot.park("DL1") is False\nassert lot.free_spaces() == 0', hidden: true },
+        { name: "Two lots are separate", code: 'a = ParkingLot(1)\nb = ParkingLot(1)\na.park("DL1")\nassert b.free_spaces() == 1', hidden: true },
+      ],
+      solution:
+        "class ParkingLot:\n    def __init__(self, capacity):\n        self.capacity = capacity\n        self.cars = set()\n\n    def park(self, plate):\n        if plate in self.cars or len(self.cars) >= self.capacity:\n            return False\n        self.cars.add(plate)\n        return True\n\n    def leave(self, plate):\n        if plate not in self.cars:\n            return False\n        self.cars.remove(plate)\n        return True\n\n    def free_spaces(self):\n        return self.capacity - len(self.cars)\n",
+      hints: [
+        "What does each lot need to remember, and where should that live so two lots don't share it?",
+        "Store data on self in __init__. A set is good for 'is this plate here?' checks and has add() and remove().",
+        "__init__: save capacity, make an empty set of plates. park: if the plate is already in or the lot is full, return False; else add and return True. leave: if not in, return False; else remove and return True. free_spaces: capacity minus how many are parked.",
+        "def __init__(self, capacity):\n    self.capacity = capacity\n    self.cars = set()\n\ndef park(self, plate):\n    if plate in self.cars or ...:\n        return False",
+      ],
+      approaches: [
+        {
+          name: "A set of plates plus the capacity",
+          idea: "Keep the capacity and a set of parked plates on self. Each method checks its rule against the set before changing it, and free spaces is the capacity minus the set's size.",
+          cost: "O(1) for every method",
+        },
+        {
+          name: "A list of plates",
+          idea: "Same plan, but keep the plates in a list. Checking whether a plate is parked and removing it both scan the list.",
+          cost: "Works, but those checks are O(n) in the number of parked cars",
+        },
+        {
+          name: "Count spaces and keep a set",
+          idea: "Store the number of free spaces directly and change it by one on every successful park or leave, alongside a set of plates for the duplicate check.",
+          cost: "O(1), but two pieces of state must always be kept in step",
+        },
+      ],
+      explanation:
+        "Same idea as BankAccount in a new setting: the object keeps its own state on self, and each method checks the rule before it changes anything, so the lot can never go over capacity.",
     },
     {
       id: "classes-explain-self",
@@ -1148,6 +1437,123 @@ assert read_names(io.StringIO("  li  \n")) == ["li"]`, hidden: true },
       ],
       explanation:
         "Copy first, then change the copy, so the defaults stay safe. Catching only JSONDecodeError means a broken config falls back cleanly while real bugs still surface.",
+      approaches: [
+        {
+          name: "Copy, parse, then update the copy",
+          idea: "Make a copy of defaults first. Try json.loads on the text and return the copy if it raises JSONDecodeError. Otherwise write each user key and value into the copy and return it.",
+          cost: "O(number of keys); defaults are never touched",
+        },
+        {
+          name: "Merge with dict unpacking",
+          idea: "Try json.loads; on JSONDecodeError return dict(defaults). Otherwise build a new dict that unpacks defaults first and the user's dict second, so the user's values win.",
+          cost: "Shortest; builds a fresh dict either way",
+        },
+      ],
+    },
+    {
+      id: "files-modify-config",
+      skillId: filesId,
+      role: "modify",
+      kind: "code",
+      level: 2,
+      prompt:
+        "`load_config(text)` parses JSON and returns `{}` if the text is broken. But a config file that holds valid JSON like `[1, 2]` comes back as a list, and later code crashes on it. Change it so it also returns `{}` when the parsed value isn't a dict. Example: `load_config(\"[1, 2]\")` returns `{}`.",
+      starter:
+        "import json\n\ndef load_config(text):\n    try:\n        return json.loads(text)\n    except json.JSONDecodeError:\n        return {}\n",
+      entry: "load_config",
+      tests: [
+        { name: "A JSON object comes back as a dict", code: "assert load_config('{\"debug\": true}') == {\"debug\": True}", hidden: false },
+        { name: "A JSON list gives {}", code: 'assert load_config("[1, 2]") == {}', hidden: false },
+        { name: "Broken JSON gives {}", code: 'assert load_config("{oops") == {}', hidden: true },
+        { name: "Other JSON values give {}", code: "assert load_config('\"text\"') == {}\nassert load_config(\"null\") == {}\nassert load_config(\"42\") == {}", hidden: true },
+        { name: "An empty object is fine", code: 'assert load_config("{}") == {}', hidden: true },
+      ],
+      solution:
+        "import json\n\ndef load_config(text):\n    try:\n        data = json.loads(text)\n    except json.JSONDecodeError:\n        return {}\n    if not isinstance(data, dict):\n        return {}\n    return data\n",
+      hints: [
+        "json.loads can return a dict, a list, a string, a number, True/False or None. How do you check which one you got?",
+        "isinstance(value, dict) is True only for dicts.",
+        "Save the parsed value in a variable instead of returning it straight away. If it isn't a dict, return {}. Otherwise return it.",
+        "try:\n    data = json.loads(text)\nexcept json.JSONDecodeError:\n    return {}\nif not isinstance(...):\n    return {}",
+      ],
+      explanation:
+        "Valid JSON is not the same as the shape you expect. Checking the type right after parsing stops a surprise list or null from crashing code far away.",
+    },
+    {
+      id: "files-transfer-env",
+      skillId: filesId,
+      role: "transfer",
+      kind: "code",
+      level: 3,
+      prompt:
+        "Write `parse_env(f)` that reads a `.env` style file object, one `KEY=value` per line. Strip spaces around keys and values, skip blank lines and lines starting with `#`, and split only on the first `=` (values may contain `=`). A later line with the same key wins. If a non-blank, non-comment line has no `=`, raise `ValueError`. Return a dict of strings.",
+      starter: "def parse_env(f):\n    # your code here\n    pass\n",
+      entry: "parse_env",
+      tests: [
+        {
+          name: "Example",
+          code: String.raw`import io
+assert parse_env(io.StringIO("DEBUG=true\nPORT = 8000\n")) == {"DEBUG": "true", "PORT": "8000"}`,
+          hidden: false,
+        },
+        { name: "Empty file", code: 'import io\nassert parse_env(io.StringIO("")) == {}', hidden: true },
+        {
+          name: "Skips blanks and comments",
+          code: String.raw`import io
+assert parse_env(io.StringIO("# settings\n\n  # indented comment\nMODE=dev\n")) == {"MODE": "dev"}`,
+          hidden: true,
+        },
+        {
+          name: "Values can contain =",
+          code: String.raw`import io
+assert parse_env(io.StringIO("URL=https://x.test/?a=1\n")) == {"URL": "https://x.test/?a=1"}`,
+          hidden: true,
+        },
+        {
+          name: "The last value wins",
+          code: String.raw`import io
+assert parse_env(io.StringIO("MODE=dev\nMODE=prod")) == {"MODE": "prod"}`,
+          hidden: true,
+        },
+        {
+          name: "A line without = raises ValueError",
+          code: String.raw`import io
+try:
+    parse_env(io.StringIO("MODE=dev\nbroken line\n"))
+    raised = False
+except ValueError:
+    raised = True
+assert raised`,
+          hidden: true,
+        },
+      ],
+      solution:
+        'def parse_env(f):\n    settings = {}\n    for number, line in enumerate(f, start=1):\n        line = line.strip()\n        if not line or line.startswith("#"):\n            continue\n        if "=" not in line:\n            raise ValueError(f"line {number}: expected KEY=value")\n        key, value = line.split("=", 1)\n        settings[key.strip()] = value.strip()\n    return settings\n',
+      hints: [
+        "A file object can be looped over line by line. What should happen to each line before you decide whether to keep it?",
+        "line.strip() removes spaces and the newline. line.split('=', 1) splits only on the first '='. An empty string counts as False.",
+        "Start an empty dict. For each line: strip it; skip it if empty or it starts with '#'; raise ValueError if it has no '='; otherwise split once on '=', strip both parts and store them.",
+        "for line in f:\n    line = line.strip()\n    if not line or line.startswith('#'):\n        continue\n    if '=' not in line:\n        raise ValueError(...)\n    key, value = ...",
+      ],
+      approaches: [
+        {
+          name: "Loop over lines, split once",
+          idea: "Loop over the file object, strip each line, skip blanks and comments, raise if there is no equals sign, then split on the first equals sign only and store the stripped key and value.",
+          cost: "O(lines); reads one line at a time, so big files are fine",
+        },
+        {
+          name: "Use str.partition",
+          idea: "Same loop, but partition each line on the equals sign. It always gives three parts, and the middle one is empty when the sign is missing, which is your cue to raise.",
+          cost: "Same speed; no need for a separate 'is = in the line' check",
+        },
+        {
+          name: "Read everything, then split into lines",
+          idea: "Read the whole file into one string, split it into lines, and run the same per-line rules on that list.",
+          cost: "Simple, but holds the whole file in memory at once",
+        },
+      ],
+      explanation:
+        "Same file skills as before, with a new format: loop over the file object, clean each line, skip what doesn't count, and fail loudly on a line you can't understand.",
     },
     {
       id: "files-explain-with",

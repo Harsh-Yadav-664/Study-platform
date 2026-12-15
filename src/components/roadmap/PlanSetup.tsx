@@ -3,19 +3,22 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { saveStudyPlan } from "@/server/actions/roadmap";
+import type { TrackId } from "@/content/tracks";
 import type { Goal } from "@/server/learner/studyPlan";
 
-const DAY_PRESETS = [3, 7, 14, 30, 90];
-const MIN_PRESETS = [30, 60, 120, 240];
-const GOAL_TEXT: Record<Goal, { title: string; note: string }> = {
-  basics: { title: "Basics", note: "Write real Python with confidence" },
+export const DAY_PRESETS = [3, 7, 14, 30, 90];
+export const MIN_PRESETS = [30, 60, 120, 240];
+export const GOAL_TEXT: Record<Goal, { title: string; note: string }> = {
+  basics: { title: "Basics", note: "The core you need to build with confidence" },
   interview: { title: "Interview ready", note: "Basics plus everything interviews ask" },
-  mastery: { title: "Mastery", note: "All of it, internals included" },
+  mastery: { title: "Mastery", note: "All of it, the deepest parts included" },
 };
 
 export function PlanSetup({
+  track,
   initial,
 }: {
+  track: TrackId;
   initial: { goal: Goal; source: "mine" | "everyone"; days: number; minutesPerDay: number } | null;
 }) {
   const router = useRouter();
@@ -29,7 +32,7 @@ export function PlanSetup({
   function save() {
     setError(null);
     start(async () => {
-      const r = await saveStudyPlan({ goal, source, days, minutesPerDay: minutes });
+      const r = await saveStudyPlan({ track, goal, source, days, minutesPerDay: minutes });
       if (!r.ok) setError(r.error);
       else router.refresh();
     });

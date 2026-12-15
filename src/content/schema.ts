@@ -23,7 +23,9 @@ export const ITEM_ROLES = [
   "order", // put the lines in order (Parsons)
   "fix", // fix the bug
   "ai_review", // review AI-written code: find what's wrong
+  "modify", // change working code to do something new (deep route)
   "write", // write it yourself
+  "transfer", // same idea, new problem: used after a revealed answer and on the deep route
   "explain", // say it back in your own words
   "check", // solo check: no hints, moves the map
 ] as const;
@@ -73,6 +75,17 @@ export const codeTestSchema = z.object({
   hidden: z.boolean(),
 });
 
+/** A way to solve the problem, shown after the hints and before the answer, so the learner can still code it. */
+export const approachSchema = z.object({
+  /** Short name, e.g. "Two pointers" */
+  name: z.string().min(3).max(60),
+  /** The plan in plain words, 1-3 sentences, no code */
+  idea: z.string().min(20).max(400),
+  /** Time/space or trade-off, e.g. "O(n) time, O(1) space" */
+  cost: z.string().max(80).optional(),
+});
+export type Approach = z.infer<typeof approachSchema>;
+
 export const codeItemSchema = z.object({
   ...itemBase,
   kind: z.literal("code"),
@@ -82,6 +95,8 @@ export const codeItemSchema = z.object({
   /** Function or class names the learner must define (checked for friendly errors) */
   entry: z.string().optional(),
   needsNumpy: z.boolean().optional(),
+  /** 2-4 solution approaches, best first. Required on write and transfer items. */
+  approaches: z.array(approachSchema).min(2).max(4).optional(),
 });
 
 export const explainItemSchema = z.object({

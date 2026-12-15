@@ -269,17 +269,30 @@ export const interviewSessions = pgTable("interview_sessions", {
 });
 
 /** Time-boxed study plan over the roadmap: goal, how long, how much a day, and whose map it follows. */
-export const studyPlans = pgTable("study_plans", {
-  userId: text("user_id")
-    .primaryKey()
-    .references(() => user.id, { onDelete: "cascade" }),
-  goal: text("goal").notNull().default("interview"), // basics | interview | mastery
-  source: text("source").notNull().default("mine"), // mine (skips what you know) | everyone (full roadmap)
-  days: integer("days").notNull().default(30),
-  minutesPerDay: integer("minutes_per_day").notNull().default(60),
-  startedAt: timestamp("started_at").notNull().defaultNow(),
-  updatedAt: timestamp("updated_at").notNull().defaultNow(),
-});
+/**
+ * Time-boxed study plans. One per (user, planKey): planKey is a track id ("python", "ai-ml")
+ * or "jd" for a plan built from a pasted job description, which also stores its topic ids.
+ */
+export const studyPlans = pgTable(
+  "study_plans",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    planKey: text("plan_key").notNull().default("python"),
+    /** Shown name for the plan, e.g. "Job: ML engineer". Null for track plans. */
+    label: text("label"),
+    /** Topic ids for a "jd" plan. Null for a track plan (the goal's tiers pick the topics). */
+    topicIds: jsonb("topic_ids").$type<string[]>(),
+    goal: text("goal").notNull().default("interview"), // basics | interview | mastery
+    source: text("source").notNull().default("mine"), // mine (skips what you know) | everyone (full roadmap)
+    days: integer("days").notNull().default(30),
+    minutesPerDay: integer("minutes_per_day").notNull().default(60),
+    startedAt: timestamp("started_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.planKey] })]
+);
 
 /** Per-topic progress on the roadmap. Quick-check answers are attempts rows (mode "topic"). */
 export const topicProgress = pgTable(

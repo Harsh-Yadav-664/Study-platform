@@ -2,7 +2,8 @@ import Link from "next/link";
 import { JudgeNotice, MapMeter, Swatch } from "@/components/bits";
 import { DEPTH_LABEL } from "@/components/roadmap/labels";
 import { requireEnrolledUser } from "@/server/page-auth";
-import { getStudyView } from "@/server/roadmap";
+import { getActiveStudyViews, type StudyView } from "@/server/roadmap";
+import { focusTrack } from "@/server/tracks";
 import { getTodayView, mistakeLabel } from "@/server/views";
 
 function greeting(): string {
@@ -14,8 +15,10 @@ function greeting(): string {
 
 export default async function TodayPage() {
   const { user } = await requireEnrolledUser();
-  const [v, study] = await Promise.all([getTodayView(user.id).then((x) => x!), getStudyView(user.id)]);
-  const day = study.plan?.days[0] ?? null;
+  const [v, studies] = await Promise.all([
+    getTodayView(user.id).then((x) => x!),
+    focusTrack(user.id).then((focus) => getActiveStudyViews(user.id, focus)),
+  ]);
   const daysLeft = v.daysLeft;
   const nothingToday = !v.plan.learn && v.plan.reviews.length === 0 && v.plan.prove.length === 0;
 
@@ -39,7 +42,7 @@ export default async function TodayPage() {
           </div>
         )}
 
-        <RoadmapToday study={study} day={day} />
+        <RoadmapToday studies={studies} />
 
         <div className="mt-10 space-y-10">
           {v.plan.reviews.length > 0 && (
@@ -173,37 +176,78 @@ function SectionHead({ n, title, note }: { n: string; title: string; note: strin
   );
 }
 
-function RoadmapToday({ study, day }: { study: Awaited<ReturnType<typeof getStudyView>>; day: NonNullable<Awaited<ReturnType<typeof getStudyView>>["plan"]>["days"][number] | null }) {
-  if (!study.settings) {
+function planHref(s: StudyView): string {
+  return s.key === "jd" ? "/plan/job" : `/plan?track=${s.key}`;
+}
+
+/** Today's slice of every plan the learner has made, merged: a topic in two plans shows once. */
+function RoadmapToday({ studies }: { studies: StudyView[] }) {
+  const active = studies.filter((s) => s.settings);
+  if (active.length === 0) {
     return (
       <Link href="/plan" className="mt-8 sheet p-5 flex flex-wrap items-center gap-4 lift">
         <span className="flex-1 min-w-[240px]">
-          <b>Got a deadline?</b> <span className="text-ink-2">Tell it your days and minutes. The full Python roadmap fits to it.</span>
+          <b>Got a deadline?</b> <span className="text-ink-2">Tell it your days and minutes, or paste a job ad. Your roadmap fits to it.</span>
         </span>
         <span className="btn btn-sm">Plan my time</span>
       </Link>
     );
   }
+
+  const many = active.length > 1;
+  const seen = new Set<string>();
+  const blocks: { key: string; plan: string; block: NonNullable<StudyView["plan"]>["days"][number]["blocks"][number] }[] = [];
+  for (const s of active) {
+    for (const b of s.plan?.days[0]?.blocks ?? []) {
+      const key = `${b.topicId}${b.practice ? "-p" : ""}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      blocks.push({ key, plan: s.title, block: b });
+    }
+  }
+  const recallSeen = new Set<string>();
+  const recall = active.flatMap((s) => s.recall).filter((r) => (recallSeen.has(r.id) ? false : (recallSeen.add(r.id), true)));
+  const dueCards = active[0].dueCards;
+  const first = active[0];
+
   return (
     <section className="mt-8 sheet p-5 md:p-6">
       <div className="flex items-baseline justify-between gap-4 flex-wrap">
         <h2 className="display text-[22px]">
-          Roadmap, day {study.settings.dayNumber} of {study.settings.days}
+          {many ? "Your plans today" : `${first.title}, day ${first.settings!.dayNumber} of ${first.settings!.days}`}
         </h2>
-        <Link href="/plan" className="link-quiet text-[13px]">
-          Whole plan
-        </Link>
+        {!many && (
+          <Link href={planHref(first)} className="link-quiet text-[13px]">
+            Whole plan
+          </Link>
+        )}
       </div>
-      {day && day.blocks.length > 0 ? (
+      {many && (
+        <p className="mt-1 text-[13px] text-ink-3">
+          {active.map((s, i) => (
+            <span key={s.key}>
+              {i > 0 && " · "}
+              <Link href={planHref(s)} className="link-quiet">
+                {s.title}
+              </Link>{" "}
+              day {s.settings!.dayNumber} of {s.settings!.days}
+            </span>
+          ))}
+        </p>
+      )}
+      {blocks.length > 0 ? (
         <ul className="mt-3 divide-y divide-dashed divide-rule">
-          {day.blocks.map((b) => (
-            <li key={`${b.topicId}${b.practice ? "-p" : ""}`}>
+          {blocks.map(({ key, plan, block: b }) => (
+            <li key={key}>
               <Link
                 href={b.practice ? `/learn/${b.practice.id}` : `/roadmap/${b.topicId}`}
                 className="py-2.5 grid grid-cols-[76px_1fr_auto] gap-3 items-baseline group"
               >
                 <span className="font-mono text-[11.5px] uppercase tracking-wide text-ink-3">{b.practice ? "Practice" : DEPTH_LABEL[b.depth]}</span>
-                <span className="font-semibold group-hover:text-red transition-colors">{b.practice ? b.practice.title : b.title}</span>
+                <span>
+                  <span className="font-semibold group-hover:text-red transition-colors">{b.practice ? b.practice.title : b.title}</span>
+                  {many && <span className="ml-2 font-mono text-[11px] text-ink-4">{plan}</span>}
+                </span>
                 <span className="font-mono text-[12px] text-ink-3">{b.minutes} min</span>
               </Link>
             </li>
@@ -212,10 +256,10 @@ function RoadmapToday({ study, day }: { study: Awaited<ReturnType<typeof getStud
       ) : (
         <p className="mt-3 text-[14.5px] text-ink-2">Every topic in your goal is done. Today is recall.</p>
       )}
-      {(study.recall.length > 0 || study.dueCards > 0) && (
+      {(recall.length > 0 || dueCards > 0) && (
         <p className="mt-4 text-[14px] text-ink-2">
           Recall:{" "}
-          {study.recall.map((r, i) => (
+          {recall.map((r, i) => (
             <span key={r.id}>
               {i > 0 && ", "}
               <Link href={`/roadmap/${r.id}`} className="link-quiet">
@@ -223,10 +267,10 @@ function RoadmapToday({ study, day }: { study: Awaited<ReturnType<typeof getStud
               </Link>
             </span>
           ))}
-          {study.recall.length > 0 && study.dueCards > 0 && " and "}
-          {study.dueCards > 0 && (
+          {recall.length > 0 && dueCards > 0 && " and "}
+          {dueCards > 0 && (
             <Link href="/questions" className="link-quiet">
-              {study.dueCards} interview question{study.dueCards > 1 ? "s" : ""}
+              {dueCards} interview question{dueCards > 1 ? "s" : ""}
             </Link>
           )}
         </p>

@@ -2,7 +2,8 @@
 
 import { Rating, type Grade } from "ts-fsrs";
 import { z } from "zod";
-import { checkId as makeCheckId, getCard, getCheck, getTopic } from "@/content/roadmap";
+import { checkId as makeCheckId, getCard, getCheck, getTopic, hasRoadmap } from "@/content/roadmap";
+import { TRACK_IDS } from "@/content/tracks";
 import * as rs from "@/server/learner/roadmapStore";
 import * as store from "@/server/learner/store";
 import { ActionError, requireUser, run, type ActionResult } from "./guard";
@@ -10,17 +11,32 @@ import { ActionError, requireUser, run, type ActionResult } from "./guard";
 /* ---------------- plan settings ---------------- */
 
 const planSchema = z.object({
+  track: z.enum(TRACK_IDS),
   goal: z.enum(["basics", "interview", "mastery"]),
   source: z.enum(["mine", "everyone"]),
   days: z.number().int().min(1).max(365),
   minutesPerDay: z.number().int().min(15).max(600),
 });
 
+/** Save (or rebuild) the plan for one track's roadmap. */
 export async function saveStudyPlan(input: z.infer<typeof planSchema>): Promise<ActionResult<{ saved: true }>> {
   return run(async () => {
     const user = await requireUser("plan", 20);
-    await rs.saveStudyPlan(user.id, planSchema.parse(input));
+    const { track, ...rest } = planSchema.parse(input);
+    if (!hasRoadmap(track)) throw new ActionError("That subject has no roadmap yet.", "invalid");
+    await rs.saveStudyPlan(user.id, track, rest);
     return { saved: true as const };
+  });
+}
+
+const dropSchema = z.object({ key: z.enum([...TRACK_IDS, "jd"]) });
+
+/** Stop following a plan. Progress on its topics stays. */
+export async function dropStudyPlan(input: z.infer<typeof dropSchema>): Promise<ActionResult<{ dropped: true }>> {
+  return run(async () => {
+    const user = await requireUser("plan", 20);
+    await rs.deleteStudyPlan(user.id, dropSchema.parse(input).key);
+    return { dropped: true as const };
   });
 }
 
@@ -125,8 +141,13 @@ export async function rateInterviewCard(input: z.infer<typeof rateSchema>): Prom
     const user = await requireUser("card", 90);
     const data = rateSchema.parse(input);
     if (!getCard(data.cardId)) throw new ActionError("Unknown card.", "invalid");
-    const plan = await rs.getStudyPlan(user.id);
-    const next = await rs.rateCard(user.id, data.cardId, RATING[data.rating], plan ? rs.planDaysLeft(plan) : null);
+    // Space the card toward the nearest deadline that covers its topic.
+    const found = getCard(data.cardId)!;
+    const plans = (await rs.getStudyPlans(user.id)).filter(
+      (p) => p.planKey === found.topic.track || (p.planKey === "jd" && p.topicIds?.includes(found.topic.id))
+    );
+    const daysLeft = plans.length ? Math.min(...plans.map((p) => rs.planDaysLeft(p))) : null;
+    const next = await rs.rateCard(user.id, data.cardId, RATING[data.rating], daysLeft);
     const dueInDays = Math.max(0, Math.round((new Date(next.due).getTime() - Date.now()) / 86_400_000));
     return { dueInDays };
   });

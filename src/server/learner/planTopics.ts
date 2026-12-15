@@ -1,10 +1,10 @@
-import { allTopics } from "@/content/roadmap";
+import { allTopics, type TopicWithStage } from "@/content/roadmap";
 import { getSkill } from "@/content/registry";
 import type { PlanTopic } from "./studyPlan";
 
-/** Plan inputs for every roadmap topic. Practice time counts only for skills not yet proven. */
-export function toPlanTopics(provenSkills: Set<string>): PlanTopic[] {
-  return allTopics().map((t) => ({
+/** Plan inputs for roadmap topics (every track by default). Practice time counts only for skills not yet proven. */
+export function toPlanTopics(provenSkills: Set<string>, topics: TopicWithStage[] = allTopics()): PlanTopic[] {
+  return topics.map((t) => ({
     id: t.id,
     tier: t.tier,
     yield: t.yield,

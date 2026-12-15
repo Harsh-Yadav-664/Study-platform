@@ -203,20 +203,29 @@ export async function attemptCountsByItem(userId: string): Promise<Map<string, n
   return new Map(rows.map((r) => [r.itemId, Number(r.n)]));
 }
 
-export async function logItemEvent(userId: string, itemId: string, kind: "hint" | "solution", level = 0) {
+export type ItemEventKind = "hint" | "approaches" | "solution";
+
+export async function logItemEvent(userId: string, itemId: string, kind: ItemEventKind, level = 0) {
   const db = await getDb();
   await db.insert(itemEvents).values({ id: randomUUID(), userId, itemId, kind, level });
 }
 
 /** Help used on an item (server-recorded, so the client can't hide it). */
-export async function helpUsed(userId: string, itemId: string): Promise<{ hints: number; solutionSeen: boolean }> {
+export async function helpUsed(
+  userId: string,
+  itemId: string
+): Promise<{ hints: number; approachesSeen: boolean; solutionSeen: boolean }> {
   const db = await getDb();
   const rows = await db
     .select({ kind: itemEvents.kind, level: itemEvents.level })
     .from(itemEvents)
     .where(and(eq(itemEvents.userId, userId), eq(itemEvents.itemId, itemId)));
   const hints = rows.filter((r) => r.kind === "hint").reduce((m, r) => Math.max(m, r.level), 0);
-  return { hints, solutionSeen: rows.some((r) => r.kind === "solution") };
+  return {
+    hints,
+    approachesSeen: rows.some((r) => r.kind === "approaches"),
+    solutionSeen: rows.some((r) => r.kind === "solution"),
+  };
 }
 
 /* ---------------- reviews (FSRS) ---------------- */
@@ -300,6 +309,16 @@ export async function bumpMistakes(userId: string, tags: string[], attemptId: st
         set: { count: sql`${mistakes.count} + 1`, lastSeen: new Date(), exampleAttemptId: attemptId },
       });
   }
+}
+
+/** Attempts by id for this user only (the mistake notebook shows the learner's own example code). */
+export async function attemptsByIds(userId: string, ids: string[]) {
+  if (ids.length === 0) return [];
+  const db = await getDb();
+  return db
+    .select({ id: attempts.id, itemId: attempts.itemId, code: attempts.code, mode: attempts.mode, createdAt: attempts.createdAt })
+    .from(attempts)
+    .where(and(eq(attempts.userId, userId), inArray(attempts.id, ids)));
 }
 
 export async function topMistakes(userId: string, limit = 8) {
@@ -487,8 +506,8 @@ export async function moveLearnerData(fromUserId: string, toUserId: string): Pro
       from ${mistakes} where user_id = ${fromUserId}
       on conflict (user_id, tag) do update set count = ${mistakes}.count + excluded.count`);
     await tx.execute(sql`
-      insert into ${studyPlans} (user_id, goal, source, days, minutes_per_day, started_at, updated_at)
-      select ${toUserId}, goal, source, days, minutes_per_day, started_at, updated_at
+      insert into ${studyPlans} (user_id, plan_key, label, topic_ids, goal, source, days, minutes_per_day, started_at, updated_at)
+      select ${toUserId}, plan_key, label, topic_ids, goal, source, days, minutes_per_day, started_at, updated_at
       from ${studyPlans} where user_id = ${fromUserId}
       on conflict do nothing`);
     await tx.execute(sql`

@@ -68,7 +68,19 @@ r = action("submitAnswer", f"/learn/{items['skill']}", {"itemId": items["mcq"]["
 check("mcq right answer graded correct", r["ok"] and r["data"]["grade"]["correct"], "")
 r = action("submitAnswer", f"/learn/{items['skill']}", {"itemId": items["code"]["id"], "answer": {"kind": "code", "code": items["code"]["starter"]}, "timeMs": 5000, "context": "lesson"})
 check("code starter graded wrong by local sandbox", r["ok"] and not r["data"]["grade"]["correct"] and not r["data"]["grade"].get("judge"), r["data"]["grade"].get("judgeMessage") if r["ok"] else r)
-r = action("revealSolution", f"/learn/{items['skill']}", {"itemId": items["code"]["id"]})
+lesson = f"/learn/{items['skill']}"
+cid = {"itemId": items["code"]["id"]}
+r = action("revealSolution", lesson, cid)
+check("answer refused before the hints", not r["ok"], r.get("error"))
+r = action("getApproaches", lesson, cid)
+check("approaches refused before the hints", not r["ok"], r.get("error"))
+levels = [action("getHint", lesson, cid) for _ in range(items["code"]["hints"])]
+check("hints come one at a time", all(h["ok"] and h["data"]["level"] == i + 1 for i, h in enumerate(levels)), [h.get("error") for h in levels])
+r = action("revealSolution", lesson, cid)
+check("answer refused before the approaches", not r["ok"], r.get("error"))
+r = action("getApproaches", lesson, cid)
+check("approaches shown after every hint", r["ok"] and len(r["data"]) == items["code"]["approaches"] and all("idea" in a for a in r["data"]), r.get("error"))
+r = action("revealSolution", lesson, cid)
 check("answer shown when the learner chooses it", r["ok"] and items["code"]["solution"].strip()[:20] in r["data"]["solution"], r.get("error"))
 r = action("submitAnswer", f"/learn/{items['skill']}", {"itemId": items["code"]["id"], "answer": {"kind": "code", "code": items["code"]["solution"]}, "timeMs": 9000, "context": "lesson"})
 check("code solution graded correct", r["ok"] and r["data"]["grade"]["correct"], "")
@@ -82,7 +94,7 @@ for page in ["/roadmap", "/roadmap?view=all", "/plan", "/questions", "/drills/ai
 st, body, _ = req(f"/roadmap/{t['id']}")
 check("topic page holds no check explanations", all(c["why"] not in body for c in t["checks"]))
 for days, mins in [(3, 240), (90, 60), (1, 30)]:
-    r = action("saveStudyPlan", "/plan", {"goal": "interview", "source": "mine", "days": days, "minutesPerDay": mins})
+    r = action("saveStudyPlan", "/plan", {"track": "python", "goal": "interview", "source": "mine", "days": days, "minutesPerDay": mins})
     check(f"save plan {days} days x {mins} min", r["ok"], r.get("error"))
 st, body, _ = req("/plan"); check("plan page shows days", st == 200 and "Today" in body)
 st, body, _ = req("/today"); check("today shows the plan", st == 200 and f"/roadmap/" in body)
@@ -131,6 +143,28 @@ check("lesson shows theory the learner hasn't covered", "You&#x27;ll need this" 
 st, body, _ = req("/roadmap/basics-variables")
 check("topic shows its diagram and video", "<svg" in body and "Facts and myths about Python names and values" in body)
 check("video loads nothing from YouTube until played", "youtube-nocookie.com/embed" not in body)
+# v3: tracks, practice hub, mistakes, job description, AI/ML roadmap, deep route
+for page in ["/tracks", "/practice", "/progress", "/mistakes", "/plan/job", "/roadmap?track=ai-ml", "/plan?track=ai-ml", "/roadmap/ai-nlp-attention", "/learn/ml-attention", "/learn/py-loops?route=deep"]:
+    st, body, url = req(page); check(f"page {page}", st == 200 and "Application error" not in body, f"{st} {url}")
+st, body, _ = req("/roadmap/ai-nlp-attention")
+check("AI/ML topic shows its diagram and video", "<svg" in body and "Attention in transformers" in body)
+st, quick, _ = req("/learn/py-loops"); st, deep, _ = req("/learn/py-loops?route=deep")
+check("quick route is short; deep route adds modify and transfer", "Change working code" not in quick and "Change working code" in deep and "Same idea, new problem" in deep)
+jd = "We need a Python developer with pandas and NumPy, scikit-learn, model evaluation, REST APIs, Docker and Kubernetes. Experience with LLMs, RAG and embeddings is a plus. SQL required."
+r = action("analyzeJob", "/plan/job", {"text": jd})
+ok = r["ok"]
+areas = [a["id"] for a in r["data"]["areas"]] if ok else []
+untaught = [u["label"].lower() for u in r["data"]["untaught"]] if ok else []
+check("job description maps to areas", ok and len(areas) >= 3, areas or r.get("error"))
+check("job description lists what isn't taught here", ok and any("docker" in u or "sql" in u or "kubernetes" in u for u in untaught), untaught)
+r = action("buildJobPlan", "/plan/job", {"areaIds": areas[:3], "goal": "interview", "days": 14, "minutesPerDay": 60})
+check("plan built from the job description", r["ok"] and r["data"]["topics"] > 0, r.get("error"))
+r = action("analyzeJob", "/plan/job", {"text": "x" * 20000})
+check("very long job text refused", not r["ok"], r.get("error"))
+r = action("setFocusTrack", "/tracks", {"track": "ai-ml"})
+check("focus moves to AI/ML", r["ok"], r.get("error"))
+st, body, _ = req("/roadmap")
+check("roadmap opens on the focused track", st == 200 and "ai-" in body and "/roadmap/ai-" in body)
 r = action("submitAnswer", "/today", {"itemId": "nope", "answer": {"kind": "mcq", "choice": 0}, "timeMs": 1, "context": "lesson"})
 check("unknown item refused", not r["ok"], r.get("error"))
 print("\nALL PASSED" if not check.failed else "\nSOME FAILED")

@@ -697,3 +697,33 @@ body {
     animation: none;
   }
 }
+
+/* Help track: hints → approaches → answer, so the next step is always obvious. */
+.help-track {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  color: var(--color-ink-4);
+}
+.help-track li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: color 0.3s ease;
+}
+.help-track li + li::before {
+  content: "";
+  width: 10px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.6;
+}
+.help-track li[data-done="true"] {
+  color: var(--color-ink-2);
+}
+.help-track li[data-next="true"] {
+  color: var(--color-red);
+  font-weight: 600;
+}

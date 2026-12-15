@@ -1,4 +1,6 @@
-# Writing the Python roadmap
+# Writing a roadmap (any track)
+
+Each track has a folder here (`python/`, `ai-ml/`) with stage files `sNN_<name>.py` and a `media.py`. Check one stage while writing: `python3 -I content-src/roadmaps/check_stage.py <track> sNN_<name>`. Build all: `npm run roadmap:build`. AI/ML topic ids start with `ai-`; its predict snippets may use numpy, pandas and scikit-learn (seeded, printing plain values).
 
 The roadmap covers Python from zero to interview level to mastery. Every topic has two views:
 a **brief** view for people short on time and an **in-depth** view for people who want everything.

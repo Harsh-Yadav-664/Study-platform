@@ -1,11 +1,11 @@
 import { z } from "zod";
 
 /**
- * The Python roadmap: every topic from zero to interview level to mastery.
+ * A track's roadmap (Python, AI/ML, ...): every topic from zero to interview level to mastery.
  *
- * Source of truth: content-src/python-roadmap/*.py (Python, so every "predict"
- * answer is executed). `python3 content-src/python-roadmap/build.py` writes
- * src/content/roadmap/python.json, which this schema validates.
+ * Source of truth: content-src/roadmaps/<track>/*.py (Python, so every "predict"
+ * answer is executed). `python3 content-src/roadmaps/build.py` writes
+ * src/content/roadmap/<track>.json, which this schema validates.
  * Answers live on the server only; the browser gets sanitized checks.
  */
 
@@ -86,6 +86,8 @@ export const roadmapStageSchema = z.object({
 
 export const roadmapSchema = z.object({
   version: z.number().int(),
+  /** Track id from src/content/tracks.ts */
+  track: z.string().regex(/^[a-z0-9-]+$/),
   language: z.literal("python"),
   stages: z.array(roadmapStageSchema).min(1),
 });

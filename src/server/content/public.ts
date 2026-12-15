@@ -4,7 +4,7 @@ import { getServerSecret } from "@/server/secret";
 
 /**
  * What the browser is allowed to see. No answers, no hidden tests, no solutions,
- * no rubrics, no sample answers, no hints (hints are fetched one at a time and logged).
+ * no rubrics, no sample answers, no hints and no approaches (both are fetched in order and logged).
  */
 interface PublicBase {
   id: string;
@@ -13,6 +13,8 @@ interface PublicBase {
   level: 1 | 2 | 3;
   prompt: string;
   hasHints: boolean;
+  /** Code items with solution approaches, unlocked after the last hint */
+  hasApproaches: boolean;
 }
 
 export type PublicItem =
@@ -54,6 +56,7 @@ export function toPublicItem(item: Item): PublicItem {
     level: item.level,
     prompt: item.prompt,
     hasHints: Boolean(item.hints) && item.role !== "check",
+    hasApproaches: item.kind === "code" && Boolean(item.approaches?.length) && item.role !== "check",
   };
   switch (item.kind) {
     case "mcq":
