@@ -868,4 +868,100 @@ TOPICS = [
         ],
         docs="https://docs.python.org/3/library/os.html#os.environ",
     ),
+    # ------------------------------------------------------------------ what's new
+    topic(
+        "eco-whats-new", "What changed in Python 3.11 to 3.14", "mastery", 2, 4, 20,
+        covers=[
+            "3.11: big speed-up, exception groups and except*, tomllib, precise error locations",
+            "3.12: type parameter syntax (def f[T], type X = ...), f-strings can reuse quotes, itertools.batched",
+            "3.13: new REPL, experimental free-threaded build and JIT, copy.replace, old modules removed",
+            "3.14: t-strings, lazy annotations, supported free-threading, except A, B without brackets",
+            "how to read What's New and pick a version for a project",
+            "version support windows and end of life",
+        ],
+        brief=md("""
+            - **3.11**: CPython got roughly 25% faster on average. Added `ExceptionGroup` with `except*`, `tomllib`, and tracebacks that point at the exact expression.
+            - **3.12**: `def first[T](xs: list[T]) -> T` and `type Pair = tuple[int, int]` (PEP 695). f-strings can nest the same quotes. `itertools.batched`.
+            - **3.13**: a friendlier REPL with colour and multi-line editing; an experimental build without the GIL and an experimental JIT; `copy.replace`; old modules like `cgi` removed.
+            - **3.14**: template strings `t"..."` (PEP 750), annotations evaluated lazily (PEP 649), the free-threaded build officially supported, and `except A, B:` without brackets.
+            - Each version gets about five years of fixes. Check python.org's status page before choosing.
+            - **Trap:** using new syntax in a library that still claims `requires-python = ">=3.9"`.
+        """),
+        deep=md("""
+            Interviewers for senior roles sometimes ask what's new to see whether you keep up. Knowing the headline changes also stops you writing old workarounds for solved problems.
+
+            ### 3.11 (October 2022)
+            - **Speed**: the "Faster CPython" work made typical code about 1.25x faster through adaptive bytecode specialisation.
+            - **Exception groups**: `ExceptionGroup` bundles several errors, and `except*` handles each type separately. `asyncio.TaskGroup` uses them.
+            - **Better tracebacks** underline the exact part of a line that failed, such as which `None` in `a.b.c` caused the error.
+            - `tomllib` reads TOML; `typing.Self` types methods that return their own class.
+
+            ### 3.12 (October 2023)
+            ```python
+            def first[T](items: list[T]) -> T:
+                return items[0]
+
+            type Grid = list[list[int]]
+            ```
+            The new syntax declares generic type parameters without importing `TypeVar`. PEP 701 made f-strings full grammar, so `f"{d["key"]}"` is now legal. `itertools.batched(xs, 3)` yields chunks of three. `distutils` was removed; use setuptools or another build backend.
+
+            ### 3.13 (October 2024)
+            - A new interactive shell with colour, multi-line editing and history.
+            - **Free-threaded build** (PEP 703, `python3.13t`): an optional interpreter without the GIL, so threads can run Python code in parallel on several cores. Experimental in 3.13.
+            - An experimental **JIT** compiler (PEP 744), off by default.
+            - `copy.replace(obj, field=value)` works for dataclasses and named tuples.
+            - PEP 594 removed old "dead batteries" such as `cgi`, `crypt` and `telnetlib`.
+
+            ### 3.14 (October 2025)
+            ```python
+            name = "Asha"
+            t = t"Hello {name}"     # a Template object, not a str
+            ```
+            - **t-strings** (PEP 750) look like f-strings but give you the pieces and values separately, so libraries can escape them safely for HTML or SQL.
+            - **Lazy annotations** (PEP 649/749): annotations are evaluated only when asked for, so forward references work without quotes and imports are cheaper.
+            - The **free-threaded build is officially supported** (no longer experimental), though still optional.
+            - `except ValueError, TypeError:` is allowed without brackets when there's no `as`.
+            - `return`, `break` or `continue` inside `finally` now gives a `SyntaxWarning`.
+            - `compression.zstd` adds Zstandard support, and `concurrent.interpreters` exposes multiple interpreters from Python.
+
+            Python 3.15 was scheduled for October 2026; check its What's New page for the final feature list.
+
+            ### Choosing a version
+            Each release gets about two years of bug fixes and three more of security fixes. Python's "Status of Python versions" page lists end-of-life dates. For an app you deploy, use the newest version your dependencies support. For a library, support every version that's still maintained and test them all in CI. Set `requires-python` honestly, and let ruff's `target-version` flag syntax your minimum version can't parse.
+
+            Use it when: starting a project, upgrading one, or answering "what do you like in recent Python?" Pick one or two features you've actually used and explain why.
+        """),
+        interview=[
+            card("Name a feature from a recent Python release you've used and why it mattered.",
+                 "A strong answer names one concrete feature and a real benefit, for example: 3.11's exception groups with `asyncio.TaskGroup` so one failing task doesn't hide the others, or 3.12's `type` aliases and `def f[T]` syntax making generic code readable.",
+                 twists=["Which recent change would you NOT adopt yet in a library, and why?"]),
+            card("What is the free-threaded build of Python?",
+                 "An optional CPython build (from 3.13, `python3.13t`) with the GIL removed, so several threads can run Python bytecode at the same time on different cores. Experimental in 3.13 and officially supported from 3.14, it's still a separate build and some C extensions need updates.",
+                 twists=["Does the free-threaded build make single-threaded code faster?"]),
+            card("How do t-strings differ from f-strings?",
+                 "An f-string immediately produces a `str`. A t-string (3.14) produces a `Template` object holding the literal parts and the interpolated values separately, so a library can escape or process the values, for example for safe HTML or SQL, before joining them.",
+                 trap=True),
+            card("How do you decide which Python version a project should target?",
+                 "For apps, the newest version that all dependencies support, within its support window. For libraries, every version that still receives fixes, tested in CI, with `requires-python` set to match."),
+        ],
+        checks=[
+            predict(
+                'from itertools import batched\n'
+                'print(list(batched("abcdefg", 3)))',
+                ["[('a', 'b', 'c'), ('d', 'e', 'f'), ('g',)]", "[('a', 'b', 'c'), ('d', 'e', 'f')]", "['abc', 'def', 'g']", "Error: ImportError"], 0,
+                "`batched` (3.12+) yields tuples, and the last one may be shorter."),
+            predict(
+                'd = {"key": 5}\n'
+                'print(f"{d["key"] * 2}")',
+                ["10", "Error: SyntaxError", "55", "{d[\'key\'] * 2}"], 0,
+                "Since 3.12 (PEP 701), f-strings can reuse the same quote character inside the braces."),
+            concept("Which statement about Python 3.14 is FALSE?",
+                    ["t-strings return a plain str, just like f-strings",
+                     "Annotations are evaluated lazily",
+                     "The free-threaded build is officially supported",
+                     "`except A, B:` works without brackets when there's no `as`"], 0,
+                    "A t-string gives a `Template` object with the parts kept separate; that's its whole point."),
+        ],
+        docs="https://docs.python.org/3/whatsnew/index.html",
+    ),
 ]
