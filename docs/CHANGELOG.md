@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-16 (v5, see the roadmap without the check, features shown big)
+
+- **Full roadmap in one click.** "Open the Python roadmap" on the home page, the syllabus and `/start` makes the visitor a guest on the spot and opens `/roadmap?view=all`. No check and no setup questions. Topic pages work for these guests too. The check's intro also offers "Open the full roadmap instead".
+- **My path / Full roadmap switch.** One large two-way switch on the roadmap, on Today and on the check's results replaces the three small cards. With no plan and nothing proven, the roadmap now opens on the full list; "My path" sends someone who hasn't taken the check to it. `?view=mine` and `?view=all` pick a side explicitly.
+- **Home page rebuilt around the features.** The hero leads with "Open the Python roadmap" and "Find my level in 5 min". A dark band lists all eight features as large links. Each feature then gets its own section with a large heading, three plain points, a button and a picture of it: the full roadmap, your own path, plans for 3 days to 3 months, plans from a job ad, hints then approaches then the answer, theory with diagrams and videos, AI-code review, and interview practice. The "why people give up" section was folded into these.
+- Roadmap page: plan, job ad, interview questions and AI-code review are larger cards (two per row on phones). Plan cards on Today and the check results are larger.
+- `roadmapTotals` also counts diagrams and videos. The e2e smoke test checks that a brand-new guest can open the full roadmap and a topic without the check.
+- No payments or plan limits were added.
+
 ## 2026-12-15 (v4, easier to find, easier to read, Python complete)
 
 - **Home page rebuilt to sell the product.** A playable "What does this print?" question in the hero, the three ways to plan (fitted to you, the full roadmap, from a job ad) each with a small preview, the time-sizing idea, how lessons work, why people quit coding sites and what we do instead, every Python stage linked to the syllabus, the subjects and their status, and short answers to common questions. No pricing yet. A sticky header and a footer link to every public page.

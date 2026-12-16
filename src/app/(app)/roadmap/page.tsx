@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { DEPTH_LABEL, TIER_LABEL } from "@/components/roadmap/labels";
+import { RoadmapSwitch } from "@/components/FeatureLinks";
 import { requirePageUser } from "@/server/page-auth";
+import { getMasteryMap } from "@/server/learner/store";
 import { TrackSwitch } from "@/components/roadmap/TrackSwitch";
 import { getStudyView, type TopicRow } from "@/server/roadmap";
 import { GOALS } from "@/server/learner/studyPlan";
@@ -17,11 +19,15 @@ export default async function RoadmapPage({ searchParams }: { searchParams: Prom
   const user = await requirePageUser();
   const sp = await searchParams;
   const track = await roadmapTrack(user.id, sp.track);
-  const v = await getStudyView(user.id, track);
+  const [v, mastery] = await Promise.all([getStudyView(user.id, track), getMasteryMap(user.id)]);
   const q = `track=${track}`;
-  const mine = sp.view !== "all" && v.settings?.source !== "everyone";
-  const inGoal = new Set(GOALS[v.settings?.goal ?? "mastery"]);
+  const placed = Object.keys(mastery).length > 0;
   const knownCount = v.stages.reduce((n, st) => n + st.topics.filter((t) => t.known).length, 0);
+  // With no plan and nothing proven, "my path" would just be the full list with nothing marked,
+  // so the full roadmap is the default until there's something to fit.
+  const mine =
+    sp.view === "mine" ? true : sp.view === "all" ? false : v.settings ? v.settings.source !== "everyone" : placed;
+  const inGoal = new Set(GOALS[v.settings?.goal ?? "mastery"]);
   const pct = v.progress.inScope ? Math.round((v.progress.done / v.progress.inScope) * 100) : 0;
 
   return (
@@ -36,30 +42,15 @@ export default async function RoadmapPage({ searchParams }: { searchParams: Prom
       </p>
       <TrackSwitch base="/roadmap" tabs={roadmapTrackTabs()} current={track} />
 
-      <div className="mt-7 grid sm:grid-cols-3 gap-3" role="tablist" aria-label="Which roadmap">
-        <ModeCard
-          href={`/roadmap?${q}`}
-          on={mine}
-          title="Fitted to me"
-          body={v.settings ? `Sized to your plan: ${v.settings.days} days × ${v.settings.minutesPerDay} min` : "Skims what you've proven, marks what's beyond your goal"}
-        />
-        <ModeCard href={`/roadmap?${q}&view=all`} on={!mine} title="Everything, in order" body="The full syllabus, the same for everyone" />
-        <ModeCard href="/plan/job" on={false} title="From a job ad" body="Paste the requirements, see your gaps, plan for them" />
+      <div className="mt-7 max-w-[760px]">
+        <RoadmapSwitch current={mine ? "mine" : "all"} track={track} placed={placed || Boolean(v.settings)} />
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
-        <Link href={`/plan?${q}`} className="btn btn-sm">
-          {v.settings ? "Change my plan" : "Plan my time"}
-        </Link>
-        <Link href="/questions" className="link-quiet text-[15.5px]">
-          Interview questions{v.dueCards ? ` · ${v.dueCards} due` : ""}
-        </Link>
-        <Link href="/drills/ai-code" className="link-quiet text-[15.5px]">
-          Review AI code
-        </Link>
-        <Link href="/interview" className="link-quiet text-[15.5px]">
-          Interview room
-        </Link>
+      <div className="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <BigLink href={`/plan?${q}`} title={v.settings ? "Change my plan" : "Plan my days"} body="3 days or 3 months" />
+        <BigLink href="/plan/job" title="From a job ad" body="Paste it, see your gaps" />
+        <BigLink href="/questions" title="Interview questions" body={v.dueCards ? `${v.dueCards} due for review` : "Reworded every time"} />
+        <BigLink href="/drills/ai-code" title="Review AI code" body="Find the bug before it ships" />
       </div>
 
       {v.settings && (
@@ -146,15 +137,10 @@ export default async function RoadmapPage({ searchParams }: { searchParams: Prom
   );
 }
 
-function ModeCard({ href, on, title, body }: { href: string; on: boolean; title: string; body: string }) {
+function BigLink({ href, title, body }: { href: string; title: string; body: string }) {
   return (
-    <Link
-      href={href}
-      role="tab"
-      aria-selected={on}
-      className={`block p-4 border-[1.5px] border-ink transition-colors ${on ? "bg-paper-2 shadow-[3px_3px_0_var(--color-red)]" : "bg-paper hover:bg-paper-2"}`}
-    >
-      <span className={`block text-[16.5px] ${on ? "font-semibold" : "font-medium"}`}>{title}</span>
+    <Link href={href} className="sheet-soft p-4 lift block">
+      <span className="block font-semibold text-[17px]">{title} →</span>
       <span className="block mt-1 text-[14.5px] text-ink-3">{body}</span>
     </Link>
   );

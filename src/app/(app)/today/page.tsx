@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { JudgeNotice, MapMeter, Swatch } from "@/components/bits";
-import { FeatureLinks, PLAN_WAYS, PRACTICE_WAYS, PlanDoors } from "@/components/FeatureLinks";
+import { FeatureLinks, PLAN_WAYS, PRACTICE_WAYS, PlanDoors, RoadmapSwitch } from "@/components/FeatureLinks";
 import { DEPTH_LABEL } from "@/components/roadmap/labels";
 import { requireEnrolledUser } from "@/server/page-auth";
 import { getActiveStudyViews, type StudyView } from "@/server/roadmap";
@@ -34,14 +34,15 @@ export default async function TodayPage() {
           About {Math.max(v.plan.minutes, 5)} min · your plan is {v.dailyMinutes} min a day
         </p>
 
-        {!v.placed && (
-          <div className="mt-8 sheet p-5 flex flex-wrap items-center gap-4">
-            <p className="flex-1 min-w-[240px]">You haven&apos;t taken the 5-minute check yet, so this plan starts from zero.</p>
-            <Link href="/check" className="btn btn-sm">
-              Take the check
-            </Link>
-          </div>
-        )}
+        <div className="mt-8 max-w-[760px]">
+          <p className="text-[16.5px] mb-3">
+            <b>Your roadmap.</b>{" "}
+            <span className="text-ink-2">
+              {v.placed ? "Switch between your path and the full syllabus any time." : "You haven't taken the 5-minute check, so your path starts from zero. The full roadmap is open either way."}
+            </span>
+          </p>
+          <RoadmapSwitch current={null} placed={v.placed} />
+        </div>
 
         <RoadmapToday studies={studies} />
 
@@ -193,7 +194,7 @@ function RoadmapToday({ studies }: { studies: StudyView[] }) {
           <b>Got a deadline?</b> <span className="text-ink-2">Make a plan and today fills with the right topics.</span>
         </p>
         <div className="mt-3">
-          <PlanDoors />
+          <PlanDoors withRoadmap={false} />
         </div>
       </section>
     );

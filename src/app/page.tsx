@@ -1,30 +1,20 @@
 import Link from "next/link";
 import { GuessDemo } from "@/components/home/GuessDemo";
 import { SiteFooter, SiteHeader } from "@/components/home/SiteHeader";
+import { OpenRoadmap } from "@/components/OpenRoadmap";
 import { roadmapTotals, stages } from "@/content/roadmap";
 import { getServerSession } from "@/server/auth";
 
 export const dynamic = "force-dynamic";
 
-const QUIT_FIXES = [
-  {
-    why: "“I don't have time for a 40-hour course.”",
-    fix: "Give it your days and minutes. Three days or three months, every topic stays in; only the depth changes.",
-  },
-  {
-    why: "“It started too easy, then suddenly I was lost.”",
-    fix: "A 5-minute check finds your level. When a step fights back, a slower route breaks it into smaller pieces.",
-  },
-  {
-    why: "“I watched the answer and thought I'd learned it.”",
-    fix: "Hints come one at a time, then the best approaches, then the answer only if you ask. We count what you solved alone.",
-  },
-];
-
 const FAQ = [
   {
+    q: "Can I see the roadmap without taking the check?",
+    a: "Yes. Press “Open the Python roadmap” and every topic is there in order, no questions asked. Take the check later if you want the roadmap fitted to you.",
+  },
+  {
     q: "I've never written code. Is this for me?",
-    a: "Yes. Press “start me at zero” on the check and the roadmap begins at installing Python and your first variable. Nothing is assumed.",
+    a: "Yes. The roadmap begins at installing Python and your first variable. On the check, press “start me at zero” and nothing is assumed.",
   },
   {
     q: "I build things with AI but don't understand the code. Will this help?",
@@ -48,267 +38,453 @@ const i = (n: number) => ({ ["--i" as string]: n });
 
 export default async function Landing() {
   const session = await getServerSession();
+  const signedIn = Boolean(session);
   const py = roadmapTotals("python");
   const ml = roadmapTotals("ai-ml");
   const pyStages = stages("python");
-  const start = session ? "/today" : "/start";
-  const startJob = session ? "/plan/job" : "/start?next=/plan/job";
+  const check = signedIn ? "/check" : "/start";
+  const startJob = signedIn ? "/plan/job" : "/start?next=/plan/job";
+  const startPlan = signedIn ? "/plan" : "/start?next=/plan";
+  const practice = signedIn ? "/practice" : "/start";
+
+  const FEATURES = [
+    { id: "f-roadmap", title: "The full roadmap", note: "Open it now, no test" },
+    { id: "f-fitted", title: "A path fitted to you", note: "5-minute check" },
+    { id: "f-time", title: "3 days or 3 months", note: "Plans that fit your time" },
+    { id: "f-job", title: "Plan from a job ad", note: "See your gaps" },
+    { id: "f-hints", title: "Hints, then the answer", note: "You choose when" },
+    { id: "f-theory", title: "Theory, diagrams, videos", note: "Inside every topic" },
+    { id: "f-ai", title: "Find the bug in AI code", note: "The skill nobody teaches" },
+    { id: "f-interview", title: "Interview practice", note: "Reworded, timed, no help" },
+  ];
 
   return (
     <div className="min-h-screen">
-      <SiteHeader signedIn={Boolean(session)} />
+      <SiteHeader signedIn={signedIn} />
 
       {/* ---------- hero ---------- */}
-      <section className="mx-auto max-w-[1200px] px-5 md:px-8 pt-12 md:pt-20 pb-14 grid lg:grid-cols-[1.1fr_1fr] gap-10 lg:gap-14 items-center">
+      <section className="mx-auto max-w-[1200px] px-5 md:px-8 pt-10 md:pt-16 pb-12 grid lg:grid-cols-[1.15fr_1fr] gap-10 lg:gap-14 items-center">
         <div className="stagger">
-          <p className="kicker" style={i(0)}>
+          <p className="text-[13px] sm:text-[15px] font-mono uppercase tracking-[0.12em] text-red" style={i(0)}>
             Python, from zero to interview-ready
           </p>
-          <h1 className="display text-[42px] sm:text-[52px] md:text-[62px] mt-4" style={i(1)}>
-            Skip what you know. <em>Learn the rest in the time you have.</em>
+          <h1 className="display text-[42px] sm:text-[54px] md:text-[64px] mt-4" style={i(1)}>
+            Every Python topic. <em>Fitted to you, or all of it.</em>
           </h1>
-          <p className="mt-6 text-[19px] text-ink-2 max-w-[54ch] leading-relaxed" style={i(2)}>
-            A 5-minute check finds your gaps. Then you get a roadmap fitted to you, to a job ad, or the full syllabus in order, sized to
-            three days or three months.
+          <p className="mt-6 text-[19px] md:text-[20px] text-ink-2 max-w-[52ch] leading-relaxed" style={i(2)}>
+            Open the full roadmap right now, or take a 5-minute check and skip what you already know. Then size it to three days or three
+            months.
           </p>
-          <div className="mt-8 flex flex-wrap items-center gap-4" style={i(3)}>
-            <Link href={start} className="btn text-[17px] px-6 py-3">
-              {session ? "Continue where you left off" : "Find my level, free"}
-            </Link>
-            <Link href={startJob} className="btn btn-paper text-[17px] px-6 py-3">
-              Plan from a job ad
+          <div className="mt-8 grid sm:grid-cols-[auto_auto] gap-3 sm:gap-4 justify-start" style={i(3)}>
+            <OpenRoadmap signedIn={signedIn} className="btn text-[18px] px-7 py-3.5 text-center">
+              Open the Python roadmap
+            </OpenRoadmap>
+            <Link href={check} className="btn btn-paper text-[18px] px-7 py-3.5 text-center">
+              Find my level in 5 min
             </Link>
           </div>
-          <p className="mt-5 text-[15px] text-ink-3" style={i(4)}>
-            {!session && "No account, nothing to install. "}
-            <Link href="/syllabus" className="link-quiet">
-              See the full syllabus
+          <p className="mt-4 text-[15.5px] text-ink-3" style={i(4)}>
+            No test needed to look around. No account, nothing to install.{" "}
+            <Link href={startJob} className="link-quiet">
+              Or plan from a job ad
             </Link>
           </p>
         </div>
         <GuessDemo />
       </section>
 
-      {/* ---------- numbers ---------- */}
+      {/* ---------- what you get: one glance at every feature ---------- */}
       <section className="border-y-[1.5px] border-ink bg-ink text-paper">
-        <div className="mx-auto max-w-[1200px] px-5 md:px-8 py-8 grid grid-cols-2 md:grid-cols-4 gap-6">
-          {[
-            [py.topics, "Python topics, each brief or in depth"],
-            [py.cards, "interview questions"],
-            [py.twists, "twisted rewordings of them"],
-            [py.checks, `quick checks, ${py.reviews} on AI-written code`],
-          ].map(([n, label]) => (
-            <div key={String(label)}>
-              <p className="font-display text-[40px] md:text-[48px] leading-none">{n}</p>
-              <p className="mt-2 text-[15px] text-paper/75">{label}</p>
-            </div>
-          ))}
+        <div className="mx-auto max-w-[1200px] px-5 md:px-8 py-10 md:py-12">
+          <h2 className="display text-[30px] md:text-[38px]">
+            What you get. <em className="!text-[#f2a65a]">All of it, one click away.</em>
+          </h2>
+          <div className="mt-7 grid grid-cols-2 lg:grid-cols-4 gap-3">
+            {FEATURES.map((f, k) => (
+              <a
+                key={f.id}
+                href={`#${f.id}`}
+                className="group block border-[1.5px] border-paper/40 p-4 md:p-5 hover:bg-paper hover:text-ink transition-colors"
+              >
+                <span className="font-display italic text-[#f2a65a] group-hover:text-red text-[22px] leading-none">
+                  {String(k + 1).padStart(2, "0")}
+                </span>
+                <span className="block mt-2 font-semibold text-[17px] md:text-[19px] leading-snug">{f.title}</span>
+                <span className="block mt-1 text-[14px] md:text-[15px] opacity-75">{f.note}</span>
+              </a>
+            ))}
+          </div>
+          <p className="mt-7 font-mono text-[14.5px] text-paper/75">
+            {py.topics} Python topics · {py.cards} interview questions · {py.twists} rewordings · {py.checks} quick checks ·{" "}
+            {py.diagrams} diagrams · {py.videos} video clips
+          </p>
         </div>
       </section>
 
-      {/* ---------- three ways to plan ---------- */}
-      <section id="plans" className="mx-auto max-w-[1200px] px-5 md:px-8 py-16 md:py-20 scroll-mt-20">
-        <p className="kicker">Three ways to plan</p>
-        <h2 className="display text-[34px] md:text-[44px] mt-3 max-w-[22ch]">
-          Your roadmap, <em>your way.</em>
-        </h2>
-        <div className="mt-10 grid lg:grid-cols-3 gap-6">
-          <PlanCard
-            n="1"
-            title="Fitted to you"
-            body="The check marks what you already know. Your roadmap skims that and spends your time on the rest."
-            href={start}
-            cta="Take the 5-minute check"
-          >
-            <div className="space-y-2.5">
+      {/* ---------- 01 the full roadmap ---------- */}
+      <Feature
+        id="f-roadmap"
+        n="01"
+        label="The full roadmap"
+        title={
+          <>
+            See everything. <em>No test first.</em>
+          </>
+        }
+        body={`All ${py.topics} Python topics in ${py.stages} stages, in the order they build on each other: from installing Python to coding rounds, real projects and how Python works inside.`}
+        points={["Open it in one click, as a guest", "Each topic has a 5-minute brief and an in-depth view", "Took the check? Switch between your path and the full list any time"]}
+        cta={
+          <OpenRoadmap signedIn={signedIn} className="btn text-[17px] px-6 py-3">
+            Open the Python roadmap →
+          </OpenRoadmap>
+        }
+        visual={
+          <div className="sheet p-5 md:p-6">
+            <div className="grid grid-cols-2 border-[1.5px] border-ink text-[15px]">
+              <span className="px-3 py-2.5 text-ink-2">My path</span>
+              <span className="px-3 py-2.5 bg-ink text-paper border-l-[1.5px] border-ink font-semibold">Full roadmap</span>
+            </div>
+            <ol className="mt-4 divide-y divide-dashed divide-rule">
+              {pyStages.slice(0, 8).map((s) => (
+                <li key={s.id} className="flex items-baseline gap-3 py-2 text-[16px]">
+                  <span className="font-display italic text-red w-6">{s.no}</span>
+                  <span className="font-medium">{s.title}</span>
+                  <span className="ml-auto font-mono text-[13px] text-ink-3 whitespace-nowrap">{s.topics.length} topics</span>
+                </li>
+              ))}
+            </ol>
+            <Link href="/syllabus" className="mt-3 inline-block text-[15px] link-quiet">
+              + {pyStages.length - 8} more stages. See every topic
+            </Link>
+          </div>
+        }
+      />
+
+      {/* ---------- 02 fitted ---------- */}
+      <Feature
+        id="f-fitted"
+        n="02"
+        flip
+        band
+        label="Your own path"
+        title={
+          <>
+            Skip what you know. <em>Learn only the gaps.</em>
+          </>
+        }
+        body="Ten quick questions that get harder when you're right and easier when you're not. What you already know turns into a quick skim, so your time goes to what you don't."
+        points={["Familiar skills are proven with two solo questions, then skipped", "Never coded? Start at zero, nothing assumed", "A slower route kicks in when a step fights back"]}
+        cta={
+          <Link href={check} className="btn text-[17px] px-6 py-3">
+            Take the 5-minute check →
+          </Link>
+        }
+        visual={
+          <div className="sheet p-5 md:p-6">
+            <p className="font-mono text-[13px] text-ink-3">YOUR PATH AFTER THE CHECK</p>
+            <div className="mt-4 space-y-3">
               {[
-                ["Variables and types", "known", "skim"],
-                ["Loops and range", "known", "skim"],
+                ["Variables and types", "known", "skim · 2 min"],
+                ["Loops and range", "known", "skim · 2 min"],
                 ["Dictionaries", "shaky", "prove it"],
-                ["Mutability and copying", "not_learned", "learn"],
-                ["Decorators", "not_learned", "learn"],
+                ["Mutability and copying", "not_learned", "learn · 18 min"],
+                ["Decorators", "not_learned", "learn · 22 min"],
               ].map(([t, s, note]) => (
-                <div key={t} className="flex items-center gap-2.5 text-[15px]">
+                <div key={t} className="flex items-center gap-3 text-[16.5px]">
                   <span className={`sw sw-${s}`} />
-                  <span className={s === "known" ? "text-ink-3 line-through decoration-ink-4" : ""}>{t}</span>
-                  <span className="ml-auto font-mono text-[12.5px] text-ink-3">{note}</span>
+                  <span className={s === "known" ? "text-ink-3 line-through decoration-ink-4" : "font-medium"}>{t}</span>
+                  <span className="ml-auto font-mono text-[13px] text-ink-3">{note}</span>
                 </div>
               ))}
             </div>
-          </PlanCard>
-          <PlanCard
-            n="2"
-            title="The full roadmap"
-            body={`All ${py.topics} Python topics in ${py.stages} stages, in order, from installing Python to how it works inside.`}
-            href="/syllabus"
-            cta="Browse the syllabus"
-          >
-            <ol className="space-y-1.5">
-              {pyStages.slice(0, 6).map((s) => (
-                <li key={s.id} className="flex items-baseline gap-2.5 text-[15px]">
-                  <span className="font-display italic text-red w-5">{s.no}</span>
-                  <span>{s.title}</span>
-                  <span className="ml-auto font-mono text-[12.5px] text-ink-3">{s.topics.length}</span>
-                </li>
-              ))}
-              <li className="text-[14px] text-ink-3 pl-7">+ {pyStages.length - 6} more stages</li>
-            </ol>
-          </PlanCard>
-          <PlanCard
-            n="3"
-            title="From a job ad"
-            body="Paste the requirements. See what you already cover, what to study, and get a plan that ends before the interview."
-            href={startJob}
-            cta="Paste a job ad"
-          >
-            <p className="font-mono text-[13.5px] leading-relaxed text-ink-2">
-              …strong <mark className="bg-moss-soft px-0.5">Python</mark>, <mark className="bg-moss-soft px-0.5">REST APIs</mark>,{" "}
-              <mark className="bg-mustard-soft px-0.5">pytest</mark>, <mark className="bg-red-soft px-0.5">asyncio</mark> and{" "}
-              <mark className="bg-mustard-soft px-0.5">type hints</mark>…
-            </p>
-            <div className="mt-4 flex flex-wrap gap-2 text-[13.5px]">
-              <span className="border border-ink px-2 py-0.5 bg-moss-soft">2 covered</span>
-              <span className="border border-ink px-2 py-0.5 bg-mustard-soft">2 to firm up</span>
-              <span className="border border-ink px-2 py-0.5 bg-red-soft">1 new</span>
+            <div className="mt-5 flex flex-wrap gap-2 text-[14px]">
+              <span className="border border-ink px-2.5 py-1 bg-moss-soft">2 proven</span>
+              <span className="border border-ink px-2.5 py-1 bg-mustard-soft">1 to prove</span>
+              <span className="border border-ink px-2.5 py-1 bg-red-soft">2 to learn</span>
             </div>
-          </PlanCard>
-        </div>
-
-        {/* time sizing */}
-        <div className="mt-8 sheet p-6 md:p-8 grid md:grid-cols-[1fr_1.4fr] gap-8 items-center">
-          <div>
-            <h3 className="display text-[28px]">
-              Three days or three months. <em>Same topics.</em>
-            </h3>
-            <p className="mt-3 text-[16.5px] text-ink-2">
-              Less time makes each topic briefer, never skipped. Miss a day and the rest of the plan re-fits to the days left.
-            </p>
           </div>
-          <div className="space-y-4">
+        }
+      />
+
+      {/* ---------- 03 time ---------- */}
+      <Feature
+        id="f-time"
+        n="03"
+        label="Plans that fit your time"
+        title={
+          <>
+            Three days or three months. <em>Same topics.</em>
+          </>
+        }
+        body="Give it your days and minutes a day. Less time makes each topic briefer, never skipped. Miss a day and the rest of the plan re-fits to the days left."
+        points={["Every day lists exactly what to read and practise", "Topics you proved come back as short recall", "Works with your own path, the full roadmap or a job ad"]}
+        cta={
+          <Link href={startPlan} className="btn text-[17px] px-6 py-3">
+            Plan my days →
+          </Link>
+        }
+        visual={
+          <div className="sheet p-5 md:p-6 space-y-5">
             {[
               ["3 days", "1 h a day", 18, "brief view, key checks"],
               ["3 weeks", "45 min a day", 55, "brief + interview questions"],
               ["3 months", "30 min a day", 100, "in depth, every check"],
             ].map(([d, m, w, note]) => (
               <div key={String(d)}>
-                <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-[15px]">
-                  <span>
-                    <b>{d}</b> <span className="text-ink-3">· {m}</span>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                  <span className="text-[18px]">
+                    <b>{d}</b> <span className="text-ink-3 text-[15.5px]">· {m}</span>
                   </span>
                   <span className="font-mono text-[13px] text-ink-3">{note}</span>
                 </div>
-                <div className="meter mt-1.5">
+                <div className="meter mt-2">
                   <i style={{ width: `${w}%`, background: "var(--color-red)" }} />
                 </div>
               </div>
             ))}
+            <p className="border-t border-dashed border-rule pt-4 text-[15px] text-ink-2">
+              <b className="text-ink">Day 4 of 21:</b> Dictionaries (brief, 6 min) · Sets (brief, 5 min) · 3 interview questions
+            </p>
           </div>
-        </div>
-      </section>
+        }
+      />
 
-      {/* ---------- inside every topic ---------- */}
-      <section id="inside" className="border-t-[1.5px] border-ink bg-paper-3 scroll-mt-16">
-        <div className="mx-auto max-w-[1200px] px-5 md:px-8 py-16 md:py-20">
-          <p className="kicker">How you learn</p>
-          <h2 className="display text-[34px] md:text-[44px] mt-3 max-w-[24ch]">
-            Not a wall of text. <em>Something to do every few minutes.</em>
-          </h2>
-          <div className="mt-10 grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            <Tile title="Brief or in depth" body="Every topic has a 5-minute version and a full one. Switch any time.">
-              <div className="flex flex-wrap gap-2">
-                <span className="pill" aria-pressed="true">
-                  Brief · 5 min
-                </span>
-                <span className="pill">In depth · 22 min</span>
-              </div>
-            </Tile>
-            <Tile title="Predict, reorder, fix" body="You guess the output, put lines in order and fix bugs before you write from scratch.">
-              <pre className="codeblock text-[13.5px] !py-2.5">{"print(7 // 2, -7 // 2)\n# 3 -4   floor, not truncate"}</pre>
-            </Tile>
-            <Tile title="An AI wrote this" body="Read realistic AI-written code and spot the bug. The skill nobody teaches." accent>
-              <pre className="codeblock text-[13.5px] !py-2.5">
-                <span className="text-[#f2a65a]">{"# bug: every call shares one list\n"}</span>
-                {"def add(item, items=[]):\n    items.append(item)\n    return items"}
-              </pre>
-            </Tile>
-            <Tile title="Interview questions, reworded" body="Each question comes back worded differently, so you learn the idea, not the sentence.">
-              <p className="text-[15px] font-semibold">Are dictionaries ordered?</p>
-              <p className="mt-1.5 text-[14px] text-ink-3">Asked another way: “What could break if your code relies on dict order?”</p>
-            </Tile>
-            <Tile title="Hints before answers" body="A nudge, then the best approaches, then the answer only when you choose it.">
-              <ol className="flex flex-wrap items-center gap-2 text-[14px]">
-                {["Nudge", "Approaches", "Answer"].map((s, k) => (
-                  <li key={s} className="flex items-center gap-2">
-                    <span className={`border-[1.5px] border-ink px-2.5 py-0.5 ${k === 0 ? "bg-ink text-paper" : ""}`}>{s}</span>
-                    {k < 2 && <span className="text-ink-3">→</span>}
-                  </li>
-                ))}
-              </ol>
-            </Tile>
-            <Tile title="Interview room" body="30 minutes, three questions, no help. A report on what held up.">
-              <p className="font-mono text-[30px] leading-none">
-                29:41 <span className="text-[13px] text-ink-3 align-middle">no hints</span>
-              </p>
-            </Tile>
-          </div>
-          <div className="mt-5 grid md:grid-cols-2 gap-5">
-            <Tile title="Your mistakes, named" body="We spot your repeat slips, like off-by-one slices, and give you exercises aimed at each one.">
-              <p className="text-[15px]">
-                <b>Off-by-one in range()</b> <span className="text-ink-3">· 4 times this week</span>
-              </p>
-            </Tile>
-            <Tile title="Reviews before you forget" body="Proven skills come back as short checks, spaced out so they stick until the interview.">
-              <div className="flex flex-wrap gap-1.5">
-                {[1, 2, 4, 7, 15].map((d) => (
-                  <span key={d} className="border border-ink px-2 py-0.5 font-mono text-[13px]">
-                    day {d}
-                  </span>
-                ))}
-              </div>
-            </Tile>
-          </div>
-        </div>
-      </section>
-
-      {/* ---------- why people quit ---------- */}
-      <section className="mx-auto max-w-[1200px] px-5 md:px-8 py-16 md:py-20">
-        <p className="kicker">Why people give up on coding sites</p>
-        <h2 className="display text-[34px] md:text-[44px] mt-3">
-          Three reasons. <em>Three fixes.</em>
-        </h2>
-        <div className="mt-10 grid md:grid-cols-3 gap-6">
-          {QUIT_FIXES.map((x) => (
-            <div key={x.why} className="border-t-[3px] border-ink pt-5">
-              <p className="font-display italic text-[22px] leading-snug">{x.why}</p>
-              <p className="mt-3 text-[16.5px] text-ink-2">{x.fix}</p>
+      {/* ---------- 04 job ad ---------- */}
+      <Feature
+        id="f-job"
+        n="04"
+        flip
+        band
+        label="From a job ad"
+        title={
+          <>
+            Paste the job ad. <em>Get the plan for it.</em>
+          </>
+        }
+        body="See what you already cover, what to firm up and what's new, then get a day-by-day plan that ends before the interview. Skills we don't teach yet are named, not hidden."
+        points={["Matched on our server against a fixed skill list", "Your text isn't stored or sent to an AI", "Pick how many days you have and it plans to fit"]}
+        cta={
+          <Link href={startJob} className="btn text-[17px] px-6 py-3">
+            Paste a job ad →
+          </Link>
+        }
+        visual={
+          <div className="sheet p-5 md:p-6">
+            <p className="font-mono text-[13px] text-ink-3">BACKEND DEVELOPER · REQUIREMENTS</p>
+            <p className="mt-3 font-mono text-[15px] leading-relaxed text-ink-2">
+              …strong <mark className="bg-moss-soft px-0.5">Python</mark>, <mark className="bg-moss-soft px-0.5">REST APIs</mark>,{" "}
+              <mark className="bg-mustard-soft px-0.5">pytest</mark>, <mark className="bg-red-soft px-0.5">asyncio</mark>,{" "}
+              <mark className="bg-mustard-soft px-0.5">SQL</mark> and <mark className="bg-red-soft px-0.5">Docker</mark>…
+            </p>
+            <div className="mt-5 grid grid-cols-3 gap-2 text-center">
+              {[
+                ["2", "covered", "bg-moss-soft"],
+                ["2", "to firm up", "bg-mustard-soft"],
+                ["2", "new", "bg-red-soft"],
+              ].map(([n, l, bg]) => (
+                <div key={l} className={`border-[1.5px] border-ink py-3 ${bg}`}>
+                  <p className="font-display text-[30px] leading-none">{n}</p>
+                  <p className="mt-1 text-[14px]">{l}</p>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-      </section>
+            <p className="mt-4 text-[15px] text-ink-2">
+              <b className="text-ink">Plan:</b> 14 days, 45 min a day, the gaps first.
+            </p>
+          </div>
+        }
+      />
+
+      {/* ---------- 05 hints ---------- */}
+      <Feature
+        id="f-hints"
+        n="05"
+        label="Stuck? You decide how much help"
+        title={
+          <>
+            A nudge, then the approaches. <em>The answer only if you ask.</em>
+          </>
+        }
+        body="Most sites show the solution and you feel like you learned it. Here help comes one step at a time, and we count what you solved on your own."
+        points={["Hints arrive one at a time, smallest first", "Then the best ways to approach it, compared", "Then the full solution, only when you choose it"]}
+        cta={
+          <Link href={practice} className="btn text-[17px] px-6 py-3">
+            Try a practice problem →
+          </Link>
+        }
+        visual={
+          <div className="sheet p-5 md:p-6">
+            <p className="font-semibold text-[17px]">Return the first number that appears twice.</p>
+            <ol className="mt-4 space-y-3">
+              {[
+                ["Hint 1", "What do you need to remember about numbers you've already seen?", true],
+                ["Hint 2", "A set answers “have I seen this?” in one step.", true],
+                ["Approaches", "Nested loops, O(n²) · Sort first, O(n log n) · A set, O(n)", false],
+                ["Solution", "Shown only when you choose it", false],
+              ].map(([t, body, open], k) => (
+                <li key={String(t)} className={`border-[1.5px] border-ink p-3 ${open ? "bg-paper-2" : "bg-paper-3 text-ink-3"}`}>
+                  <p className="flex items-center gap-2 font-mono text-[13px] uppercase tracking-wide">
+                    <span className={`w-5 h-5 grid place-items-center border border-ink text-[12px] ${open ? "bg-ink text-paper" : ""}`}>{k + 1}</span>
+                    {t}
+                  </p>
+                  <p className="mt-1.5 text-[15.5px]">{body}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        }
+      />
+
+      {/* ---------- 06 theory ---------- */}
+      <Feature
+        id="f-theory"
+        n="06"
+        flip
+        band
+        label="Theory, diagrams and videos"
+        title={
+          <>
+            Read it, see it, <em>watch it.</em>
+          </>
+        }
+        body={`Every topic explains the idea in plain words, brief or in depth. ${py.diagrams} diagrams show what's happening in memory, and ${py.videos} short clips from well-known Python talks play right inside the lesson.`}
+        points={["Theory sits beside the question. Open it when you want it", "Diagrams for the ideas that words make hard", "Video clips load only when you press play"]}
+        cta={
+          <OpenRoadmap signedIn={signedIn} className="btn text-[17px] px-6 py-3">
+            Open a topic →
+          </OpenRoadmap>
+        }
+        visual={
+          <div className="sheet p-5 md:p-6">
+            <div className="flex flex-wrap gap-2">
+              <span className="pill" aria-pressed="true">
+                Brief · 5 min
+              </span>
+              <span className="pill">In depth · 22 min</span>
+            </div>
+            <p className="mt-4 text-[16px] text-ink-2">
+              <b className="text-ink">Names point at objects.</b> <code className="font-mono text-[14.5px]">b = a</code> doesn&apos;t copy the list.
+              It adds a second name for the same one.
+            </p>
+            <svg viewBox="0 0 320 110" className="mt-4 w-full max-w-[360px]" role="img" aria-label="Two names, a and b, pointing at one list">
+              <rect x="8" y="14" width="44" height="30" fill="var(--color-paper-2)" stroke="var(--color-ink)" strokeWidth="1.5" />
+              <text x="30" y="34" textAnchor="middle" fontFamily="var(--font-mono)" fontSize="15">a</text>
+              <rect x="8" y="66" width="44" height="30" fill="var(--color-paper-2)" stroke="var(--color-ink)" strokeWidth="1.5" />
+              <text x="30" y="86" textAnchor="middle" fontFamily="var(--font-mono)" fontSize="15">b</text>
+              <path d="M52 29 L188 52" stroke="var(--color-red)" strokeWidth="2" />
+              <path d="M52 81 L188 60" stroke="var(--color-red)" strokeWidth="2" />
+              <rect x="190" y="38" width="122" height="36" fill="var(--color-mustard-soft)" stroke="var(--color-ink)" strokeWidth="1.5" />
+              <text x="251" y="61" textAnchor="middle" fontFamily="var(--font-mono)" fontSize="15">[1, 2, 3]</text>
+            </svg>
+            <div className="mt-4 border-[1.5px] border-ink bg-ink text-paper flex items-center gap-4 p-3">
+              <span className="w-11 h-11 shrink-0 grid place-items-center bg-red text-paper text-[18px]" aria-hidden>
+                ▶
+              </span>
+              <span className="text-[15px]">
+                <span className="block font-semibold">Facts and myths about Python names and values</span>
+                <span className="block text-paper/70 text-[13.5px]">Talk clip · plays inside the lesson</span>
+              </span>
+            </div>
+          </div>
+        }
+      />
+
+      {/* ---------- 07 AI code ---------- */}
+      <Feature
+        id="f-ai"
+        n="07"
+        label="An AI wrote this"
+        title={
+          <>
+            Read AI code. <em>Find the bug before it ships.</em>
+          </>
+        }
+        body={`If you build with AI, this is the skill that matters most and the one nobody teaches. ${py.reviews} questions show realistic AI-written code with one quiet bug for you to catch.`}
+        points={["Real slips: shared defaults, off-by-one, silent type changes", "Explained after you answer, never before", "A whole drill set when you want more"]}
+        cta={
+          <Link href={signedIn ? "/drills/ai-code" : "/start"} className="btn text-[17px] px-6 py-3">
+            Review AI code →
+          </Link>
+        }
+        visual={
+          <div className="sheet p-5 md:p-6">
+            <p className="font-mono text-[13px] text-ink-3">AN AI WROTE THIS. WHAT GOES WRONG?</p>
+            <pre className="codeblock mt-3 text-[14.5px]">
+              {"def add(item, items=[]):\n    items.append(item)\n    return items\n\nadd(1)\nprint(add(2))"}
+            </pre>
+            <div className="mt-4 grid gap-2">
+              <span className="choice">
+                <span className="letter">A</span>Prints [2]
+              </span>
+              <span className="choice" data-state="right">
+                <span className="letter">B</span>Prints [1, 2]: every call shares one list
+              </span>
+            </div>
+          </div>
+        }
+      />
+
+      {/* ---------- 08 interview ---------- */}
+      <Feature
+        id="f-interview"
+        n="08"
+        flip
+        band
+        label="Interview practice"
+        title={
+          <>
+            Questions reworded. <em>A room with no help.</em>
+          </>
+        }
+        body={`${py.cards} interview questions and ${py.twists} other wordings of them, so you learn the idea and not the sentence. When you're ready, the interview room gives you 30 minutes and three questions with no hints.`}
+        points={["Questions come back right before you'd forget them", "Your repeat mistakes are named, with drills for each", "A report on what held up after every interview"]}
+        cta={
+          <Link href={signedIn ? "/questions" : "/start"} className="btn text-[17px] px-6 py-3">
+            Practise interview questions →
+          </Link>
+        }
+        visual={
+          <div className="sheet p-5 md:p-6">
+            <p className="font-semibold text-[17px]">Are dictionaries ordered?</p>
+            <p className="mt-2 text-[15.5px] text-ink-2">
+              <span className="font-mono text-[13px] text-ink-3">ASKED ANOTHER WAY · </span>
+              What could break if your code relies on dict order?
+            </p>
+            <div className="mt-5 border-[1.5px] border-ink bg-paper-3 p-4 flex items-center gap-4">
+              <p className="font-mono text-[34px] leading-none">29:41</p>
+              <p className="text-[15px] text-ink-2">
+                <b className="text-ink">Interview room</b>
+                <br />
+                Question 1 of 3 · no hints
+              </p>
+            </div>
+            <p className="mt-4 text-[15px]">
+              <b>Off-by-one in range()</b> <span className="text-ink-3">· 4 times this week · 3 drills</span>
+            </p>
+          </div>
+        }
+      />
 
       {/* ---------- syllabus preview ---------- */}
       <section className="border-y-[1.5px] border-ink bg-paper-2">
         <div className="mx-auto max-w-[1200px] px-5 md:px-8 py-16 md:py-20">
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="kicker">The Python syllabus</p>
-              <h2 className="display text-[34px] md:text-[44px] mt-3">
-                Everything Python, <em>in one place.</em>
-              </h2>
-            </div>
-            <Link href="/syllabus" className="btn btn-paper">
-              See all {py.topics} topics
-            </Link>
+            <h2 className="display text-[34px] md:text-[46px]">
+              Everything Python, <em>in one place.</em>
+            </h2>
+            <OpenRoadmap signedIn={signedIn} className="btn btn-paper text-[16.5px]">
+              Open all {py.topics} topics →
+            </OpenRoadmap>
           </div>
           <div className="mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {pyStages.map((s) => (
               <Link key={s.id} href={`/syllabus#${s.id}`} className="sheet-soft p-4 lift block">
                 <p className="flex items-baseline gap-2">
                   <span className="font-display italic text-red text-[20px]">{s.no}</span>
-                  <span className="font-semibold text-[16px]">{s.title}</span>
+                  <span className="font-semibold text-[16.5px]">{s.title}</span>
                 </p>
-                <p className="mt-1.5 text-[14px] text-ink-3 line-clamp-2">{s.topics.map((t) => t.title).join(" · ")}</p>
-                <p className="mt-2 font-mono text-[12.5px] text-ink-3">{s.topics.length} topics</p>
+                <p className="mt-1.5 text-[14.5px] text-ink-3 line-clamp-2">{s.topics.map((t) => t.title).join(" · ")}</p>
+                <p className="mt-2 font-mono text-[13px] text-ink-3">{s.topics.length} topics</p>
               </Link>
             ))}
           </div>
@@ -317,8 +493,7 @@ export default async function Landing() {
 
       {/* ---------- tracks ---------- */}
       <section className="mx-auto max-w-[1200px] px-5 md:px-8 py-16 md:py-20">
-        <p className="kicker">Subjects</p>
-        <h2 className="display text-[34px] md:text-[44px] mt-3">
+        <h2 className="display text-[34px] md:text-[46px]">
           Python first. <em>More on the way.</em>
         </h2>
         <div className="mt-10 grid md:grid-cols-3 gap-5">
@@ -338,7 +513,7 @@ export default async function Landing() {
             title="DSA in Python"
             state="Practice ready"
             body="Hands-on lessons on the patterns behind most coding rounds. Its full roadmap isn't written yet."
-            href={start}
+            href={practice}
           />
         </div>
       </section>
@@ -346,13 +521,12 @@ export default async function Landing() {
       {/* ---------- FAQ ---------- */}
       <section id="faq" className="border-t-[1.5px] border-ink bg-paper-3 scroll-mt-16">
         <div className="mx-auto max-w-[900px] px-5 md:px-8 py-16 md:py-20">
-          <p className="kicker">Questions</p>
-          <h2 className="display text-[34px] md:text-[44px] mt-3">Before you start</h2>
+          <h2 className="display text-[34px] md:text-[46px]">Before you start</h2>
           <div className="mt-8 border-t-[1.5px] border-ink">
             {FAQ.map((f) => (
               <details key={f.q} className="theory-item border-b border-dashed border-rule py-1">
-                <summary className="py-3.5 text-[17.5px] font-semibold cursor-pointer">{f.q}</summary>
-                <p className="pb-4 text-[16.5px] text-ink-2 max-w-[64ch]">{f.a}</p>
+                <summary className="py-4 text-[18px] font-semibold cursor-pointer">{f.q}</summary>
+                <p className="pb-4 text-[17px] text-ink-2 max-w-[64ch]">{f.a}</p>
               </details>
             ))}
           </div>
@@ -361,13 +535,18 @@ export default async function Landing() {
 
       {/* ---------- final CTA ---------- */}
       <section className="mx-auto max-w-[1200px] px-5 md:px-8 py-16">
-        <div className="sheet p-7 md:p-10 flex flex-col md:flex-row md:items-center gap-6">
-          <p className="display text-[28px] md:text-[34px] flex-1">
-            Five minutes from now you&apos;ll know exactly what you don&apos;t know. <em>That&apos;s the start.</em>
+        <div className="sheet p-7 md:p-10">
+          <p className="display text-[30px] md:text-[40px] max-w-[24ch]">
+            Look around first, <em>or find your level now.</em>
           </p>
-          <Link href={start} className="btn text-[17px] px-6 py-3">
-            {session ? "Open my day" : "Find my level, free"}
-          </Link>
+          <div className="mt-7 flex flex-col sm:flex-row gap-3 sm:gap-4">
+            <OpenRoadmap signedIn={signedIn} className="btn text-[17px] px-6 py-3 text-center">
+              Open the Python roadmap
+            </OpenRoadmap>
+            <Link href={check} className="btn btn-paper text-[17px] px-6 py-3 text-center">
+              Find my level in 5 min
+            </Link>
+          </div>
         </div>
       </section>
 
@@ -376,45 +555,55 @@ export default async function Landing() {
   );
 }
 
-function PlanCard({
+/** One feature, big: a numbered label, a large heading, three plain points, a button and a picture of it. */
+function Feature({
+  id,
   n,
+  label,
   title,
   body,
-  href,
+  points,
   cta,
-  children,
+  visual,
+  flip,
+  band,
 }: {
+  id: string;
   n: string;
-  title: string;
+  label: string;
+  title: React.ReactNode;
   body: string;
-  href: string;
-  cta: string;
-  children: React.ReactNode;
+  points: string[];
+  cta: React.ReactNode;
+  visual: React.ReactNode;
+  flip?: boolean;
+  band?: boolean;
 }) {
   return (
-    <div className="sheet p-6 flex flex-col">
-      <p className="flex items-baseline gap-3">
-        <span className="font-display italic text-red text-[40px] leading-none">{n}</span>
-        <span className="display text-[26px]">{title}</span>
-      </p>
-      <p className="mt-3 text-[16.5px] text-ink-2">{body}</p>
-      <div className="mt-5 flex-1 border-t border-dashed border-rule pt-5">{children}</div>
-      <Link href={href} className="btn btn-ink mt-6 self-start">
-        {cta} →
-      </Link>
-    </div>
-  );
-}
-
-function Tile({ title, body, children, accent }: { title: string; body: string; children: React.ReactNode; accent?: boolean }) {
-  return (
-    <div className={`sheet p-5 flex flex-col gap-4 ${accent ? "outline outline-[3px] outline-red -outline-offset-[6px]" : ""}`}>
-      <div>
-        <h3 className="display text-[22px]">{title}</h3>
-        <p className="mt-1.5 text-[15.5px] text-ink-2">{body}</p>
+    <section id={id} className={`scroll-mt-16 border-b-[1.5px] border-ink ${band ? "bg-paper-3" : ""}`}>
+      <div className="mx-auto max-w-[1200px] px-5 md:px-8 py-14 md:py-20 grid lg:grid-cols-2 gap-10 lg:gap-16 items-center">
+        <div className={flip ? "lg:order-2" : ""}>
+          <p className="flex items-center gap-3">
+            <span className="font-display italic text-red text-[40px] md:text-[48px] leading-none">{n}</span>
+            <span className="font-mono text-[14px] md:text-[15px] uppercase tracking-[0.1em] text-ink-2">{label}</span>
+          </p>
+          <h2 className="display text-[36px] md:text-[48px] mt-4">{title}</h2>
+          <p className="mt-5 text-[18px] md:text-[19px] text-ink-2 leading-relaxed max-w-[54ch]">{body}</p>
+          <ul className="mt-6 space-y-2.5">
+            {points.map((p) => (
+              <li key={p} className="flex gap-3 text-[17px]">
+                <span className="text-moss font-bold" aria-hidden>
+                  ✓
+                </span>
+                <span>{p}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-8">{cta}</div>
+        </div>
+        <div className={flip ? "lg:order-1" : ""}>{visual}</div>
       </div>
-      <div className="mt-auto">{children}</div>
-    </div>
+    </section>
   );
 }
 
@@ -423,11 +612,11 @@ function TrackCard({ title, state, body, href }: { title: string; state: string;
     <Link href={href} className="sheet p-6 lift block">
       <div className="flex items-center justify-between gap-3">
         <h3 className="display text-[26px]">{title}</h3>
-        <span className={`font-mono text-[12.5px] px-2 py-0.5 border border-ink ${state === "Complete" ? "bg-moss-soft" : "bg-paper-3"}`}>
+        <span className={`font-mono text-[13px] px-2 py-0.5 border border-ink ${state === "Complete" ? "bg-moss-soft" : "bg-paper-3"}`}>
           {state}
         </span>
       </div>
-      <p className="mt-3 text-[16px] text-ink-2">{body}</p>
+      <p className="mt-3 text-[16.5px] text-ink-2">{body}</p>
     </Link>
   );
 }
