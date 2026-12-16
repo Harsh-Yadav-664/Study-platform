@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { answerPlacement, startFromZero, startPlacement, type PlacementStep } from "@/server/actions";
-import { PlanDoors } from "@/components/FeatureLinks";
+import { PlanDoors, RoadmapSwitch } from "@/components/FeatureLinks";
 import { CodeBlock } from "./Markdown";
 
 const LETTERS = ["A", "B", "C", "D", "E"];
@@ -71,6 +71,13 @@ export function PlacementFlow({ pathTitle }: { pathTitle: string }) {
             I&apos;ve never really coded. Start me at zero.
           </button>
         </div>
+        <p className="mt-8 dashed px-4 py-3 text-[16px] max-w-[60ch]">
+          Not now?{" "}
+          <Link href="/roadmap?view=all" className="link-quiet font-semibold">
+            Open the full roadmap instead
+          </Link>
+          . Every topic is there without the check, and you can take it later.
+        </p>
         {error && <p className="mt-5 border-l-4 border-red pl-3">{error}</p>}
       </div>
     );
@@ -112,8 +119,16 @@ export function PlacementFlow({ pathTitle }: { pathTitle: string }) {
           </Link>
         </div>
         <div className="mt-12">
-          <p className="kicker mb-3">Or choose how to plan</p>
-          <PlanDoors />
+          <h2 className="display text-[28px] md:text-[32px]">
+            Your path, <em>or the whole thing.</em>
+          </h2>
+          <p className="mt-2 text-[16.5px] text-ink-2">The full roadmap stays open. Switch back to it any time from the Roadmap tab.</p>
+          <div className="mt-4">
+            <RoadmapSwitch current={null} placed />
+          </div>
+          <div className="mt-4">
+            <PlanDoors withRoadmap={false} />
+          </div>
         </div>
       </div>
     );

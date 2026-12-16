@@ -8,10 +8,13 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
       <div className="mx-auto max-w-[1200px] px-5 md:px-8 h-16 flex items-center gap-6">
         <Logo />
         <nav className="hidden md:flex items-center gap-6 text-[15px] text-ink-2" aria-label="Site">
-          <Link href="/#plans" className="hover:text-ink">
-            Ways to plan
+          <Link href="/#f-roadmap" className="hover:text-ink">
+            Roadmap
           </Link>
-          <Link href="/#inside" className="hover:text-ink">
+          <Link href="/#f-time" className="hover:text-ink">
+            Plans
+          </Link>
+          <Link href="/#f-hints" className="hover:text-ink">
             How you learn
           </Link>
           <Link href="/syllabus" className="hover:text-ink">

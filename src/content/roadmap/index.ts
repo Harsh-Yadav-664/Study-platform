@@ -101,5 +101,7 @@ export function roadmapTotals(track?: TrackId) {
     twists: topics.reduce((n, t) => n + t.interview.reduce((k, c) => k + c.twists.length, 0), 0),
     checks: topics.reduce((n, t) => n + t.checks.length, 0),
     reviews: topics.reduce((n, t) => n + t.checks.filter((c) => c.kind === "review").length, 0),
+    diagrams: topics.reduce((n, t) => n + (t.media ?? []).filter((m) => m.kind === "diagram").length, 0),
+    videos: topics.reduce((n, t) => n + (t.media ?? []).filter((m) => m.kind === "video").length, 0),
   };
 }

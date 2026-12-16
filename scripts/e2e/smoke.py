@@ -45,6 +45,11 @@ check.failed = False
 st, body, _ = req("/api/auth/sign-in/anonymous", b"{}", {"Content-Type": "application/json", "Origin": BASE}, "POST")
 check("guest sign-in", st == 200, st)
 st, _, url = req("/today"); check("today sends new learner to setup", url.endswith("/start"), url)
+st, body, url = req("/roadmap?track=python&view=all")
+check("a new guest opens the full roadmap without the check", st == 200 and url.endswith("view=all") and "/roadmap/basics-variables" in body, url)
+st, body, url = req("/roadmap/basics-variables")
+check("a new guest opens a topic without the check", st == 200 and "Application error" not in body, url)
+st, body, _ = req("/"); check("home offers the roadmap without the check", st == 200 and "Open the Python roadmap" in body)
 
 r = action("saveSetup", "/start", {"pathId": "python-foundations", "dailyMinutes": 30, "targetDate": None}); check("save setup", r["ok"], r)
 st, body, url = req("/today"); check("today before placement offers the skill check", st == 200 and 'href="/check"' in body, url)

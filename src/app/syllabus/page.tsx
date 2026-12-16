@@ -5,6 +5,7 @@ import { TIER_LABEL } from "@/components/roadmap/labels";
 import { roadmapTotals, roadmapTracks, stages } from "@/content/roadmap";
 import { getTrack, isTrackId } from "@/content/tracks";
 import { getServerSession } from "@/server/auth";
+import { OpenRoadmap } from "@/components/OpenRoadmap";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +23,6 @@ export default async function Syllabus({ searchParams }: { searchParams: Promise
   const t = getTrack(track);
   const totals = roadmapTotals(track);
   const list = stages(track);
-  const start = session ? "/roadmap?view=all" : "/start";
 
   return (
     <div className="min-h-screen">
@@ -36,6 +36,12 @@ export default async function Syllabus({ searchParams }: { searchParams: Promise
           {totals.topics} topics in {totals.stages} stages, {totals.cards} interview questions and {totals.checks} quick checks. Each topic
           has a brief view and an in-depth view, so the same list works for three days or three months.
         </p>
+        <div className="mt-6 flex flex-wrap items-center gap-4">
+          <OpenRoadmap signedIn={Boolean(session)} track={track} className="btn text-[17px] px-6 py-3">
+            Open it and start learning →
+          </OpenRoadmap>
+          <span className="text-[15px] text-ink-3">No check needed. Every topic opens with its lesson and questions.</span>
+        </div>
         <div className="tabs mt-8" role="tablist" aria-label="Subject">
           {tracks.map((id) => (
             <Link key={id} href={`/syllabus?track=${id}`} role="tab" aria-selected={id === track}>
@@ -91,11 +97,9 @@ export default async function Syllabus({ searchParams }: { searchParams: Promise
           <Link href={session ? "/today" : "/start"} className="btn text-[17px] px-6 py-3">
             {session ? "Open my day" : "Find my level, free"}
           </Link>
-          {session && (
-            <Link href={start} className="btn btn-paper">
-              Open the roadmap
-            </Link>
-          )}
+          <OpenRoadmap signedIn={Boolean(session)} track={track} className="btn btn-paper text-[17px] px-6 py-3 text-center">
+            Open the roadmap, no check
+          </OpenRoadmap>
         </div>
       </main>
       <SiteFooter />
