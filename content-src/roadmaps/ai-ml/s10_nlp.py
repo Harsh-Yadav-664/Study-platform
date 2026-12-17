@@ -1,13 +1,187 @@
-from lib import card, concept, md, predict, review, topic
+from lib import card, concept, fill, hook, md, order, predict, review, scenario, topic
 
 STAGE = {
-    "no": 8,
+    "no": 10,
     "id": "ai-nlp",
     "title": "Language models and transformers",
     "goal": "Explain how text becomes tokens and vectors, how attention and transformers work, and how a model picks its next word.",
 }
 
 TOPICS = [
+    # ------------------------------------------------------------------ classic NLP
+    topic(
+        "ai-nlp-text-preprocessing", "Classic NLP: cleaning text, bag of words and TF-IDF", "core", 2, 5, 24,
+        covers=[
+            "cleaning and normalising: case, Unicode, HTML, URLs, numbers; decide per task",
+            "word-level tokenising for classic models (different from LLM subword tokens)",
+            "stopwords, and why negations must survive for sentiment",
+            "stemming vs lemmatisation",
+            "bag of words: one column per vocabulary word, order thrown away",
+            "n-grams bring back short-range order ('not good')",
+            "TF-IDF computed by hand: term frequency times log(N / document frequency)",
+            "scikit-learn's TF-IDF defaults: smoothed idf, L2 rows, fit on train only",
+            "classic pipelines: TF-IDF + linear model for sentiment; tagging, features and gazetteers for NER",
+            "when a classic model beats an LLM: cost, speed, volume, labelled data, privacy",
+        ],
+        brief=md(r"""
+            - Classic NLP turns text into a table of counts, then trains an ordinary model on it.
+            - **Clean** to fit the task: lowercase, strip HTML and URLs, normalise Unicode. Don't strip what carries signal (emojis and "!!!" matter for sentiment).
+            - **Stopwords** ("the", "is") add little, but never drop **negations** for sentiment.
+            - **Stemming** chops suffixes by rule (`studies` → `studi`). **Lemmatisation** looks words up (`studies` → `study`, `better` → `good`).
+            - **Bag of words**: one column per word, value = count. Order is lost; **n-grams** like `not good` bring some back.
+            - **TF-IDF** = how often a word is in this document × `log(N / documents containing it)`. Words in every document score 0.
+            - TF-IDF + logistic regression is a strong, cheap text classifier.
+            - **Trap:** fitting the vectoriser on test data, or building a new one for test. Fit on train, `transform` the rest.
+        """),
+        deep=md(r"""
+            An LLM reads raw text. A classic model (logistic regression, naive Bayes, SVM) only reads numbers in fixed columns. Classic NLP is the recipe for building those columns. It is still everywhere: spam filters, ticket routing, search ranking, and as the baseline every text project should beat. Subword tokenisation and dense embeddings (later in this stage) are the modern versions of the same idea.
+
+            ### Cleaning and normalising
+            There is no universal cleaning; each step is a bet about what matters.
+            - **Lowercase** merges `Refund` and `refund`, but also `US` and `us`.
+            - **Unicode normalisation** (`unicodedata.normalize("NFKC", s)`) makes look-alike characters such as full-width digits match.
+            - Strip **HTML tags and URLs**; replace numbers, emails or order ids with placeholders like `<NUM>` if the exact value doesn't matter.
+            - Keep emojis, `!!!` and words like `not` when the task is sentiment.
+
+            ### Stopwords, stemming, lemmatisation
+            Stopwords are very common words. Removing them shrinks the vocabulary, which helped older models. Stock stopword lists often contain `not`, `no` and `never`, which flips "not good" into "good". Check the list, and skip stopword removal entirely for transformer models.
+
+            A **stemmer** (Porter, Snowball) applies suffix rules: fast, no dictionary, sometimes ugly (`university` and `universe` both become `univers`). A **lemmatiser** uses a dictionary and the part of speech to return a real word (`was` → `be`). Lemmas are cleaner; stems are cheaper.
+
+            ### Bag of words and n-grams
+            Build a vocabulary from the training texts; each document becomes a row of counts. "not good, just bad" and "not bad, just good" get identical rows, because order is thrown away. Adding **bigrams** (pairs of neighbouring words) gives them columns like `not good` and `not bad`, at the cost of a much bigger, sparser table.
+
+            ### TF-IDF by hand
+            Raw counts reward words that are everywhere. TF-IDF multiplies a word's frequency in this document (**TF**) by how rare it is across documents (**IDF**):
+
+            ```python
+            import math
+            docs = ["refund not received yet", "refund received thanks", "app crashes on login"]
+            tokens = [d.split() for d in docs]
+            N = len(tokens)
+
+            def tfidf(word, doc):
+                tf = doc.count(word) / len(doc)
+                df = sum(word in d for d in tokens)      # documents containing the word
+                return tf * math.log(N / df)
+
+            for w in ["refund", "not", "received"]:
+                print(w, round(tfidf(w, tokens[0]), 3))
+            # refund 0.101
+            # not 0.275
+            # received 0.101
+            ```
+            `not` is in one document, so it scores highest for the first ticket. A word in all three would get `log(3/3) = 0`.
+
+            scikit-learn's `TfidfVectorizer` uses a smoothed version, `idf = ln((1 + N) / (1 + df)) + 1`, so no word ever gets exactly 0, and it scales each row to length 1 (**L2 norm**) so long documents don't dominate. Its default token pattern drops one-character tokens like `5` or `a`. Fit it on training text only, then call `.transform` on validation and test so the columns mean the same thing everywhere. BM25, the keyword search in vector-search systems, is a tuned relative of TF-IDF.
+
+            ### Classic pipelines
+            - **Sentiment or topic:** clean → TF-IDF with unigrams and bigrams → logistic regression or linear SVM. Thousands of predictions per second on one CPU, and the weights show which words drove a decision.
+            - **NER** (names, places, organisations): label each token with tags like `B-LOC` and `I-LOC` and train a sequence model (classically a CRF) on features such as capitalisation, word shape, suffixes and lists of known names (**gazetteers**). Strict formats like PIN codes or PAN numbers are often matched with plain regex.
+
+            ### When classic beats an LLM
+            - **Volume and cost:** millions of short texts a day cost far less on a CPU model than per-token API calls.
+            - **Speed:** microseconds per text, no network.
+            - **Enough labels:** with a few thousand labelled examples of a narrow task, TF-IDF + a linear model is often close to an LLM.
+            - **Privacy and control:** runs on your machine, gives the same answer every time, and is easy to explain.
+
+            An LLM wins with few or no labels, open-ended outputs, or text that needs real understanding.
+
+            **Use it when** you need a fast baseline, a cheap high-volume classifier, or keyword features for search.
+        """),
+        interview=[
+            card("What is TF-IDF, and why not just use word counts?",
+                 "TF-IDF weights a word's count in a document by how rare it is across all documents, `tf × log(N / df)`. Raw counts let words that appear everywhere ('the', 'order') dominate; IDF pushes them toward zero so distinctive words stand out.",
+                 twists=["A word appears in every document of the corpus. What is its IDF with `log(N / df)`, and why does scikit-learn's version not give exactly that?",
+                         "Two tickets both say 'refund' once, but one is 5 words long and the other 200. Which gets the higher TF, and what does L2 normalisation do on top?"]),
+            card("Stemming vs lemmatisation: what's the difference?",
+                 "Stemming cuts suffixes by fixed rules, so it is fast but can produce non-words and merge unrelated words (`universe`, `university` → `univers`). Lemmatisation uses a dictionary and part of speech to return the real base word (`better` → `good`, `ran` → `run`).",
+                 twists=["Which of the two can turn 'was' into 'be', and what extra information does it need to do that?"]),
+            card("Should you always remove stopwords?",
+                 "No. Many stock lists contain `not`, `no` and `never`, which destroys sentiment. Stopword removal helped bag-of-words models with small vocabularies; transformer models are trained on full sentences and should get raw text.",
+                 twists=["After preprocessing, your sentiment model labels 'not worth the money' as positive. What did preprocessing probably remove?"],
+                 trap=True),
+            card("What does bag of words lose, and how do n-grams help?",
+                 "It throws away word order, so sentences with the same words in a different order get identical vectors. N-grams add neighbouring word pairs or triples as extra columns, recovering short-range order such as 'not good', at the cost of a far larger and sparser vocabulary.",
+                 twists=["Why does adding trigrams often make a model worse on a small dataset?"]),
+            card("When would you pick TF-IDF + logistic regression over an LLM for text classification?",
+                 "When volume is high, latency and cost must be low, there are enough labelled examples, the labels are a fixed set, or data must stay on your servers. It trains in seconds, predicts in microseconds and is easy to explain.",
+                 twists=["You have zero labelled examples and need a working classifier by tomorrow. Which side wins now, and how could you get labels for the classic model later?"]),
+            card("How was named entity recognition done before LLMs?",
+                 "As sequence labelling: each token gets a tag such as `B-PER`, `I-PER` or `O`, and a model like a CRF predicts tags from features (capitalisation, word shape, prefixes and suffixes, neighbouring words, gazetteer lists). Fixed formats are often caught with regex.",
+                 twists=["Why do you need separate `B-` and `I-` tags for 'New Delhi Railway Station' next to 'Mumbai'?"]),
+        ],
+        checks=[
+            predict(r"""
+                import math
+                docs = [["chai", "is", "hot"], ["coffee", "is", "hot"], ["chai", "is", "sweet"]]
+                N = len(docs)
+                def idf(w):
+                    return math.log(N / sum(w in d for d in docs))
+                print(round(idf("is"), 2), round(idf("sweet"), 2))
+            """, ["1.0 0.33", "0.0 1.1", "0.0 0.33", "1.1 0.0"], 1,
+                    "`is` appears in all 3 documents, so IDF is `log(3/3) = 0`. `sweet` appears in 1, so `log(3) ≈ 1.1`. IDF rewards rarity; it is not a fraction like `1/3`."),
+            predict(r"""
+                from collections import Counter
+                def grams(s, n):
+                    w = s.split()
+                    return Counter(tuple(w[i:i + n]) for i in range(len(w) - n + 1))
+                a, b = "not good just bad", "not bad just good"
+                print(grams(a, 1) == grams(b, 1), grams(a, 2) == grams(b, 2))
+            """, ["True True", "False False", "True False", "False True"], 2,
+                    "Both reviews use the same four words, so their unigram bags match even though they mean opposite things. Bigrams `('not', 'good')` and `('not', 'bad')` differ, which is why n-grams help sentiment."),
+            fill("A sentiment pipeline removes stopwords but must keep negation. Fill the blank so this prints `['food', 'not', 'good']`.",
+                 r"""
+                 STOP = {"the", "is", "was", "a", "not"}
+                 KEEP = ____
+                 words = "the food was not good".split()
+                 print([w for w in words if w not in STOP - KEEP])
+                 """,
+                 ["set()", "{\"good\"}", "{\"not\"}", "\"not\""], 2,
+                 "`STOP - KEEP` takes `not` out of the stopword set, so it survives. An empty set or `{\"good\"}` leaves `not` in `STOP` and it gets dropped; a plain string can't be subtracted from a set.",
+                 expect="['food', 'not', 'good']"),
+            order("Arrange the cleaning function for food-delivery reviews so it prints `['honestly', 'pizza', 'cold', 'never', 'again']`.",
+                  ["def clean(review, stop=frozenset({\"the\", \"was\", \"so\"})):",
+                   "    text = review.lower()",
+                   "    words = [w.strip(\".,!?\") for w in text.split()]",
+                   "    words = [w for w in words if w and w not in stop]",
+                   "    return words",
+                   "print(clean(\"Honestly, the pizza was COLD. So, never again!\"))"],
+                  "Lowercase first so `The` and `So` match the stopword set, strip punctuation next so `so,` becomes `so`, and only then filter. Filtering before stripping would let `so,` slip through.",
+                  expect="['honestly', 'pizza', 'cold', 'never', 'again']"),
+            review("An AI wrote this to score a review classifier on the test set. What's wrong?",
+                   r"""
+                   vec = TfidfVectorizer(ngram_range=(1, 2))
+                   X_tr = vec.fit_transform(train["review"])
+                   clf = LogisticRegression(max_iter=1000).fit(X_tr, train["label"])
+                   X_te = TfidfVectorizer(ngram_range=(1, 2)).fit_transform(test["review"])
+                   print(clf.score(X_te, test["label"]))
+                   """,
+                   ["Line 3: logistic regression can't be trained on a sparse matrix",
+                    "Line 1: bigrams always cause overfitting",
+                    "Line 4: a new vectoriser builds a different vocabulary, so test columns don't match training; use `vec.transform`",
+                    "Nothing is wrong"], 2,
+                   "Column 57 means one word in training and a different word (or nothing) in the new test matrix, so the score errors out or is garbage. Fit once on train and `transform` everything else. Sparse input is fine for logistic regression."),
+            scenario("A food-delivery app must tag 2 million reviews a day as positive, negative or delivery issue for a dashboard. It has 40,000 labelled reviews. An LLM API was quoted at about ₹0.03 per review. What's the sensible first build?",
+                     ["Send every review to the LLM; accuracy matters more than about ₹60,000 a day",
+                      "TF-IDF with bigrams and logistic regression trained on the 40,000 labels, run on CPU; send only low-confidence reviews to the LLM",
+                      "Pretrain a new language model on the reviews",
+                      "Use keyword rules only, since labelled data isn't needed for them"], 1,
+                     "A fixed label set, plenty of labels and huge volume is exactly where a classic model shines: near-zero cost per review and millisecond latency. Routing the uncertain few percent to an LLM keeps quality high. Rules alone miss too many phrasings."),
+            scenario("On a college website's search, the query 'universities in Pune' also returns a page about 'the universe and black holes'. The search index uses a Porter stemmer. What's going on?",
+                     ["The stemmer reduces both 'universities' and 'universe' to `univers`, so they match; a lemmatiser or no stemming on titles avoids it",
+                      "TF-IDF gives 'universe' a high IDF, which forces it into results",
+                      "Stopword removal deleted 'in Pune'",
+                      "The pages were embedded with the wrong model"], 0,
+                     "Rule-based stemmers chop suffixes without knowing meaning, so unrelated words can collapse to one stem. A lemmatiser keeps `university` and `universe` apart. IDF only weights terms; it doesn't create matches."),
+        ],
+        docs="https://scikit-learn.org/stable/modules/feature_extraction.html#text-feature-extraction",
+        hook=hook(
+            picture="Bag of words is tipping a sentence into a jar and counting the word slips. TF-IDF then asks how special each slip is: 'the' is in every jar in the shop, so it's worth nothing; 'refund' is in only a few, so it tells you what this jar is about.",
+            remember="Count the words, then weight each by how rare it is across documents. Order is gone unless you add n-grams.",
+        ),
+    ),
+
     # ------------------------------------------------------------------ tokenisation
     topic(
         "ai-nlp-tokenisation", "Tokenisation: turning text into numbers", "core", 3, 4, 18,

@@ -1,4 +1,4 @@
-from lib import card, concept, md, predict, review, topic
+from lib import card, concept, fill, hook, md, order, predict, review, scenario, topic
 
 STAGE = {
     "no": 14,
@@ -287,6 +287,217 @@ TOPICS = [
         ],
         docs="https://docs.python.org/3/library/pathlib.html",
     ),
+
+    # ------------------------------------------------------------------ desktop GUI
+    topic(
+        "proj-gui-tkinter", "Desktop apps with tkinter", "mastery", 1, 5, 28,
+        covers=[
+            "Tk() window, title, geometry and mainloop",
+            "widgets: Label, Button, Entry, Text, Listbox, Checkbutton, Frame; ttk themed widgets",
+            "layout: pack, grid (row, column, sticky, weight) and place; never mix pack and grid in one container",
+            "callbacks: command=func without brackets, lambda for arguments, bind() with an event",
+            "StringVar, IntVar and BooleanVar with textvariable, get() and set()",
+            "messagebox dialogs",
+            "why the window freezes: long work blocks mainloop; after(), threads and a queue",
+            "tkinter isn't thread-safe: touch widgets only from the main thread",
+            "when to build a web app instead; packaging with PyInstaller",
+        ],
+        brief=md("""
+            - `root = tk.Tk()` makes the window; `root.title(...)`, `root.geometry("360x240")`; `root.mainloop()` runs it until closed.
+            - Widgets: `Label`, `Button`, `Entry` (one line), `Text` (many lines), `Listbox`, `Checkbutton`, `Frame` (a container). `tkinter.ttk` has themed versions that look native.
+            - Layout: `pack(side=..., fill=...)` stacks, `grid(row=, column=, sticky="ew")` makes tables, `place` uses coordinates. Use one manager per container.
+            - `command=save` passes the function; `command=lambda: save(entry)` passes arguments. `widget.bind("<Return>", handler)` calls `handler(event)`.
+            - `StringVar`/`IntVar`/`BooleanVar` link a value to widgets via `textvariable=`; read with `.get()`, write with `.set()`.
+            - `messagebox.showinfo`, `showerror`, `askyesno` (returns `True`/`False`).
+            - Long work inside a callback freezes the window. Use `root.after(ms, func)` for timers and a thread plus `queue.Queue` for slow jobs, updating widgets only from the main thread.
+            - **Trap:** `command=save()` calls `save` once while building the window and gives the button its return value, `None`.
+        """),
+        deep=md("""
+            ### The plain idea
+            A tkinter program doesn't run top to bottom like a script. You build the window, then hand control to `mainloop()`, which waits for **events** (a click, a key, a timer) and calls the function you attached to each one. Your code only runs inside those callbacks, and while one is running, nothing else happens: no redraws, no clicks.
+
+            ### A complete small app
+            ```python
+            import tkinter as tk
+            from tkinter import messagebox
+
+            def calculate():
+                try:
+                    marks = [float(x) for x in entry.get().split(",")]
+                except ValueError:
+                    messagebox.showerror("Marks", "Type numbers separated by commas")
+                    return
+                result.set(f"Average: {sum(marks) / len(marks):.1f}")
+
+            root = tk.Tk()
+            root.title("Marks average")
+
+            tk.Label(root, text="Marks:").grid(row=0, column=0, padx=6, pady=6)
+            entry = tk.Entry(root, width=30)
+            entry.grid(row=0, column=1, padx=6, sticky="ew")
+            tk.Button(root, text="Calculate", command=calculate).grid(row=1, column=1, sticky="e", padx=6)
+
+            result = tk.StringVar(value="Average: -")
+            tk.Label(root, textvariable=result).grid(row=2, column=0, columnspan=2, pady=6)
+
+            root.columnconfigure(1, weight=1)   # column 1 stretches when the window is resized
+            entry.bind("<Return>", lambda event: calculate())
+            root.mainloop()
+            ```
+
+            - `Entry.get()` always returns a string, so convert and catch `ValueError`.
+            - `grid` places widgets in rows and columns; `sticky="ew"` stretches one across its cell, and `columnconfigure(..., weight=1)` decides which column grows.
+            - A `StringVar` linked through `textvariable` updates the label whenever you call `.set()`.
+            - `bind` handlers receive an `event` argument; `command` callbacks receive none. That's why the lambda above takes `event`.
+
+            ### Why windows freeze
+            If `calculate` downloaded a file for 20 seconds, the window would turn grey and show "Not Responding", because `mainloop` can't process events until the callback returns. `time.sleep` inside a callback does the same. Two fixes:
+
+            ```python
+            import queue, threading
+
+            results = queue.Queue()
+
+            def start_sync():
+                button.config(state="disabled")
+                threading.Thread(target=lambda: results.put(upload_all()), daemon=True).start()
+                root.after(100, check_done)
+
+            def check_done():
+                try:
+                    msg = results.get_nowait()
+                except queue.Empty:
+                    root.after(100, check_done)    # look again in 100 ms
+                    return
+                status.set(msg)
+                button.config(state="normal")
+            ```
+
+            - `root.after(ms, func)` schedules `func` on the event loop. Use it for clocks, countdowns and polling, never a `while True` loop with `sleep`.
+            - Slow I/O goes in a **thread**, but tkinter is **not thread-safe**: only the main thread may touch widgets. The worker puts results in a `queue.Queue`, and an `after` loop on the main thread reads them.
+            - Disabling the button stops impatient double clicks from starting a second upload.
+
+            ### Gotchas you'll meet in labs
+            - Mixing `pack` and `grid` in the same container raises a `TclError`. Mixing across different frames is fine.
+            - `command=lambda: pick(i)` in a loop makes every button use the last `i`; write `lambda i=i: pick(i)`.
+            - A `PhotoImage` created inside a function vanishes when the function returns, because only a local variable referred to it. Keep a reference, such as `label.image = img`.
+            - `Text.get("1.0", "end")` includes a trailing newline; use `"end-1c"`. Text positions are `"line.column"`, lines from 1, columns from 0.
+            - Create one `Tk()`; extra windows are `tk.Toplevel(root)`.
+            - On Linux, `ModuleNotFoundError: No module named 'tkinter'` usually means the system package (for example `python3-tk`) isn't installed.
+            - PyInstaller (`pyinstaller --onefile --windowed app.py`) bundles the app into one executable for people without Python.
+
+            ### tkinter or a web app?
+            tkinter ships with Python, starts instantly and suits small single-user tools: a file renamer, a lab calculator, a front end for your script. Choose a web app (Flask, FastAPI, Django) when several people share data, users are on phones, or you don't want to install anything on their machines. For large, polished desktop apps, teams often pick PySide6 (Qt).
+
+            Use it when: you need a quick offline window for one user, or an exam or lab asks for a GUI in plain Python.
+        """),
+        interview=[
+            card("Why does a tkinter window show \"Not Responding\" while a button's task runs?",
+                 "The callback runs on the same thread as `mainloop`, so until it returns no events are processed and nothing redraws. Split the work with `root.after`, or run slow I/O in a thread that sends results back through a queue the main thread polls.",
+                 twists=["Would calling `root.update()` inside the long loop be a proper fix?",
+                         "Your countdown uses `while n: label.config(text=n); time.sleep(1)`. What does the user see?"]),
+            card("What's wrong with `tk.Button(root, text=\"Save\", command=save())`?",
+                 "The brackets call `save` immediately while the window is being built, and `command` gets its return value, usually `None`, so clicking does nothing. Pass `command=save`, or `command=lambda: save(doc)` when it needs arguments.",
+                 twists=["Five buttons made in a loop with `command=lambda: pick(i)` all pick 4. Why, and what's the one-word fix?"], trap=True),
+            card("`pack`, `grid` or `place`: when do you use each?",
+                 "`pack` stacks widgets along a side, good for toolbars and simple columns. `grid` places them in rows and columns, good for forms. `place` uses exact coordinates and rarely survives resizing. One container uses one manager.",
+                 twists=["A form raises `TclError` the moment it opens. The label uses `pack()` and the entry next to it uses `grid()`. Why?"]),
+            card("Can a background thread update a tkinter `Label` directly?",
+                 "It shouldn't: Tk is not thread-safe, and touching widgets from another thread can crash or corrupt the interface at random. The worker puts results on a `queue.Queue`, and the main thread reads it with a `root.after` polling loop.",
+                 twists=["Why does code that updates a label from a thread sometimes work fine in testing and then crash for a user?"]),
+            card("What is `StringVar` for?",
+                 "It holds a value that widgets can share through `textvariable=`. Calling `.set()` updates every linked widget, and `.get()` reads what the user typed. `IntVar` and `BooleanVar` do the same for numbers and checkboxes.",
+                 twists=["Why does `tk.StringVar()` raise `RuntimeError` when created before `tk.Tk()`?"]),
+            card("When would you build a web app instead of a tkinter app?",
+                 "When several users share data, people are on phones or different machines, or you can't install software for them. tkinter fits single-user offline tools and lab programs.",
+                 twists=["A coaching centre wants 30 teachers to enter marks from laptops and phones into one record. Is tkinter a good choice?"]),
+        ],
+        checks=[
+            scenario(
+                "Your attendance app's \"Sync\" button uploads 400 records with `requests`, which takes about 20 seconds. The window turns grey, and impatient teachers click again, creating duplicate uploads. What's the right design?",
+                ["Call `root.update_idletasks()` once before the upload starts",
+                 "Disable the button, run the upload in a worker thread that puts its result on a `queue.Queue`, and poll the queue with `root.after` to update the label and re-enable the button",
+                 "Run the upload in a thread that sets the status label's text itself when it finishes",
+                 "Add `time.sleep(0)` inside the upload loop so the window can breathe"], 1,
+                "The thread keeps the event loop free, the queue plus `after` keeps all widget changes on the main thread, and disabling the button blocks double uploads. Updating the label from the worker thread is the tempting shortcut, but tkinter isn't thread-safe.",
+            ),
+            fill(
+                "Each \"Submit\" button should call `submit_marks(entry)` with its own entry when clicked. Fill the blank.",
+                """
+                entry = tk.Entry(form)
+                entry.pack()
+                tk.Button(form, text="Submit", command=____).pack()
+                """,
+                ["submit_marks(entry)", "submit_marks", "lambda entry: submit_marks(entry)", "lambda: submit_marks(entry)"], 3,
+                "`command` needs a function to call later with no arguments. `submit_marks(entry)` runs once immediately, `submit_marks` alone would be called without its argument, and `lambda entry: ...` expects an argument the button never passes, so clicking raises `TypeError`.",
+            ),
+            order(
+                "Arrange the lines so the window shows a status label above a Save button, and clicking Save changes the label to \"Saved\".",
+                ["import tkinter as tk",
+                 "root = tk.Tk()",
+                 "status = tk.StringVar(value=\"Not saved\")",
+                 "tk.Label(root, textvariable=status).pack()",
+                 "tk.Button(root, text=\"Save\", command=lambda: status.set(\"Saved\")).pack()",
+                 "root.mainloop()"],
+                "The `Tk` root must exist before any `StringVar`, the variable before the label that shows it, and `pack` stacks widgets top to bottom in call order. `mainloop()` comes last because it doesn't return until the window closes.",
+            ),
+            review(
+                "An AI wrote this to show a college logo in a lab assignment. The window opens with an empty space where the logo should be, and no error. Why?",
+                """
+                import tkinter as tk
+
+                def show_logo(parent):
+                    img = tk.PhotoImage(file="logo.png")
+                    tk.Label(parent, image=img).pack()
+
+                root = tk.Tk()
+                show_logo(root)
+                root.mainloop()
+                """,
+                ["Line 4: `PhotoImage` can't read PNG files",
+                 "Line 5: images need `grid`, not `pack`",
+                 "Line 4: `img` is a local variable, so the image is garbage-collected when `show_logo` returns; keep a reference such as `label.image = img`",
+                 "Line 8: `show_logo` must be called after `mainloop()`"], 2,
+                "Tk only borrows the image; when Python's last reference goes away, the picture data is freed and the label goes blank. `PhotoImage` reads PNG since Tk 8.6, and code after `mainloop()` runs only once the window closes.",
+            ),
+            concept(
+                "What happens when this runs?",
+                ["The label and the entry appear side by side",
+                 "The entry is silently ignored",
+                 "A `TclError` saying grid can't be used where pack already manages widgets",
+                 "The label moves into row 0, column 0 automatically"], 2,
+                "Within one container, pack and grid would fight over sizes, so Tk refuses. Put the label and entry in the same manager, or give each group its own `Frame`.",
+                code="""
+                import tkinter as tk
+                root = tk.Tk()
+                tk.Label(root, text="Name").pack()
+                tk.Entry(root).grid(row=0, column=1)
+                """,
+            ),
+            scenario(
+                "In your notepad lab program, every time the user clicks Save and reopens the file, there's one more blank line at the end. Save does `f.write(text.get(\"1.0\", tk.END))`. What's the fix?",
+                ["Use `text.get(\"0.0\", tk.END)` so lines start at zero",
+                 "Use `text.get(\"1.0\", \"end-1c\")`, because the Text widget always adds a newline at the end",
+                 "Open the file with `newline=\"\"`",
+                 "Call `text.strip()` on the widget before saving"], 1,
+                "A Text widget always ends with a newline, and `\"end\"` includes it. `\"end-1c\"` stops one character earlier. Lines are numbered from 1, so `\"0.0\"` isn't the fix, and the widget itself has no `strip` method.",
+            ),
+            concept(
+                "A coaching institute wants 30 teachers to enter marks from their laptops and phones into one shared record that parents can view. What should you build?",
+                ["A tkinter app copied onto every laptop, each saving to a local CSV",
+                 "A tkinter app packaged with PyInstaller for phones",
+                 "A web app (Flask, FastAPI or Django) with a database and logins",
+                 "A tkinter app that emails the CSV to the admin after each change"], 2,
+                "Many users, phones and shared data are exactly what web apps are for: one server, one database, any browser. tkinter doesn't run on phones, and local CSVs on 30 laptops drift apart.",
+            ),
+        ],
+        docs="https://docs.python.org/3/library/tkinter.html",
+        hook=hook(
+            picture="A tkinter app is a shop with one shopkeeper. Customers (clicks, key presses, timers) queue at the counter, and the shopkeeper serves them one at a time. If one customer's order takes twenty minutes, everyone else waits and the shop looks closed. So long jobs go to a helper in the back room, who leaves a note on the counter when done.",
+            remember="One thread runs the window. Keep callbacks short, use after() and a worker thread for slow work.",
+        ),
+    ),
+
     # ------------------------------------------------------------------ scraping
     topic(
         "proj-scraping", "Project: collect data from websites responsibly", "interview", 2, 6, 35,

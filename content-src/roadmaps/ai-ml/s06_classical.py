@@ -1,6 +1,6 @@
 from lib import card, concept, md, predict, review, topic
 
-STAGE = {"no": 5, "id": "ai-classical", "title": "Classical machine learning",
+STAGE = {"no": 6, "id": "ai-classical", "title": "Classical machine learning",
          "goal": "Pick, train and explain the standard scikit-learn models for tabular data, and know when each one fails."}
 
 TOPICS = [

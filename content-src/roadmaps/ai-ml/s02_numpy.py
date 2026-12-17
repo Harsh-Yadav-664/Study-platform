@@ -1,6 +1,6 @@
 from lib import card, concept, md, predict, review, topic
 
-STAGE = {"no": 1, "id": "ai-numpy", "title": "NumPy",
+STAGE = {"no": 2, "id": "ai-numpy", "title": "NumPy",
          "goal": "Hold data in arrays, get shapes right, and replace slow loops with fast array maths."}
 
 TOPICS = [

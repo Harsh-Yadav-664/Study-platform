@@ -1,6 +1,6 @@
-from lib import card, concept, md, predict, review, topic
+from lib import card, concept, fill, hook, md, order, predict, review, scenario, topic
 
-STAGE = {"no": 0, "id": "ai-maths", "title": "Maths you actually need",
+STAGE = {"no": 1, "id": "ai-maths", "title": "Maths you actually need",
          "goal": "Read ML code and papers without freezing at a dot product, a gradient or a p(A|B)."}
 
 TOPICS = [
@@ -633,6 +633,200 @@ TOPICS = [
                     ["About 5%", "About 32%", "About 0.3%", "About 50%"], 0,
                     "About 95% lies within 2 stds, so about 5% lies outside, split between the two tails."),
         ],
+    ),
+
+    # ------------------------------------------------------------------ hypothesis tests
+    topic(
+        "ai-math-hypothesis-testing", "Hypothesis tests, p-values and A/B tests", "interview", 2, 6, 30,
+        covers=[
+            "sampling: a sample mean wobbles; standard error = std / sqrt(n)",
+            "central limit theorem: sample means are roughly normal even when data isn't",
+            "confidence intervals: mean ± 1.96 SE and what 95% really means",
+            "null and alternative hypotheses; alpha; type I and type II errors; power",
+            "what a p-value is, and what it is NOT",
+            "t-test (compare means) and chi-square (compare counts) at the idea level; permutation tests",
+            "A/B tests done right: sample size up front, randomise users, no peeking, multiple testing",
+            "practical vs statistical significance; report the effect with its interval",
+        ],
+        hook=hook(
+            picture="A hypothesis test is a courtroom. Your new feature is presumed to do nothing (the null hypothesis) until the evidence makes that story hard to believe. The p-value is how often a feature that truly does nothing would still leave evidence this strong, just by luck. A 'not guilty' verdict doesn't prove innocence; it means the evidence wasn't strong enough.",
+            remember="A p-value is how surprising the data would be if nothing changed. Not the chance the null is true, not the effect size.",
+        ),
+        brief=md(r"""
+            - A **sample** mean wobbles from sample to sample. The **standard error** `SE = std / sqrt(n)` measures that wobble.
+            - **Central limit theorem**: means of decent-sized samples are roughly normal, even when the raw data is skewed.
+            - A 95% **confidence interval** is about `mean ± 1.96 × SE`.
+            - **Null hypothesis H0**: no effect. **Alternative H1**: there is one. Pick **alpha** (usually 0.05) first.
+            - **p-value**: if H0 were true, how often you'd see data at least this extreme. Small p means the data is surprising under H0.
+            - It is NOT the probability H0 is true, and NOT how big or important the effect is.
+            - **t-test** compares means; **chi-square** compares counts across categories.
+            - A/B tests: fix the sample size first, don't stop the moment p dips below 0.05, and correct when you test many metrics.
+            - **Trap:** "statistically significant" isn't "worth shipping". With millions of users, a tiny lift still gets p < 0.05.
+        """),
+        deep=md(r"""
+            You change the checkout button and conversion goes from 5.0% to 5.6%. Is the new button better, or did you get a lucky week? Hypothesis testing answers one narrow question: **how easily could luck alone produce a gap like this?**
+
+            ### Samples wobble, and the wobble is predictable
+            Any sample gives a slightly different mean. The central limit theorem says that if you took many samples of size `n` and plotted their means, you'd get a bell curve centred on the true mean, with spread `std / sqrt(n)`, the **standard error**. This holds even for skewed data:
+            ```python
+            import numpy as np
+            rng = np.random.default_rng(0)
+            pop = rng.exponential(scale=20, size=100_000)   # skewed: delivery delays in minutes
+            print(pop.mean().round(1), np.median(pop).round(1), pop.std().round(1))   # 19.9 13.7 20.0
+
+            means = np.array([rng.choice(pop, size=50).mean() for _ in range(2000)])
+            print(means.mean().round(1), means.std().round(1))   # 19.9 2.8
+            print((pop.std() / np.sqrt(50)).round(1))            # 2.8   the formula agrees
+            ```
+            The raw delays are lopsided (median well below the mean), yet the 2,000 sample means form a neat bell with spread 2.8. The CLT is about **means**, not raw data: your data doesn't become normal with more rows.
+
+            ### Confidence intervals
+            From one sample you can say where the true mean probably is:
+            ```python
+            s = rng.choice(pop, size=50)
+            se = s.std(ddof=1) / np.sqrt(len(s))
+            print(s.mean().round(1), (s.mean() - 1.96 * se).round(1), (s.mean() + 1.96 * se).round(1))
+            # 21.4 15.9 26.9
+            ```
+            "95%" describes the method: build intervals this way again and again, and about 95% of them contain the true mean (19.9 here, and this one does). For small samples, use a t-value slightly bigger than 1.96.
+
+            ### The test itself
+            1. **H0**: no difference. **H1**: there is one.
+            2. Pick **alpha** (0.05) before seeing data.
+            3. Compute a test statistic: roughly, `observed gap / standard error`.
+            4. The **p-value** is the chance of a gap at least this big if H0 were true. If `p < alpha`, reject H0.
+
+            Two ways to be wrong: a **type I error** (false alarm, rate alpha) and a **type II error** (missing a real effect). **Power** = 1 - type II rate, usually targeted at 80%.
+
+            Back to the button, 10,000 users per side:
+            ```python
+            import math
+            conv_a, n_a = 500, 10_000      # 5.0%
+            conv_b, n_b = 560, 10_000      # 5.6%
+            p_pool = (conv_a + conv_b) / (n_a + n_b)
+            se = math.sqrt(p_pool * (1 - p_pool) * (1 / n_a + 1 / n_b))
+            z = (conv_b / n_b - conv_a / n_a) / se
+            p_value = math.erfc(abs(z) / math.sqrt(2))    # two-sided
+            print(round(z, 2), round(p_value, 3))         # 1.89 0.058
+            ```
+            A 12% relative lift, and still p = 0.058: luck could easily do this. That is "not enough evidence", not "no effect". The 95% interval for the lift is about -0.02 to +1.22 percentage points, so the truth could be zero or quite good.
+
+            ### What a p-value is not
+            - Not the probability that H0 is true. p = 0.03 does not mean "3% chance the button does nothing".
+            - Not the size of the effect. Huge samples make tiny effects significant.
+            - p > 0.05 doesn't prove the two versions are the same.
+
+            ### Which test
+            - **t-test**: compares two means (load time, order value). Welch's version doesn't assume equal spreads: `scipy.stats.ttest_ind(a, b, equal_var=False)`.
+            - **Chi-square test**: compares counts in categories (clicked or not, across 3 button colours): `scipy.stats.chi2_contingency(table)`.
+            - **Permutation test**: shuffle the A/B labels thousands of times and count how often the shuffled gap beats the real one. That fraction is the p-value, with no formula needed.
+
+            ### A/B tests done right
+            - **Size it first.** For 80% power at alpha 0.05, a rule of thumb is `n per group ≈ 16 × p(1 - p) / δ²`. To detect 5.0% → 5.6% (δ = 0.006) you need about 21,000 users per group. The test above had 10,000, so a miss was likely.
+            - **Randomise users**, not page views, so one person doesn't land in both groups.
+            - **Don't peek and stop.** Checking daily and stopping at the first p < 0.05 pushes the false-alarm rate far above 5%. Run to the planned size, or use a sequential method built for early stopping.
+            - **Multiple testing.** Test 20 metrics at 0.05 and expect about one false win. Name one primary metric up front, or tighten alpha (Bonferroni: 0.05 / 20).
+            - **Practical significance.** Report the effect with its interval and ask whether the change is worth its cost.
+
+            **Use it when** you compare two versions of anything, read "significant" in a report, or get asked "how would you run an A/B test?"
+        """),
+        interview=[
+            card("What is a p-value?",
+                 "Assuming the null hypothesis is true, the p-value is the probability of seeing data at least as extreme as what you observed. A small p-value means the data would be surprising if nothing had changed.",
+                 twists=["p = 0.03. Does that mean there's a 3% chance the null hypothesis is true?",
+                         "Which is NOT true: (a) p depends on sample size, (b) p measures how large the effect is, (c) p is computed assuming H0."], trap=True),
+            card("What does the central limit theorem say, and why does it matter?",
+                 "The means of reasonably large samples are approximately normally distributed around the true mean, with spread `std / sqrt(n)`, even if the data itself isn't normal. That's what lets us build confidence intervals and run z- and t-tests on skewed data like revenue or wait times.",
+                 twists=["Does the CLT mean your raw data becomes normal if you collect more of it?",
+                         "You quadruple the sample size. What happens to the standard error?"], trap=True),
+            card("How would you design an A/B test for a new checkout page?",
+                 "Pick one primary metric and the smallest lift worth detecting, compute the sample size for about 80% power, randomise at the user level, run for the full planned size (whole weeks, to cover weekday patterns), then report the lift with a confidence interval, not just the p-value.",
+                 twists=["Your PM wants to stop on day 3 because p just hit 0.04. What do you say?",
+                         "Follow-up: if the business needs early stopping, what kind of method allows it safely?"]),
+            card("What's the difference between statistical and practical significance?",
+                 "Statistical significance says the effect is unlikely to be pure luck. Practical significance asks whether it's big enough to matter. With millions of users, a 0.02% lift can have p < 0.001 and still not be worth the cost of shipping and maintaining.",
+                 twists=["Two tests: one shows a 4% lift with p = 0.09 on 2,000 users, the other a 0.1% lift with p = 0.001 on 5 million. Which is more promising, and what would you do next?"]),
+            card("When would you use a t-test and when a chi-square test?",
+                 "A t-test compares the means of a numeric measure between two groups, such as average order value. A chi-square test compares counts across categories, such as how many users clicked or not under three button colours.",
+                 twists=["Comparing the share of users who clicked across 3 colours: which test, and why not three separate t-tests?"]),
+            card("What are type I and type II errors, and what is power?",
+                 "A type I error is a false alarm: rejecting H0 when nothing changed (rate alpha). A type II error is missing a real effect. Power is the chance of detecting an effect of a given size; more data or a bigger effect raises it.",
+                 twists=["You lower alpha from 0.05 to 0.01 but keep the same sample size. What happens to power?"]),
+        ],
+        checks=[
+            predict(r"""
+                import numpy as np
+                rng = np.random.default_rng(42)
+                waits = rng.exponential(scale=10, size=(5000, 25))   # 5000 samples of 25 wait times
+                means = waits.mean(axis=1)
+                print(round(float(waits.std()), 1), round(float(means.std()), 1))
+            """, ["10.1 10.1", "10.1 0.4", "10.1 2.0", "2.0 10.1"], 2,
+                    "Averages of 25 values wobble far less than single values: about `std / sqrt(25)`, so 10 / 5 = 2. Dividing by 25 instead of its square root gives the tempting 0.4."),
+            concept("An A/B test of a new pricing page gives p = 0.03 for 'more sign-ups'. Which statement is correct?",
+                    ["There's a 3% chance the new page has no effect",
+                     "There's a 97% chance the new page is better",
+                     "If the page truly had no effect, a gap at least this big would appear about 3% of the time",
+                     "The new page increases sign-ups by 3%"], 2,
+                    "A p-value is computed assuming no effect, so it can't be the probability that 'no effect' is true. It also says nothing about how big the lift is."),
+            scenario(
+                "A product manager planned a 14-day A/B test, but checks the dashboard every morning. On day 4, p = 0.03, so they stop the test and announce the new onboarding flow as the winner. What's the problem?",
+                ["None; p < 0.05 is significant whenever you look",
+                 "Day-4 data is fresher, so it's more reliable than day 14",
+                 "They should have waited for p < 0.01 on any day",
+                 "Checking repeatedly and stopping at the first p < 0.05 inflates the false-alarm rate well above 5%; run to the planned size or use a sequential test designed for peeking"], 3,
+                "Each look is another chance for noise to cross the line, so 'stop when significant' finds false winners far more than 5% of the time. A stricter threshold on any day still has the same multiple-looks problem, only smaller.",
+            ),
+            scenario(
+                "A team ships a new homepage to 2 million users split 50/50 and tracks 20 metrics. Nineteen show nothing; 'profile photo uploads' shows a lift with p = 0.04. The team wants to announce that the homepage drives photo uploads. What do you advise?",
+                ["Announce it; p = 0.04 is below 0.05",
+                 "With 20 metrics at 0.05, about one false win is expected by luck; treat it as a lead, confirm with a new test where it's the primary metric, or correct alpha (for example 0.05 / 20)",
+                 "Rerun the same analysis with a t-test instead",
+                 "Drop the 19 flat metrics from the report so the result is cleaner"], 1,
+                "Testing many metrics gives noise many chances to look real. Under Bonferroni the bar would be 0.0025, and 0.04 doesn't clear it. Hiding the flat metrics makes the problem worse, not better.",
+            ),
+            fill(
+                "Build a rough 95% confidence interval for the mean delivery time of 100 orders. Fill in the standard error.",
+                """
+                import numpy as np
+                rng = np.random.default_rng(3)
+                mins = rng.normal(32, 5, size=100).round()
+                se = mins.std(ddof=1) / ____
+                print(round(float(mins.mean() - 1.96 * se), 1), round(float(mins.mean() + 1.96 * se), 1))
+                """,
+                ["len(mins)", "np.sqrt(len(mins))", "1", "mins.std()"], 1,
+                "The standard error of a mean is `std / sqrt(n)`. Dividing by `n` makes the interval ten times too narrow here, and leaving `std` alone describes single orders, not the mean.",
+                expect="30.7 32.8",
+            ),
+            order(
+                "Arrange a permutation test on seconds spent on a page: shuffle the old/new labels 5,000 times and count how often a shuffled gap is at least the real one. The first 6 times are the old page, the last 6 the new one.",
+                ["import numpy as np",
+                 "times = np.array([31, 28, 35, 30, 27, 33, 36, 34, 39, 31, 38, 35])",
+                 "shuffled = np.random.default_rng(0).permuted(np.tile(times, (5000, 1)), axis=1)",
+                 "fake_gaps = shuffled[:, 6:].mean(axis=1) - shuffled[:, :6].mean(axis=1)",
+                 "p = (fake_gaps >= times[6:].mean() - times[:6].mean()).mean()",
+                 "print(round(float(p), 3))"],
+                "If the page made no difference, the labels are arbitrary, so shuffling them shows what luck produces. Only about 1.3% of shuffles beat the real 4.8-second gap, so p is about 0.013.",
+                expect="0.013",
+            ),
+            review(
+                "An AI wrote this to report A/B test results to the product team. `a` and `b` hold each user's order value. What's the most serious problem?",
+                """
+                from scipy import stats
+
+                def ab_verdict(a, b):
+                    t, p = stats.ttest_ind(a, b, equal_var=False)
+                    if p < 0.05:
+                        return "B is better"
+                    return "No significant difference detected"
+                """,
+                ["Line 4: `equal_var=False` makes the test invalid",
+                 "Line 6: a small p only says the groups differ; B could be the worse one, so check the sign of the difference first",
+                 "Line 5: should be `p > 0.05`",
+                 "Nothing is wrong"], 1,
+                "A two-sided test flags a difference in either direction. If B's mean is lower, this code still announces B as the winner. `equal_var=False` is Welch's t-test, the safer default, and the final message is worded correctly.",
+            ),
+        ],
+        docs="https://docs.scipy.org/doc/scipy/reference/stats.html",
     ),
 
     # ------------------------------------------------------------------ correlation

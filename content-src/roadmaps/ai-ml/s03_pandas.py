@@ -1,6 +1,6 @@
 from lib import card, concept, md, predict, review, topic
 
-STAGE = {"no": 2, "id": "ai-pandas", "title": "pandas", "goal": "Load, select, filter, group, join and clean tabular data with pandas without silent bugs."}
+STAGE = {"no": 3, "id": "ai-pandas", "title": "pandas", "goal": "Load, select, filter, group, join and clean tabular data with pandas without silent bugs."}
 
 TOPICS = [
     # ------------------------------------------------------------------ Series, DataFrame, reading

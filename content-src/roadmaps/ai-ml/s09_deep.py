@@ -1,6 +1,6 @@
-from lib import card, concept, md, predict, review, topic
+from lib import card, concept, fill, hook, md, order, predict, review, scenario, topic
 
-STAGE = {"no": 7, "id": "ai-deep", "title": "Deep learning",
+STAGE = {"no": 9, "id": "ai-deep", "title": "Deep learning",
          "goal": "Build, train and debug a neural network in PyTorch, and explain every step of the loop in an interview."}
 
 TOPICS = [
@@ -523,6 +523,188 @@ TOPICS = [
         skill="ml-gradient-descent",
     ),
 
+    # ------------------------------------------------------------------ frameworks
+    topic(
+        "ai-dl-frameworks", "PyTorch, TensorFlow/Keras and JAX: what to use", "core", 2, 4, 18,
+        covers=[
+            "what every framework gives you: tensors, autograd, layers, losses, optimisers",
+            "tensors: dtype and device; float32 default vs NumPy float64",
+            "autograd in one picture: a tape recorded forward, replayed backward",
+            "eager vs graph execution; torch.compile, tf.function, jax.jit",
+            "PyTorch: research default and widely used in industry",
+            "TensorFlow and Keras: Keras's compile/fit API, Keras 3 multi-backend, production and mobile",
+            "JAX: NumPy-style, immutable arrays, grad/jit/vmap, TPUs",
+            "Hugging Face libraries sit on top of a framework",
+            "what a beginner should learn first",
+        ],
+        hook=hook(
+            picture="Frameworks are like UPI apps. Different screens and buttons, but every one of them moves money over the same rails underneath. PyTorch, Keras and JAX all move tensors and gradients the same way; once you know one well, the others are a new layout, not a new subject.",
+            remember="Same ideas everywhere: tensors, autograd, layers, a training loop. Learn PyTorch first; the rest transfers.",
+        ),
+        brief=md(r"""
+            - Every framework gives you **tensors** (n-d arrays with a `dtype` and a `device`), **autograd** (record the forward pass, replay it backwards for gradients), and ready-made layers, losses and optimisers.
+            - **PyTorch**: the default in research and common in industry. Runs **eagerly**, line by line, like normal Python. Most Hugging Face models are built on it.
+            - **Keras** is the high-level API: `compile`, `fit`, `evaluate`. **Keras 3** runs on TensorFlow, JAX or PyTorch. **TensorFlow** still powers many production and mobile deployments.
+            - **JAX**: NumPy-style arrays plus function transforms `grad`, `jit` and `vmap`; popular for large-scale research on TPUs.
+            - **Graph/compiled mode** traces code once and optimises it: `torch.compile`, `tf.function`, `jax.jit`. Slower first call, faster after.
+            - Learn PyTorch first, then pick up Keras or JAX when a job needs it.
+            - **Trap:** frameworks default to `float32` while NumPy defaults to `float64`; mixing them gives dtype errors.
+        """),
+        deep=md(r"""
+            ### One idea, three packagings
+            Every deep learning framework solves the same two problems. First, do maths on big arrays fast, on a CPU, GPU or TPU. Second, work out the gradient of a loss with respect to millions of weights without you writing a single derivative. The differences are in style: how you write the model, when the code actually runs, and which tools grow around it.
+
+            ### Tensors
+            A **tensor** is a NumPy-like array that also knows its **device** (`cpu`, `cuda`, `mps`, a TPU) and its `dtype`. Deep learning defaults to `float32`, half the memory of NumPy's default `float64`, and GPUs are much faster at it. That gap causes a classic bug: `torch.from_numpy(X)` keeps `float64`, the model's weights are `float32`, and the forward pass refuses to mix them. Cast with `.float()`.
+
+            ### Autograd in one picture
+            As the forward pass runs, the framework writes every operation onto a **tape**: multiply, add, square. Calling backward reads the tape in reverse, applying the chain rule at each entry, and leaves a gradient on every weight.
+            ```python
+            import torch
+            w = torch.tensor(3.0, requires_grad=True)
+            loss = (2 * w - 10) ** 2
+            loss.backward()
+            print(w.grad)                  # tensor(-16.)
+            ```
+            JAX does the same thing as a function transform: you give it a function and get back its gradient function.
+            ```python
+            import jax
+            f = lambda w: (2 * w - 10) ** 2
+            print(jax.grad(f)(3.0))        # -16.0
+            ```
+
+            ### Eager vs graph
+            **Eager** execution runs each line as Python reaches it. You can print a tensor mid-forward, use a normal `if`, and step through with a debugger. PyTorch is eager by default, and TensorFlow 2 is too.
+
+            **Graph** (compiled) execution traces the code once into a graph of operations, then optimises it: fusing small operations, planning memory, generating fast kernels. `torch.compile(model)`, `@tf.function` and `jax.jit` all do this. The first call is slow because of the tracing; later calls are faster and give the same results up to tiny floating-point differences. Tracing has a cost in flexibility: inside `jax.jit`, a Python `if` on an array's value fails, because the tracer doesn't know the value yet, so you use `jnp.where` or `jax.lax.cond`.
+
+            ### Who uses what
+            - **PyTorch** is where most new research code is published, and it is widely used in industry for training and serving. `nn.Module` plus your own training loop gives full control.
+            - **TensorFlow** runs many established production systems, with serving tools and **TensorFlow Lite** (now called LiteRT) for phones and small devices. You usually write TensorFlow models through **Keras**.
+            - **Keras** hides the loop behind `fit`. Since Keras 3, the same Keras code can run on a TensorFlow, JAX or PyTorch backend.
+            - **JAX** is NumPy with `grad`, `jit` and `vmap` (auto-vectorise a function over a batch). Arrays are immutable (`x = x.at[0].set(1.0)` instead of `x[0] = 1.0`) and functions are expected to be pure. It shines on TPUs and in large research labs.
+
+            The same small classifier in Keras:
+            ```python
+            import keras
+            model = keras.Sequential([
+                keras.Input(shape=(20,)),
+                keras.layers.Dense(64, activation="relu"),
+                keras.layers.Dense(3),
+            ])
+            model.compile(optimizer="adam",
+                          loss=keras.losses.SparseCategoricalCrossentropy(from_logits=True),
+                          metrics=["accuracy"])
+            model.fit(X_train, y_train, epochs=10, validation_split=0.2)
+            ```
+            In PyTorch the same model is an `nn.Module` and the loop is yours to write (see the training loop topic).
+
+            ### Hugging Face on top
+            **Hugging Face** `transformers` gives you thousands of pretrained models through `from_pretrained`, with `tokenizers`, `datasets` and a `Trainer` that wraps the training loop. It is not a separate framework: it sits on top of one, mainly PyTorch. When a fine-tuning run breaks, you end up debugging PyTorch.
+
+            ### What to learn first
+            1. PyTorch: tensors, autograd, `nn.Module`, `DataLoader`, the training loop.
+            2. Hugging Face on top of it, for NLP and pretrained models.
+            3. Keras when a course, exam lab or team uses TensorFlow; it takes a day once you know the concepts.
+            4. JAX if you head into research or TPU work.
+
+            **Use it when** choosing a stack: match the team's framework at work, and default to PyTorch when learning.
+        """),
+        interview=[
+            card("PyTorch or TensorFlow: which would you use, and why?",
+                 "For research and most new projects, PyTorch: it is eager and Pythonic, easy to debug, and most new papers and pretrained models ship with PyTorch code. TensorFlow with Keras is a solid choice where a team already has TensorFlow pipelines, serving or mobile deployment. The core ideas are the same, so the choice is mostly about ecosystem and team.",
+                 twists=["The team you're interviewing with uses TensorFlow and you've only used PyTorch. How do you answer without bluffing?"]),
+            card("How does PyTorch compute gradients?",
+                 "Autograd records each operation on tensors that require gradients while the forward pass runs, building a graph on the fly. `backward()` walks that graph in reverse, applying the chain rule, and accumulates results into each parameter's `.grad`. Because the graph is rebuilt every run, normal Python control flow works inside `forward`.",
+                 twists=["Why can a PyTorch `forward` contain a Python `if` on a tensor's value, while the same line fails inside `jax.jit`?"]),
+            card("What is the difference between eager and graph execution?",
+                 "Eager runs each operation immediately, which makes debugging easy. Graph mode traces the code once into a graph of operations, then optimises and compiles it, so it runs faster but is less flexible. `torch.compile`, `tf.function` and `jax.jit` all switch code into graph mode.",
+                 twists=["After `torch.compile(model)`, the first batch takes 40 seconds and the rest are faster. Explain.",
+                         "Does compiling a model change what it computes?"]),
+            card("Is Keras a framework? How does it relate to TensorFlow?",
+                 "Keras is a high-level API for building and training models (`Sequential`, `compile`, `fit`). It was bundled into TensorFlow 2 as `tf.keras`, and Keras 3 is multi-backend: the same code can run on TensorFlow, JAX or PyTorch.",
+                 twists=["Can you run Keras code on PyTorch? What decides which backend it uses?"], trap=True),
+            card("What do JAX's `grad`, `jit` and `vmap` do?",
+                 "`grad` turns a function into one that returns its gradient. `jit` compiles a function with XLA for speed. `vmap` vectorises a function written for one example so it runs over a batch without a Python loop. They compose: `jit(vmap(grad(loss)))` is normal JAX.",
+                 twists=["What does `vmap` save you from writing by hand?"]),
+            card("If Hugging Face can fine-tune a model in ten lines, why learn the PyTorch training loop?",
+                 "`Trainer` wraps exactly that loop. When loss goes to `nan`, memory runs out or a custom loss is needed, you have to read and change what happens inside it. Knowing the loop also makes Keras's `fit` and any other wrapper easy to understand.",
+                 twists=["Is Hugging Face Transformers a deep learning framework? What does it run on?"]),
+        ],
+        checks=[
+            predict(r"""
+                import numpy as np
+                a = np.zeros((1024, 1024))
+                print(a.dtype, a.nbytes // 2**20, a.astype(np.float32).nbytes // 2**20)
+            """, ["float32 4 4", "float64 8 8", "float64 8 4", "int64 8 4"], 2,
+                    "NumPy defaults to `float64`, 8 bytes per value, so a 1024x1024 array is 8 MiB. `float32`, the deep learning default, halves it to 4 MiB. That's why you cast NumPy data with `.float()` before a PyTorch model sees it.",
+                    prompt="NumPy's default dtype vs the deep learning default. What does it print (sizes in MiB)?"),
+            predict(r"""
+                tape = []
+                def mul(a, b):
+                    tape.append("mul")
+                    return a * b
+                def add(a, b):
+                    tape.append("add")
+                    return a + b
+                y = add(mul(2.0, 3.0), 4.0)
+                print(y, tape, tape[::-1])
+            """, ["10.0 ['add', 'mul'] ['mul', 'add']", "10.0 ['mul', 'add'] ['add', 'mul']", "14.0 ['mul', 'add'] ['add', 'mul']", "10.0 ['mul', 'add'] ['mul', 'add']"], 1,
+                    "Python evaluates the inner `mul` first, so the tape records `mul` then `add`. Backward reads it in reverse, starting from the last operation, which is how autograd applies the chain rule from the loss inwards.",
+                    prompt="A toy autograd tape: operations are recorded as they run, and backward reads them in reverse. What does it print?"),
+            scenario(
+                "You join a research group whose code is in JAX. To mask out a bad sensor reading you write `x[0] = 0.0` on a `jnp` array and get a `TypeError` saying JAX arrays are immutable. What's the JAX way to do this?",
+                ["Wrap the line in `jax.jit` so it becomes allowed",
+                 "Write `x.copy()[0] = 0.0`",
+                 "Convert to a Python list, edit it and convert back every step",
+                 "`x = x.at[0].set(0.0)`, which returns a new array with the change"], 3,
+                "JAX arrays can't be changed in place, which keeps functions pure so `grad` and `jit` work. `x.at[i].set(v)` builds the updated array (and under `jit` it is usually done in place for you). A copy is still a JAX array, so assigning into it fails the same way.",
+            ),
+            fill(
+                "A Keras model for 10 classes. The labels are integer class ids like `[3, 0, 7]`, not one-hot, and the last layer is `Dense(10, activation=\"softmax\")`. Fill the loss.",
+                r"""
+                model.compile(optimizer="adam",
+                              loss=____,
+                              metrics=["accuracy"])
+                """,
+                ['"binary_crossentropy"', '"categorical_crossentropy"', '"sparse_categorical_crossentropy"', '"mean_squared_error"'], 2,
+                "The `sparse_` version takes integer labels; plain `categorical_crossentropy` expects one-hot vectors and fails on shape. Binary cross-entropy is for yes/no or multi-label outputs.",
+            ),
+            order(
+                "Arrange the Keras workflow for a 3-class classifier on 20 features.",
+                ["import keras",
+                 "model = keras.Sequential([keras.Input(shape=(20,)), keras.layers.Dense(64, activation=\"relu\"), keras.layers.Dense(3, activation=\"softmax\")])",
+                 "model.compile(optimizer=\"adam\", loss=\"sparse_categorical_crossentropy\", metrics=[\"accuracy\"])",
+                 "model.fit(X_train, y_train, epochs=10, validation_split=0.2)",
+                 "print(model.evaluate(X_test, y_test))"],
+                "Build the layers, then `compile` attaches the optimiser, loss and metrics, then `fit` trains, and only then does `evaluate` on held-out data mean anything. `fit` before `compile` raises an error.",
+            ),
+            review(
+                "An AI wrote this to run features saved from a pandas pipeline through a PyTorch layer. What's wrong?",
+                r"""
+                import numpy as np
+                import torch
+                X = np.load("features.npy")            # float64, shape (5000, 20)
+                layer = torch.nn.Linear(20, 3)
+                xb = torch.from_numpy(X[:32])
+                out = layer(xb)
+                """,
+                ["Line 5: `from_numpy` copies the data, doubling memory use",
+                 "Line 5: `from_numpy` keeps float64, but the layer's weights are float32, so line 6 raises a dtype error; add `.float()`",
+                 "Line 4: `Linear` needs the batch size as an argument",
+                 "Nothing is wrong"], 1,
+                "The tensor inherits NumPy's `float64`; PyTorch layers default to `float32` and won't mix them. `from_numpy` shares memory with the array rather than copying it.",
+            ),
+            concept("You wrap a model with `torch.compile(model)`. The first batch takes about 40 seconds; later batches run 30% faster. What explains this?",
+                    ["The first call switches the model to eval mode, which is slow once",
+                     "PyTorch downloads optimised weights on the first call",
+                     "The first call traces the Python code into a graph and generates optimised kernels; later calls reuse them",
+                     "The first batch is trained at a higher learning rate"], 2,
+                    "Compilation happens lazily on the first call, so its cost lands there. It doesn't change the model's mode or weights, only how the same maths is executed."),
+        ],
+        docs="https://docs.pytorch.org/docs/stable/notes/autograd.html",
+    ),
+
     # ------------------------------------------------------------------ PyTorch loop
     topic(
         "ai-dl-pytorch-loop", "The PyTorch training loop", "core", 3, 6, 30,
@@ -831,6 +1013,183 @@ TOPICS = [
         docs="https://docs.pytorch.org/docs/stable/generated/torch.nn.Conv2d.html",
     ),
 
+    # ------------------------------------------------------------------ vision tasks
+    topic(
+        "ai-dl-vision-tasks", "Computer vision tasks: classification, detection, segmentation", "interview", 2, 5, 24,
+        covers=[
+            "classification vs detection vs segmentation: what each outputs",
+            "bounding box formats: corners vs centre/width/height",
+            "IoU: formula, matching predictions to ground truth, mAP thresholds",
+            "two-stage (Faster R-CNN) vs one-stage (YOLO, SSD) detectors; the single-shot grid idea",
+            "non-max suppression",
+            "semantic vs instance vs panoptic segmentation; U-Net encoder-decoder",
+            "vision transformers: image patches as tokens",
+            "data augmentation must move boxes and masks with the image",
+            "pretrained backbones and fine-tuning a detector",
+        ],
+        hook=hook(
+            picture="Show a photo of a cricket ground to three people. One says 'cricket match' (classification). One draws a rectangle round each player and labels it (detection). One colours every pixel: grass green, pitch brown, players red, and if asked, each player a different red (segmentation).",
+            remember="Classify: what. Detect: what and where, as boxes. Segment: which pixels. IoU scores the overlap, NMS removes duplicates.",
+        ),
+        brief=md(r"""
+            - **Classification**: one label per image. **Detection**: a box plus a label for every object. **Segmentation**: a label for every pixel.
+            - Boxes are corners `(x1, y1, x2, y2)` or centre plus size `(cx, cy, w, h)`; check your dataset's format.
+            - **IoU** = overlap area / union area, from 0 to 1. A detection usually counts as correct at IoU ≥ 0.5; COCO's mAP averages over thresholds from 0.5 to 0.95.
+            - **Two-stage** detectors (Faster R-CNN) propose regions, then classify them. **One-stage** detectors (YOLO, SSD) predict boxes and classes in a single pass: faster.
+            - **Non-max suppression (NMS)** keeps the best-scoring box and drops others that overlap it above an IoU threshold.
+            - **Semantic** segmentation labels pixels by class; **instance** segmentation also separates each object.
+            - **Vision transformers** cut the image into patches and treat each patch as a token.
+            - **Trap:** flipping or cropping a detection image without moving its boxes teaches the model wrong answers.
+        """),
+        deep=md(r"""
+            ### Three questions about one image
+            Classification asks "what is in this photo?" and returns one label. Detection asks "what is where?" and returns a list of boxes, each with a class and a confidence score. Segmentation asks "which pixels belong to what?" and returns a label map the same size as the image. Each step costs more labelling effort, so pick the cheapest task that answers the real question: counting cars needs detection, measuring a tumour's area needs segmentation.
+
+            ### Boxes and IoU
+            A box is four numbers. Pascal VOC style uses corners `(x1, y1, x2, y2)`; COCO stores `(x, y, w, h)` from the top-left corner; YOLO label files use the centre `(cx, cy, w, h)` scaled to 0-1. Mixing formats silently ruins training, so convert once and check by drawing a few boxes.
+
+            **Intersection over Union** measures how well two boxes agree:
+            ```python
+            def iou(a, b):
+                x1, y1 = max(a[0], b[0]), max(a[1], b[1])
+                x2, y2 = min(a[2], b[2]), min(a[3], b[3])
+                inter = max(0, x2 - x1) * max(0, y2 - y1)   # 0 if they don't overlap
+                area = lambda r: (r[2] - r[0]) * (r[3] - r[1])
+                return inter / (area(a) + area(b) - inter)
+
+            iou((0, 0, 10, 10), (5, 0, 15, 10))   # 50 / 150 = 0.333
+            ```
+            IoU decides whether a prediction matches a ground-truth box (true positive at IoU ≥ 0.5, say). From those matches you get precision and recall, and **AP** is the area under the precision-recall curve for one class. **mAP** averages AP over classes; "mAP@0.5" uses one threshold, while COCO's main metric averages over 0.5, 0.55, ..., 0.95, so it rewards tight boxes.
+
+            ### Two-stage and one-stage detectors
+            **Two-stage** detectors like Faster R-CNN first propose a few hundred regions likely to contain something, then classify and refine each. Accurate, slower.
+
+            **One-stage** detectors like YOLO and SSD skip the proposal step. The YOLO idea: lay a grid over the image; every grid cell predicts a few boxes (position and size), an objectness score and class scores, all in one forward pass of one network. Some versions start from preset "anchor" box shapes; recent YOLO versions predict boxes directly (anchor-free). One pass is why YOLO runs in real time on video.
+
+            ### Non-max suppression
+            A detector fires several overlapping boxes on the same object. NMS cleans up, usually per class:
+            1. Sort boxes by score.
+            2. Keep the top box.
+            3. Remove every remaining box whose IoU with it is above a threshold (often 0.45-0.5).
+            4. Repeat with what is left.
+
+            Threshold too low and two people standing close become one detection; too high and duplicates survive.
+
+            ### Segmentation
+            - **Semantic**: every pixel gets a class (road, car, person). Two touching cars are one "car" blob.
+            - **Instance**: each object gets its own mask (car 1, car 2). Mask R-CNN adds a mask branch to a two-stage detector.
+            - **Panoptic**: both, covering "stuff" like sky and road plus countable "things".
+
+            The classic semantic segmentation network is **U-Net**: an encoder shrinks the image into rich features, a decoder upsamples back to full size, and skip connections pass fine detail across. The output has one logit per class per pixel, `(N, C, H, W)`, trained with per-pixel cross-entropy (often plus Dice loss when the object is tiny).
+
+            ### Vision transformers
+            A **ViT** cuts the image into fixed patches (16x16 pixels is common), flattens each patch, projects it to a vector and adds a position embedding. The patches are now tokens, and a standard transformer encoder attends between them. ViTs have less built-in bias than CNNs (no assumption that nearby pixels matter most), so they need large-scale pretraining to shine; with it, they match or beat CNNs and serve as backbones for detection and segmentation too.
+
+            ### Augmentation and transfer
+            Geometric augmentations (flip, crop, rotate, scale) must be applied to the boxes and masks too; colour changes need no label change. For a horizontal flip of an image `W` pixels wide, `x1' = W - x2` and `x2' = W - x1`. `torchvision.transforms.v2` can transform images, boxes and masks together.
+
+            You almost never train a detector from scratch: start from a model pretrained on COCO and fine-tune it on your classes (see transfer learning).
+
+            **Use it when** turning a vision problem into a model: decide the output (label, boxes or masks) first, then pick the architecture and metric that match.
+        """),
+        interview=[
+            card("What is IoU and where is it used in object detection?",
+                 "Intersection over Union is the overlap area of two boxes divided by the area of their union, from 0 (no overlap) to 1 (identical). It decides whether a predicted box matches a ground-truth box during evaluation and training, and it drives non-max suppression.",
+                 twists=["Two boxes don't overlap at all. What is their IoU, and what bug in an IoU function makes it come out positive?"]),
+            card("Explain non-max suppression.",
+                 "Sort the detections by confidence, keep the highest, discard every other box that overlaps it with IoU above a threshold, and repeat on what remains, usually per class. It turns many overlapping boxes on one object into one.",
+                 twists=["In a crowded railway platform photo, what goes wrong if the NMS threshold is too low? Too high?"], trap=True),
+            card("One-stage vs two-stage detectors: what's the difference?",
+                 "Two-stage detectors (Faster R-CNN) first propose candidate regions, then classify and refine each one: accurate but slower. One-stage detectors (YOLO, SSD) predict boxes and classes for a dense grid in a single forward pass: much faster, which suits real-time video.",
+                 twists=["Why is YOLO called 'You Only Look Once'?"]),
+            card("Semantic vs instance segmentation?",
+                 "Semantic segmentation assigns a class to every pixel but doesn't separate objects of the same class. Instance segmentation gives each object its own mask, so two touching people are two separate masks. Panoptic segmentation combines both.",
+                 twists=["A system must count pedestrians crossing a road. Is semantic segmentation enough? Why not?"]),
+            card("How does a vision transformer turn an image into tokens?",
+                 "It splits the image into fixed-size patches (say 16x16), flattens and linearly projects each patch into an embedding, adds position embeddings (and often a class token), then runs a transformer encoder over the patch tokens.",
+                 twists=["Why do ViTs usually need more data or pretraining than CNNs to do well?",
+                         "How many patch tokens does a 224x224 image give with 16x16 patches?"]),
+            card("What extra care does data augmentation need in detection and segmentation?",
+                 "Every geometric transform applied to the image must be applied to the labels: boxes for detection, masks for segmentation. Colour and brightness changes leave labels unchanged. Crops can also cut boxes partly or fully out of frame, which must be clipped or dropped.",
+                 twists=["You rotate training images by 90 degrees but leave the box coordinates as they were. What does the model learn?"]),
+        ],
+        checks=[
+            predict(r"""
+                def iou(a, b):
+                    x1, y1 = max(a[0], b[0]), max(a[1], b[1])
+                    x2, y2 = min(a[2], b[2]), min(a[3], b[3])
+                    inter = max(0, x2 - x1) * max(0, y2 - y1)
+                    area = lambda r: (r[2] - r[0]) * (r[3] - r[1])
+                    return inter / (area(a) + area(b) - inter)
+                pred, truth = (50, 50, 150, 150), (100, 100, 200, 200)
+                print(round(iou(pred, truth), 3), iou(pred, (200, 200, 260, 260)))
+            """, ["0.25 0.0", "0.143 0.0", "0.5 0.0", "0.167 0.0"], 1,
+                    "The overlap is 50x50 = 2,500; the union is 10,000 + 10,000 - 2,500 = 17,500, so IoU is 0.143. A box shifted halfway in both directions overlaps far less than half. Disjoint boxes give 0.",
+                    prompt="IoU of a predicted box against the ground truth, and against a far-away box. What does it print?"),
+            review(
+                "An AI wrote this IoU function for a helmet detector's evaluation script. Some predictions on empty road get matched to helmets. Why?",
+                r"""
+                def iou(a, b):
+                    w = min(a[2], b[2]) - max(a[0], b[0])
+                    h = min(a[3], b[3]) - max(a[1], b[1])
+                    inter = w * h
+                    union = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter
+                    return inter / union
+                """,
+                ["Line 5: the union should add the areas without subtracting the intersection",
+                 "Line 6: integer division is needed here",
+                 "Line 4: when boxes are apart in both directions, `w` and `h` are both negative and their product is positive; clamp each with `max(0, ...)`",
+                 "Nothing is wrong"], 2,
+                "For boxes separated diagonally, both widths go negative and multiply to a positive 'overlap', so far-apart boxes look like matches. Clamp `w` and `h` at zero. Subtracting the intersection in the union is correct.",
+            ),
+            fill(
+                "Augmenting a detection dataset with a horizontal flip of a 640-pixel-wide image. Fill in the new `x1` so the box still covers the same object.",
+                r"""
+                W = 640
+                x1, y1, x2, y2 = 100, 50, 220, 300
+                flipped = (____, y1, W - x1, y2)
+                print(flipped)
+                """,
+                ["W - x1", "x1", "W - x2", "W - x2 - x1"], 2,
+                "After a flip the right edge becomes the left edge: the new left is `W - x2 = 420` and the new right is `W - x1 = 540`. Using `W - x1` for both gives a zero-width box.",
+                expect="(420, 50, 540, 300)",
+            ),
+            order(
+                "Boxes 0-3 come with scores and their pairwise IoUs. Arrange the lines to run non-max suppression with threshold 0.5.",
+                ["scores, overlap = [0.9, 0.75, 0.6, 0.3], {(0, 1): 0.7, (0, 2): 0.1, (0, 3): 0.05, (1, 2): 0.2, (1, 3): 0.1, (2, 3): 0.8}",
+                 "keep, order = [], sorted(range(4), key=lambda i: -scores[i])",
+                 "while order:",
+                 "    best = order.pop(0)",
+                 "    keep, order = keep + [best], [i for i in order if overlap[min(i, best), max(i, best)] < 0.5]",
+                 "print(keep)"],
+                "Box 0 has the top score and suppresses box 1 (IoU 0.7). Of the rest, box 2 is best and suppresses box 3 (IoU 0.8). Two objects remain: `[0, 2]`.",
+                expect="[0, 2]",
+            ),
+            scenario(
+                "A traffic camera system counts vehicles at a busy junction. When two cars wait bumper to bumper in the same lane, it often counts one. Raw detector outputs before post-processing show a separate, confident box on each car. What's the most likely cause?",
+                ["The NMS IoU threshold is too low, so the second car's box overlaps the first enough to be suppressed; raise it or tune it on crowded scenes",
+                 "The model needs a segmentation head to count cars",
+                 "The confidence threshold is too high",
+                 "Cars are too similar for a CNN to separate"], 0,
+                "The detector already found both cars; post-processing removed one. Neighbouring boxes overlap, and a strict NMS threshold treats them as duplicates. A too-high confidence threshold would drop low-scoring boxes, but both boxes here are confident.",
+            ),
+            concept("A hospital wants to measure the exact area of each separate lesion on a skin photo, where several lesions may touch. Which task fits?",
+                    ["Image classification",
+                     "Semantic segmentation",
+                     "Object detection with boxes",
+                     "Instance segmentation"], 3,
+                    "Area needs pixel masks, and touching lesions must be told apart, which is instance segmentation. Semantic segmentation would merge touching lesions into one blob; boxes overestimate area."),
+            predict(r"""
+                for size, patch in [(224, 32), (384, 16)]:
+                    n = (size // patch) ** 2
+                    print(n, patch * patch * 3)
+            """, ["7 3072\n24 768", "49 1024\n576 256", "49 3072\n576 768", "196 3072\n1152 768"], 2,
+                    "A 224x224 image cut into 32x32 patches is a 7x7 grid, 49 tokens, each 32*32*3 = 3,072 raw values. At 384 with 16x16 patches it's a 24x24 grid, 576 tokens of 768 values. Token count grows with the square of the image side.",
+                    prompt="Patch tokens a vision transformer makes, and raw values per RGB patch. What does it print?"),
+        ],
+        docs="https://docs.pytorch.org/vision/stable/ops.html",
+    ),
+
     # ------------------------------------------------------------------ sequence models
     topic(
         "ai-dl-sequences", "Sequence models: RNN, LSTM, GRU", "interview", 2, 5, 22,
@@ -950,6 +1309,194 @@ TOPICS = [
                    "`nn.LSTM` defaults to `(seq_len, batch, features)`. Here the recurrence runs across the batch instead of across time, so `out[:, -1, :]` is not each sentence's last step. Add `batch_first=True`."),
         ],
         docs="https://docs.pytorch.org/docs/stable/generated/torch.nn.LSTM.html",
+    ),
+
+    # ------------------------------------------------------------------ generative models
+    topic(
+        "ai-dl-generative", "Generative models: autoencoders, VAEs, GANs and diffusion", "interview", 2, 5, 25,
+        covers=[
+            "discriminative vs generative models",
+            "autoencoder: encoder, latent bottleneck, decoder, reconstruction loss",
+            "autoencoder uses: compression, denoising, anomaly detection",
+            "why a plain autoencoder is a poor generator",
+            "VAE: mean and variance, reparameterisation trick, reconstruction + KL loss",
+            "GAN: generator vs discriminator game, alternating updates, mode collapse, instability",
+            "diffusion: forward noising, learning to predict noise, iterative denoising",
+            "latent diffusion and text conditioning",
+            "where each family is used today",
+        ],
+        hook=hook(
+            picture="Diffusion is restoring a photo that someone kept photocopying until it became pure static. You learn to undo one photocopy at a time. Once you can do that reliably, you can start from fresh static and, step by step, 'restore' a photo that never existed.",
+            remember="Autoencoders compress, VAEs make the compressed space sample-able, GANs win by fooling a critic, diffusion learns to remove noise.",
+        ),
+        brief=md(r"""
+            - **Discriminative** models separate classes (spam or not). **Generative** models learn what the data looks like, so they can make new samples.
+            - **Autoencoder**: an **encoder** squeezes the input into a small **latent** vector, a **decoder** rebuilds it, trained on reconstruction error. Good for denoising and anomaly detection.
+            - **VAE**: the encoder outputs a mean and a variance; you sample `z = mu + sigma * eps` (the **reparameterisation trick**). A **KL** term pulls the latents toward `N(0, 1)`, so random `z` decode into sensible outputs.
+            - **GAN**: a **generator** turns noise into fakes; a **discriminator** tries to spot them. They train against each other. Sharp outputs, unstable training, risk of **mode collapse**.
+            - **Diffusion**: add noise to data in many small steps, train a network to predict that noise, then generate by denoising pure noise step by step. Most image generators work this way.
+            - **Trap:** a plain autoencoder isn't a generator: random latent vectors usually decode to garbage.
+        """),
+        deep=md(r"""
+            ### Telling apart vs making new
+            A spam filter only needs to know which side of a line an email falls on. That is a **discriminative** model. A **generative** model has to learn the data itself well enough to produce new examples: a face that has never existed, a fresh product photo, a sentence. LLMs are generative too (they predict the next token; see the LLM stages). This topic covers the families used for images and other continuous data.
+
+            ### Autoencoders
+            An **autoencoder** is two networks with a narrow pipe between them:
+            ```python
+            encoder = nn.Sequential(nn.Linear(784, 128), nn.ReLU(), nn.Linear(128, 16))
+            decoder = nn.Sequential(nn.Linear(16, 128), nn.ReLU(), nn.Linear(128, 784))
+            x_hat = decoder(encoder(x))
+            loss = F.mse_loss(x_hat, x)
+            ```
+            The 16-number **latent** vector is a bottleneck, so the network must keep only what matters to rebuild the input. Uses:
+            - **Compression and features**: the latent vector is a compact description.
+            - **Denoising**: feed a noisy input, train against the clean one.
+            - **Anomaly detection**: train only on normal data (healthy machine vibrations, genuine transactions). Inputs that reconstruct badly are unusual.
+
+            Why not generate by decoding random latent vectors? Nothing forces the latent space to be filled evenly. Training images land in scattered clusters with gaps between them, and a random point usually lands in a gap the decoder has never seen.
+
+            ### Variational autoencoders
+            A **VAE** fixes the gaps. The encoder outputs a mean `mu` and a log-variance for each latent dimension, and the decoder gets a *sample* from that distribution:
+            ```python
+            mu, log_var = encoder(x)
+            eps = torch.randn_like(mu)
+            z = mu + torch.exp(0.5 * log_var) * eps    # reparameterisation trick
+            x_hat = decoder(z)
+            ```
+            Sampling directly would block gradients, since you can't differentiate "draw a random number". Writing the sample as `mu + sigma * eps`, with the randomness in `eps`, lets gradients flow into `mu` and `sigma`.
+
+            The loss has two parts: **reconstruction** (rebuild the input) plus **KL divergence** pulling each latent distribution toward a standard normal. For one dimension, `KL = 0.5 * (mu^2 + sigma^2 - 1 - log(sigma^2))`. That pull packs the latents into one smooth cloud around zero, so to generate you sample `z ~ N(0, 1)` and decode. Too little KL weight and it behaves like a plain autoencoder; too much and the latents carry no information. VAE images tend to be blurry, because a pixel-wise reconstruction loss rewards averaging plausible outputs.
+
+            ### GANs
+            A **GAN** is a forger and an inspector. The **generator** `G` maps random noise to a fake sample. The **discriminator** `D` outputs the probability that a sample is real. Training alternates:
+            1. Update `D` to label real samples 1 and `G`'s fakes 0 (with the fakes detached, so `G` isn't changed here).
+            2. Update `G` so that `D` labels its fakes 1. Gradients flow through `D` into `G`.
+
+            When it works, the results are sharp and generation is one fast forward pass. But it is a two-player game, not a single loss going down:
+            - **Mode collapse**: `G` finds a few outputs that fool `D` and produces only those, losing variety.
+            - **Instability**: losses oscillate; if `D` wins too easily, `G` gets almost no useful gradient.
+
+            ### Diffusion models
+            The **forward process** is fixed, no learning: add a little Gaussian noise to an image, again and again, until after `T` steps (often 1,000) it is pure static. Any noisy version can be made in one jump:
+            ```
+            x_t = sqrt(a_bar_t) * x_0 + sqrt(1 - a_bar_t) * noise
+            ```
+            where `a_bar_t` falls from 1 toward 0 as `t` grows. **Training**: take a real image, pick a random `t`, add noise, and train a network (a U-Net or a transformer) to predict the noise that was added, with MSE. **Generation**: start from pure noise and repeatedly subtract the predicted noise, a little at a time, for tens to hundreds of steps.
+
+            Two ideas made diffusion practical. **Latent diffusion** (Stable Diffusion) runs the process in a VAE's compressed latent space instead of on full-size pixels, which is far cheaper. **Conditioning** feeds a text embedding into the denoiser, so the prompt steers each step. The cost is speed: many network calls per image, which newer samplers and distilled models cut down.
+
+            ### Where each is used today
+            - **Diffusion**: text-to-image, image editing, video and audio generation.
+            - **GANs**: fast, single-pass jobs such as super-resolution and face generation, and as an extra "realism" loss inside other models.
+            - **VAEs**: the compressor inside latent diffusion; smooth latent spaces for science and design.
+            - **Autoencoders**: anomaly detection, denoising, compact features.
+
+            **Use it when** you need new samples rather than labels, or a model of what "normal" looks like.
+        """),
+        interview=[
+            card("What's the difference between a discriminative and a generative model?",
+                 "A discriminative model learns the boundary between classes, `p(y | x)`, to label inputs. A generative model learns the distribution of the data itself, so it can produce new samples (and often score how likely an input is).",
+                 twists=["Is a spam classifier generative? Is an LLM? Explain each in a sentence."]),
+            card("How is a VAE different from a plain autoencoder?",
+                 "A plain autoencoder maps each input to one latent point and only learns to reconstruct. A VAE's encoder outputs a distribution (mean and variance), the decoder sees a sample from it, and a KL term pulls all latents toward a standard normal. That makes the latent space smooth and filled, so decoding random `z ~ N(0, 1)` gives sensible new samples.",
+                 twists=["What happens if you set the KL weight to zero? To something huge?",
+                         "Why are VAE samples often blurry?"]),
+            card("What is the reparameterisation trick and why is it needed?",
+                 "Sampling `z` from `N(mu, sigma^2)` isn't differentiable with respect to `mu` and `sigma`. Writing `z = mu + sigma * eps`, with `eps` drawn from `N(0, 1)`, moves the randomness into `eps`, so gradients flow through `mu` and `sigma` to the encoder.",
+                 twists=["Why can't backprop go through `z = np.random.normal(mu, sigma)` directly?"], trap=True),
+            card("How does a GAN train, and what is mode collapse?",
+                 "A generator turns noise into fakes and a discriminator classifies real vs fake; they are updated in turns, the generator trying to make the discriminator call its fakes real. Mode collapse is when the generator settles on a few outputs that fool the discriminator and stops producing variety.",
+                 twists=["The discriminator reaches 100% accuracy early in training. Why is that bad news for the generator?"]),
+            card("Explain diffusion models in plain words.",
+                 "Gradually add Gaussian noise to real images until they are pure noise; train a network to predict the noise added at any step. To generate, start from random noise and repeatedly remove the predicted noise, step by step, until an image appears. Text conditioning steers each step toward the prompt.",
+                 twists=["Why is diffusion sampling slower than a GAN, and what does latent diffusion change?",
+                         "During training, does the model run all 1,000 noising steps for each image?"]),
+            card("Which generative approach would you pick for anomaly detection on factory sensor data, and why?",
+                 "An autoencoder (or VAE) trained only on normal data: it reconstructs normal patterns well and unusual ones badly, so reconstruction error becomes the anomaly score. No labelled failures are needed, which suits factories where failures are rare.",
+                 twists=["Why train the autoencoder on normal data only, not on everything you have?"]),
+        ],
+        checks=[
+            predict(r"""
+                import numpy as np
+                w = np.array([0.6, 0.8])      # the single latent direction it learned
+                def reconstruct(x):
+                    z = x @ w                 # encode: 2 numbers -> 1
+                    return z * w              # decode: 1 number -> 2
+                for x in [np.array([3.0, 4.0]), np.array([4.0, -3.0])]:
+                    print(round(float(((x - reconstruct(x)) ** 2).sum()), 2))
+            """, ["0.0\n0.0", "25.0\n0.0", "0.0\n25.0", "5.0\n0.0"], 2,
+                    "A tiny linear autoencoder that learned 'normal readings lie along [0.6, 0.8]'. The first reading is on that line and rebuilds perfectly; the second is at right angles to it, encodes to 0 and loses everything, so its error is 25. High reconstruction error flags an anomaly.",
+                    prompt="A one-number autoencoder trained on normal sensor readings. What reconstruction errors does it print?"),
+            predict(r"""
+                import numpy as np
+                mu, log_var = 2.0, np.log(4.0)
+                sigma = np.exp(0.5 * log_var)
+                eps = np.array([-1.0, 0.0, 0.5])
+                z = mu + sigma * eps
+                kl = 0.5 * (mu ** 2 + sigma ** 2 - 1 - log_var)
+                print(z.tolist(), round(float(kl), 3))
+            """, ["[1.0, 2.0, 2.5] 2.807", "[0.0, 2.0, 3.0] 0.0", "[-2.0, 0.0, 1.0] 2.807", "[0.0, 2.0, 3.0] 2.807"], 3,
+                    "`log_var = ln 4` means variance 4, so `sigma = 2` and `z = 2 + 2 * eps`. The KL is not zero because this latent sits away from `N(0, 1)` (mean 2, variance 4); it is zero only when `mu = 0` and `sigma = 1`.",
+                    prompt="A VAE latent with mean 2 and log-variance ln(4), sampled with three fixed `eps` values. What does it print?"),
+            scenario(
+                "A startup trains a GAN to create synthetic number-plate images to train a plate reader. After a day, the generator's outputs all look like the same white plate with nearly the same characters, whatever noise vector goes in. The discriminator's loss swings up and down. What is happening?",
+                ["Mode collapse: the generator found a few outputs that fool the discriminator and lost variety",
+                 "The discriminator has overfitted, so the generator is perfect",
+                 "The noise vector is too large; use a single number instead",
+                 "This is expected; GANs always converge to one best image"], 0,
+                "Ignoring the noise input and producing near-identical samples is the textbook sign of mode collapse. A model that ignores its noise is not 'perfect': real plates vary, and a reader trained on these would fail on them.",
+            ),
+            fill(
+                "Diffusion's forward process jumps straight to step `t`. With `a_bar = 0.64`, fill in the noise scale so the result keeps unit variance.",
+                r"""
+                import numpy as np
+                x0 = np.array([1.0, -1.0])
+                noise = np.array([0.5, 0.5])
+                a_bar = 0.64
+                x_t = np.sqrt(a_bar) * x0 + ____ * noise
+                print(np.round(x_t, 2).tolist())
+                """,
+                ["np.sqrt(a_bar)", "(1 - a_bar)", "a_bar", "np.sqrt(1 - a_bar)"], 3,
+                "The signal is scaled by `sqrt(a_bar) = 0.8` and the noise by `sqrt(1 - a_bar) = 0.6`; since `0.8^2 + 0.6^2 = 1`, the total variance stays 1. Using `1 - a_bar` without the square root adds too little noise.",
+                expect="[1.1, -0.5]",
+            ),
+            order(
+                "Arrange the lines for a toy diffusion sampler: start from noise and remove the denoiser's predicted noise three times.",
+                ["import numpy as np",
+                 "x = np.array([8.0])",
+                 "for t in range(3):",
+                 "    predicted_noise = x / 2",
+                 "    x = x - predicted_noise",
+                 "print(x.tolist())"],
+                "Generation starts from pure noise and repeats one move: predict the noise in the current sample, subtract it. Here the toy denoiser halves the sample each step, 8 to 4 to 2 to 1. A real denoiser is a trained network that also takes `t`.",
+                expect="[1.0]",
+            ),
+            review(
+                "An AI wrote this GAN training loop. The discriminator learns, but the generator's samples never improve. What's wrong?",
+                r"""
+                for real in loader:
+                    z = torch.randn(real.size(0), 100)
+                    fake = G(z).detach()
+                    d_loss = bce(D(real), ones) + bce(D(fake), zeros)
+                    opt_d.zero_grad(); d_loss.backward(); opt_d.step()
+                    g_loss = bce(D(fake), ones)
+                    opt_g.zero_grad(); g_loss.backward(); opt_g.step()
+                """,
+                ["Line 4: real and fake losses must be multiplied, not added",
+                 "Line 3: `fake` is detached once and reused for `g_loss`, so no gradient ever reaches `G`; detach only in the discriminator step",
+                 "Line 6: the generator should use `zeros` as its target",
+                 "Nothing is wrong"], 1,
+                "Detaching for the discriminator step is right, but `g_loss` needs `D(G(z))` with the graph through `G` intact. Here `G`'s gradients stay `None`, so `opt_g.step()` does nothing. The generator's target is 'real' (ones): it wants `D` fooled.",
+            ),
+            concept("Why can't you make new faces by feeding random vectors into a plain autoencoder's decoder?",
+                    ["The decoder only accepts vectors produced by the encoder's exact weights",
+                     "Nothing organises the latent space, so training images sit in scattered clusters and random points fall into gaps the decoder never learned",
+                     "Autoencoders can only reconstruct grayscale images",
+                     "The decoder's output is always identical to its input"], 1,
+                    "Reconstruction loss only cares about the points the encoder actually produces. A VAE's KL term packs latents into a smooth cloud around zero, which is what makes random sampling work."),
+        ],
+        docs="https://keras.io/examples/generative/",
     ),
 
     # ------------------------------------------------------------------ regularisation

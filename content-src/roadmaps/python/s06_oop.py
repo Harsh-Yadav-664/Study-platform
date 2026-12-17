@@ -1,4 +1,4 @@
-from lib import card, concept, md, predict, review, topic
+from lib import card, concept, fill, hook, md, order, predict, review, scenario, topic
 
 STAGE = {"no": 6, "id": "oop", "title": "Object-oriented Python", "goal": "Design classes that are easy to use and behave like built-ins."}
 
@@ -744,6 +744,234 @@ TOPICS = [
         ],
         skill="py-classes",
         docs="https://docs.python.org/3/tutorial/classes.html#inheritance",
+    ),
+
+    # ------------------------------------------------------------------ pillars
+    topic(
+        "oop-pillars", "The four pillars: encapsulation, abstraction, inheritance, polymorphism", "core", 3, 4, 18,
+        covers=[
+            "the four pillars as exams and interviewers frame them, mapped to Python features",
+            "encapsulation: bundling data with the methods that guard it",
+            "Python access levels are conventions: name, _name, __name (name mangling)",
+            "why Python has no real private, and how a mangled name is still reachable",
+            "properties as Python's getters and setters",
+            "abstraction: expose what, hide how; ABCs and Protocols as interfaces",
+            "abstraction vs encapsulation",
+            "inheritance: reuse through is-a (full detail in the Inheritance topic)",
+            "polymorphism: one call, many behaviours",
+            "method overriding as runtime polymorphism",
+            "duck typing: polymorphism without a shared parent",
+            "operator overloading via dunder methods; len() and + as built-in polymorphism",
+            "no method overloading: the last def wins; defaults, *args, functools.singledispatchmethod",
+            "answering 'compile-time vs run-time polymorphism' for Python",
+        ],
+        brief=md("""
+            - **Encapsulation**: a class keeps data and the methods that guard it together. Access is by convention: `name` public, `_name` internal, `__name` name-mangled to `_Class__name`.
+            - Python has **no real private**: `obj._Wallet__pin` still works. Guard state with methods and `@property`.
+            - **Abstraction**: expose *what* an object does, hide *how*. Define the interface with an `ABC` (`@abstractmethod`) or a `Protocol`.
+            - **Inheritance**: `class Upi(Gateway)` reuses and specialises a parent (is-a).
+            - **Polymorphism**: one call, many behaviours. Python does it with method overriding, duck typing (no shared parent needed) and operator overloading (`+`, `len()` via dunders).
+            - No method **overloading**: a second `def` with the same name replaces the first. Use defaults, `*args` or `functools.singledispatchmethod`.
+            - **Trap:** saying `__x` makes an attribute private. It only renames it.
+        """),
+        deep=md("""
+            Exams and interviewers frame OOP as four pillars. Python supports all four, usually with a lighter tool than Java or C++. For each one, know the name, the Python mechanism and a two-line example.
+
+            ### 1. Encapsulation: keep data and its rules together
+            A class bundles state with the methods allowed to change it, so the rules live in one place.
+
+            ```python
+            class Wallet:
+                def __init__(self):
+                    self._balance = 0            # internal by convention
+
+                @property
+                def balance(self):               # readable, no setter
+                    return self._balance
+
+                def spend(self, amount):
+                    if amount > self._balance:
+                        raise ValueError("insufficient balance")
+                    self._balance -= amount
+            ```
+            Access levels are conventions, not rules the interpreter enforces:
+            - `name`: public.
+            - `_name`: internal. Readers and linters respect it; Python doesn't stop anyone.
+            - `__name`: rewritten to `_Wallet__name` so subclasses can't clash with it by accident. Still reachable under that name.
+
+            Python has **no real private**. The language trusts callers ("we're all consenting adults"), and debuggers, tests and serialisers all rely on looking inside objects. The guard is the method or property that every normal caller goes through. (Details in the Properties topic.)
+
+            ### 2. Abstraction: show what, hide how
+            Callers should only need to know *what* an object does. `open()` hides file descriptors and buffering; you just call `read()`. In your own code, abstraction means a small, stable interface:
+
+            ```python
+            from abc import ABC, abstractmethod
+
+            class Gateway(ABC):
+                @abstractmethod
+                def charge(self, paise): ...
+            ```
+            Checkout code depends on `charge()`, not on how each gateway talks to its bank. An `ABC` enforces the interface; a `Protocol` describes it without inheritance (see the ABC topic).
+
+            Abstraction and encapsulation are often confused. Abstraction decides *what to expose*; encapsulation *protects the state* behind it. A good class does both.
+
+            ### 3. Inheritance: reuse through is-a
+            `class Upi(Gateway)` reuses and specialises its parent. The pillar-level rule: a subclass must work anywhere the parent is expected. The Inheritance topic covers `super()`, overriding and the pitfalls.
+
+            ### 4. Polymorphism: one call, many behaviours
+            The same call does the right thing for different types:
+
+            ```python
+            class Upi(Gateway):
+                def charge(self, paise): return f"UPI {paise // 100}"
+
+            class CardPay(Gateway):
+                def charge(self, paise): return f"Card {paise // 100}"
+
+            for g in [Upi(), CardPay()]:
+                print(g.charge(49900))
+            # UPI 499
+            # Card 499
+            ```
+            Python gets polymorphism three ways:
+            - **Method overriding**: a subclass replaces a parent method, and the call picks the version from the object's type at runtime.
+            - **Duck typing**: no shared parent needed. Any object with a `charge` method works in that loop.
+            - **Operator overloading**: `+` adds ints, joins strings and concatenates lists because each type defines `__add__`; `len()` works on anything with `__len__`. Your classes join in through dunder methods (see Special methods).
+
+            ### Overloading: the exam trap
+            Java has method **overloading**: same name, different parameters, picked at compile time. Python doesn't. A second `def` with the same name simply replaces the first:
+
+            ```python
+            class Area:
+                def calc(self, r): return 3.14 * r * r
+                def calc(self, l, w): return l * w     # replaces the one above
+
+            print(Area().calc(2, 3))   # 6
+            Area().calc(5)             # TypeError: Area.calc() missing 1 required positional argument: 'w'
+            ```
+            Use default arguments, `*args`, or `functools.singledispatchmethod`, which picks an implementation by the type of the first argument. If an exam asks for "compile-time and run-time polymorphism in Python", say that Python resolves every call at runtime: overriding and duck typing are the run-time kind, and default arguments or `singledispatch` stand in for overloading.
+
+            **Use it when** someone says "explain OOP": name each pillar, give the Python mechanism with a two-line example, and add one Python-specific twist (no real private, no overloading, duck typing).
+        """),
+        interview=[
+            card("What are the four pillars of OOP? Give a Python example of each.",
+                 "Encapsulation: a class keeps `_balance` behind methods and properties. Abstraction: an `ABC` exposes `charge()` and hides how each gateway works. Inheritance: `class Admin(User)`. Polymorphism: `len()` works on strings, lists and dicts, and overridden methods run the right version for each object.",
+                 twists=["`len(\"abc\")`, `len([1, 2])` and `len({})` all work. Which pillar is that, and what makes it possible?",
+                         "Which pillar is a `Protocol` closest to, and why isn't it inheritance?"]),
+            card("Does Python support private members? Why or why not?",
+                 "No. `_name` marks something internal by convention and `__name` is only renamed to `_Class__name`. Python trusts callers ('consenting adults'), and tools like debuggers, tests and serialisers need to look inside objects. Access is guarded by methods and properties instead.",
+                 twists=["Java has `private`. What does Python give you instead, and what happens if a caller ignores it?"],
+                 trap=True),
+            card("Does Python support method overloading?",
+                 "Not by signature. A second `def` with the same name replaces the first, so only the last one exists. Use default arguments, `*args`/`**kwargs`, or `functools.singledispatch`/`singledispatchmethod` to choose behaviour by argument type.",
+                 twists=["A class defines `area(self, r)` and then `area(self, l, w)`. What happens when you call `obj.area(5)`?",
+                         "How would you give one method different behaviour for an `int` argument and a `str` argument?"],
+                 trap=True),
+            card("What's the difference between abstraction and encapsulation?",
+                 "Abstraction is about the interface: show what an object does and hide how. Encapsulation is about protecting state: keep the data and the code that changes it together, and route access through methods. An `ABC` is mainly abstraction; `_balance` behind a property is mainly encapsulation.",
+                 twists=["Is `open()` returning a file object you can just `.read()` an example of abstraction or encapsulation?"]),
+            card("How do you get polymorphism in Python without inheritance?",
+                 "Duck typing: any object with the right method works, whatever its class. Type checkers can describe that with a `Protocol`. Operator overloading through dunder methods is another form.",
+                 twists=["Is operator overloading polymorphism? Give an example from the built-in types."]),
+        ],
+        checks=[
+            predict("""
+                class Calc:
+                    def add(self, a, b):
+                        return a + b
+                    def add(self, a, b, c):
+                        return a + b + c
+                print(Calc().add(1, 2, 3))
+                print(Calc().add(1, 2))
+            """, ["6\n3", "6\nError: TypeError", "Error: TypeError", "3\n6"], 1,
+                "The second `add` replaces the first, so only the three-argument version exists. Python has no overloading by signature."),
+            predict("""
+                class Upi:
+                    def pay(self, amt):
+                        return f"UPI {amt}"
+                class Card:
+                    def pay(self, amt):
+                        return f"Card {amt + 2}"
+                class Cash:
+                    pass
+                for m in [Upi(), Card(), Cash()]:
+                    print(m.pay(100))
+            """, ["UPI 100\nCard 102\nCash 100", "Error: AttributeError", "UPI 100\nCard 102\nError: AttributeError", "UPI 100\nCard 100\nError: AttributeError"], 2,
+                "Duck typing needs no shared parent: each object's own `pay` runs. It fails only when the loop reaches an object without `pay`, after the first two lines are printed."),
+            scenario(
+                "A payments module has `if method == \"upi\": ... elif method == \"card\": ... elif method == \"netbanking\": ...` inside `charge`, `refund` and `receipt`. Adding wallets means editing all three, and last release one `elif` was missed. Which redesign fixes this?",
+                ["Encapsulation: rename the variable to `_method` so nobody else changes it",
+                 "Inheritance: make `refund` and `receipt` subclasses of `charge`",
+                 "Polymorphism: one class per method with `charge`, `refund` and `receipt`; callers just call `method.charge(amount)`",
+                 "Abstraction: move all three if/elif chains into one big helper function"], 2,
+                "With one class per payment method, adding wallets means adding one class and nothing else is edited. A single big helper still holds every `elif`, so the missed-branch risk stays."),
+            fill(
+                "A bank wallet exposes its balance read-only. Fill the decorator so this prints `380`.",
+                """
+                class Account:
+                    def __init__(self, balance):
+                        self._balance = balance
+                    ____
+                    def balance(self):
+                        return self._balance
+                    def withdraw(self, amt):
+                        if amt > self._balance:
+                            raise ValueError("insufficient")
+                        self._balance -= amt
+                a = Account(500)
+                a.withdraw(120)
+                print(a.balance)
+                """,
+                ["@staticmethod", "@classmethod", "@property", "@balance.setter"], 2,
+                "`@property` lets callers read `a.balance` with no parentheses while the data stays in `_balance`. With `@staticmethod` or `@classmethod`, `a.balance` is a function object, and `@balance.setter` fails because no `balance` property exists yet.",
+                expect="380",
+            ),
+            order(
+                "One loop, two behaviours. Arrange the lines so it prints `LOG hi` and then `EMAIL LOG hi`.",
+                ["class Notifier:",
+                 "    def send(self, msg):",
+                 "        return \"LOG \" + msg",
+                 "class Email(Notifier):",
+                 "    def send(self, text):",
+                 "        return \"EMAIL \" + super().send(text)",
+                 "for n in [Notifier(), Email()]:",
+                 "    print(n.send(\"hi\"))"],
+                "`Email` can only subclass `Notifier` after it's defined, and the loop must come last. The same `n.send(\"hi\")` call runs a different method for each object: that's polymorphism by overriding.",
+                expect="LOG hi\nEMAIL LOG hi",
+            ),
+            review("An AI wrote this class for a hostel's room list and says it's fully encapsulated. What's the real problem?", """
+                class Room:
+                    def __init__(self):
+                        self._students = []
+
+                    def add(self, name):
+                        if name in self._students:
+                            raise ValueError("already in room")
+                        self._students.append(name)
+
+                    def students(self):
+                        return self._students
+            """, [
+                "Line 3: the list should be named `__students` to make it private",
+                "Line 6: `in` on a list is too slow for a room",
+                "Nothing is wrong",
+                "Line 11: it returns the internal list itself, so `room.students().append(...)` skips the duplicate check; return a copy or a tuple",
+            ], 3,
+                "Encapsulation leaks when you hand out a reference to mutable internal state. Returning `tuple(self._students)` keeps every change going through `add`. Renaming to `__students` wouldn't help, since the method still returns the same list."),
+            concept(
+                "A university exam asks: 'Give examples of compile-time and run-time polymorphism in Python.' Which answer is most accurate?",
+                ["Compile-time: two `def`s with the same name and different parameters; run-time: overriding",
+                 "Python resolves every call at runtime: overriding and duck typing are run-time polymorphism, and default arguments or `singledispatch` stand in for overloading",
+                 "Python has only compile-time polymorphism, because `.py` files are compiled to bytecode",
+                 "Python has no polymorphism unless classes inherit from an `ABC`"], 1,
+                "Two same-named `def`s don't overload in Python; the second replaces the first. Bytecode compilation doesn't choose which method runs; lookup happens when the call executes."),
+        ],
+        hook=hook(
+            picture="At an ATM you press Withdraw without knowing how it counts notes (abstraction). The cash sits behind a panel marked 'staff only', and the machine's own steps are the normal way to touch it; in Python that panel has a sign, not a lock (encapsulation). A newer model keeps every old feature and adds more (inheritance). And Withdraw works on every bank's machine, though each does it differently inside (polymorphism).",
+            remember="Encapsulation guards data, abstraction hides how, inheritance reuses, polymorphism lets one call fit many types.",
+        ),
+        skill="py-classes",
+        docs="https://docs.python.org/3/tutorial/classes.html",
     ),
 
     # ---------------------------------------------------------------------- mro
@@ -1572,5 +1800,235 @@ TOPICS = [
                 "Slots only help if every class in the chain declares them. `Point3D` should declare just its new attribute `z`."),
         ],
         docs="https://docs.python.org/3/reference/datamodel.html#slots",
+    ),
+
+    # ------------------------------------------------------------------- design
+    topic(
+        "oop-design", "Composition, SOLID and design patterns in Python", "interview", 2, 6, 30,
+        covers=[
+            "composition: has-a, build from parts and delegate; prefer it to deep inheritance",
+            "S: single responsibility, one reason to change",
+            "O: open/closed, add behaviour without editing working code",
+            "L: Liskov substitution, a subclass must work wherever the parent does",
+            "I: interface segregation, small interfaces and Protocols",
+            "D: dependency inversion, depend on abstractions you are handed",
+            "dependency injection for testability, no framework needed",
+            "singleton: a module already is one; the __new__ singleton trap",
+            "factory: a function, dict or classmethod that picks the class",
+            "strategy: pass a function (key=, callbacks)",
+            "observer: a list of callables notified on an event",
+            "adapter: wrap an object to fit the interface you need",
+            "decorator pattern (wrapping an object) vs @decorator syntax (wrapping a function)",
+            "monkey patching: what it is, why it's risky, patch where the name is looked up",
+            "patterns are vocabulary, not goals",
+        ],
+        brief=md("""
+            - **Composition**: build objects from parts (`self.engine = engine`) and delegate to them. Prefer it to deep inheritance trees.
+            - **SOLID**: one reason to change per class; extend by adding code, not editing it; a subclass must work wherever its parent does; keep interfaces small; depend on abstractions you're handed.
+            - **Dependency injection**: pass collaborators in (`OtpService(sms=FakeSms())`) instead of creating them inside, so tests can swap in fakes.
+            - Python shrinks many patterns: a **module** is a singleton, a **function** is a strategy, a list of callables is an **observer**, a dict or `@classmethod` is a **factory**, a small wrapper class is an **adapter**.
+            - The **decorator pattern** wraps an object; `@decorator` wraps a function. Same idea, different tools.
+            - **Monkey patching** replaces module or class attributes at runtime. Fine in tests through `unittest.mock.patch`; risky in production.
+            - **Trap:** a `__new__` singleton still reruns `__init__` on every call and can wipe its own state.
+        """),
+        deep=md("""
+            Design is about how objects fit together so the code stays easy to change and to test. Python needs fewer classes than Java for this, because functions and modules are first-class objects.
+
+            ### Composition over inheritance
+            Inheritance says "is a"; composition says "has a" and **delegates** to its parts.
+
+            ```python
+            class Notifier:
+                def __init__(self, channels):
+                    self.channels = channels                 # parts, passed in
+                def notify(self, msg):
+                    return [send(msg) for send in self.channels]
+
+            sms = lambda m: f"SMS:{m}"
+            email = lambda m: f"EMAIL:{m}"
+            print(Notifier([sms, email]).notify("hi"))   # ['SMS:hi', 'EMAIL:hi']
+            ```
+            With inheritance you'd write `SmsNotifier`, `EmailNotifier`, `SmsEmailNotifier`: one class per combination. Composition picks the parts at runtime.
+
+            ### SOLID in plain words
+            - **S**ingle responsibility: one reason to change. An `Invoice` that computes totals, renders PDFs and sends email changes whenever any of three teams asks; split it.
+            - **O**pen/closed: add behaviour by adding code. A new payment method should be a new class or function registered in a dict, not one more `elif` in working code.
+            - **L**iskov substitution: a subclass must work anywhere the parent does. A `Square(Rectangle)` that forces `width == height` breaks code that sets the width and expects the height to stay. If substitution fails, don't inherit.
+            - **I**nterface segregation: a `Protocol` with one `read()` method is easier to satisfy, and to fake, than a 12-method base class.
+            - **D**ependency inversion: high-level code depends on an abstraction it receives, not on a concrete class it constructs.
+
+            ### Dependency injection
+            ```python
+            class OtpService:
+                def __init__(self, sms):              # injected
+                    self.sms = sms
+                def request(self, phone):
+                    self.sms.send(phone, "OTP 4821")
+            ```
+            Production passes a real SMS client; tests pass a fake that records calls. A constructor parameter is all the "framework" Python needs.
+
+            ### Patterns, the Python way
+            - **Singleton**: modules are imported once and cached in `sys.modules`, so `settings = load()` in `config.py` is already a single shared object. Overriding `__new__` to return one cached instance is a trap: `__init__` still runs on every `Config()` call.
+            - **Factory**: a function, dict or `@classmethod` that decides what to build.
+              ```python
+              GATEWAYS = {"upi": UpiGateway, "card": CardGateway}
+              def make_gateway(kind): return GATEWAYS[kind]()
+              ```
+            - **Strategy**: pass the behaviour in. `sorted(items, key=by_price)` is the strategy pattern with a plain function.
+            - **Observer**: keep a list of callables and call each one on an event.
+              ```python
+              listeners = [lambda p: print("alert", p)]
+              for fn in listeners: fn(101)                  # alert 101
+              ```
+            - **Adapter**: wrap an object so it fits the interface your code expects.
+              ```python
+              class LegacySmsAdapter:
+                  def __init__(self, old): self.old = old
+                  def send(self, to, text): return self.old.push_message(text, number=to)
+              ```
+
+            ### Decorator pattern vs `@decorator`
+            The **decorator pattern** wraps an *object* with the same interface and adds behaviour: `CachedStore(DbStore())` answers `get()` from a cache first, then delegates. `io.BufferedReader` wrapping a raw file is the pattern in the standard library. Python's `@decorator` syntax wraps a *function* or class when it's defined. Both add behaviour without editing the original; they apply it to different things.
+
+            ### Monkey patching
+            Monkey patching means assigning over a module or class attribute at runtime: `requests.get = my_get`. Every caller in the process is affected, including libraries you don't own, and it breaks silently when the library changes. Names imported earlier with `from x import f` still point to the old function, which is why `mock.patch` must target *where the name is looked up*. In tests, use `unittest.mock.patch` or pytest's `monkeypatch`, which undo the change. In production, prefer injection or an explicit wrapper function.
+
+            ### Patterns are vocabulary
+            Naming a pattern helps a team talk; forcing one in adds classes for nothing. Reach for one when its problem actually shows up: an `elif` chain that grows every sprint, code you can't test without real services, two interfaces that don't fit.
+
+            **Use it when** a class keeps growing, tests need real services, or every new feature edits the same function: those are the signals that one of these ideas will pay off.
+        """),
+        interview=[
+            card("What does 'favour composition over inheritance' mean in practice?",
+                 "Build an object from parts it holds and delegates to, rather than inheriting behaviour from a parent. Parts can be swapped at runtime and combined freely, and the object exposes only what it chooses, while inheritance couples the child to every detail of the parent.",
+                 twists=["You need a logger that writes to file, console or both, with or without timestamps. Why does an inheritance tree explode here, and what replaces it?"]),
+            card("Explain SOLID briefly with Python examples.",
+                 "Single responsibility: split an `Invoice` that also emails. Open/closed: add a payment class to a registry instead of another `elif`. Liskov: a subclass must work wherever its parent does. Interface segregation: small `Protocol`s. Dependency inversion: receive collaborators instead of constructing them.",
+                 twists=["Which SOLID principle does `class Square(Rectangle)` usually break, and what goes wrong?",
+                         "Which principle is violated by a function that must be edited every time a new file format is supported?"]),
+            card("How do you implement a singleton in Python?",
+                 "Usually you don't write a class for it: a module is imported once, so a module-level object is already shared. If you must use a class, return a cached instance from `__new__` (and remember `__init__` reruns) or expose a `functools.cache`-decorated getter.",
+                 twists=["Your `__new__`-based `Config` singleton keeps losing its settings after a second `Config()` call. Why?"],
+                 trap=True),
+            card("What's the difference between the decorator pattern and Python decorators?",
+                 "The decorator pattern wraps an object behind the same interface to add behaviour, like a caching store around a database store. Python's `@decorator` syntax wraps a function or class at definition time. Both add behaviour without changing the original.",
+                 twists=["Is `@functools.lru_cache` an example of the decorator pattern, the `@` syntax, or both?"]),
+            card("What is monkey patching and when is it acceptable?",
+                 "Replacing a module or class attribute at runtime, such as `module.func = fake`. It's acceptable in tests through `unittest.mock.patch` or `monkeypatch`, which restore the original. In production it affects every caller and breaks silently on upgrades.",
+                 twists=["Your test patches `payments.gateway.charge`, but the code under test did `from payments.gateway import charge`. Why does the real function still run?"],
+                 trap=True),
+            card("What is dependency injection and why does it help testing?",
+                 "Passing an object's collaborators in (usually through `__init__`) instead of creating them inside. Tests can then pass fakes, such as an SMS client that records messages, with no patching.",
+                 twists=["Do you need a DI framework in Python? What's the simplest form of DI?"]),
+        ],
+        checks=[
+            predict("""
+                class Config:
+                    _instance = None
+                    def __new__(cls):
+                        if cls._instance is None:
+                            cls._instance = super().__new__(cls)
+                        return cls._instance
+                    def __init__(self):
+                        self.settings = {}
+                a = Config()
+                a.settings["debug"] = True
+                b = Config()
+                print(a is b, a.settings)
+            """, ["True {'debug': True}", "False {'debug': True}", "True {}", "False {}"], 2,
+                "`__new__` returns the same object, but Python still calls `__init__` on it for every `Config()`, which replaces `settings` with a fresh empty dict."),
+            predict("""
+                def by_name(item):
+                    return item[0]
+                def by_price(item):
+                    return item[1]
+                class Catalog:
+                    def __init__(self, items, sort_key=by_name):
+                        self.items, self.sort_key = items, sort_key
+                    def listing(self):
+                        return [n for n, _ in sorted(self.items, key=self.sort_key)]
+                items = [("pen", 20), ("bag", 900), ("ink", 45)]
+                print(Catalog(items).listing(), Catalog(items, by_price).listing())
+            """, ["['bag', 'ink', 'pen'] ['pen', 'ink', 'bag']", "['pen', 'bag', 'ink'] ['pen', 'ink', 'bag']",
+                  "['bag', 'ink', 'pen'] ['bag', 'ink', 'pen']", "Error: TypeError"], 0,
+                "The sorting rule is a strategy passed in as a plain function. The default sorts by name; passing `by_price` changes the behaviour without touching `Catalog`."),
+            fill(
+                "An OTP service gets its SMS sender injected so tests never send real messages. Fill the blank so this prints `1 98xxxx1234`.",
+                """
+                class FakeSms:
+                    def __init__(self):
+                        self.sent = []
+                    def send(self, to, text):
+                        self.sent.append((to, text))
+                class OtpService:
+                    def __init__(self, sms):
+                        self.sms = sms
+                    def request(self, phone):
+                        self.sms.send(phone, "Your OTP is 4821")
+                fake = FakeSms()
+                svc = OtpService(____)
+                svc.request("98xxxx1234")
+                print(len(fake.sent), fake.sent[0][0])
+                """,
+                ["FakeSms()", "fake", "FakeSms", "fake.send"], 1,
+                "The test must inject the same fake it later inspects. `FakeSms()` injects a different object, so `fake.sent` stays empty (IndexError); the bare class or the bound method doesn't have the right shape.",
+                expect="1 98xxxx1234",
+            ),
+            order(
+                "Arrange the lines to monkey patch `math.sqrt` safely for one check and always restore it. It should print `patched: 42` and then `3.0`.",
+                ["import math",
+                 "original = math.sqrt",
+                 "math.sqrt = lambda x: 42",
+                 "try:",
+                 "    print(\"patched:\", math.sqrt(9))",
+                 "finally:",
+                 "    math.sqrt = original",
+                 "print(math.sqrt(9))"],
+                "Save the original before patching, patch, and restore in `finally` so even a failing check can't leak the fake into the rest of the program. `unittest.mock.patch` does exactly this for you.",
+                expect="patched: 42\n3.0",
+            ),
+            scenario(
+                "`ReadOnlyCart(Cart)` overrides `add()` to raise `PermissionError` for archived orders. `apply_shipping(cart)` accepts any `Cart` and calls `cart.add(shipping_fee)`, and now it crashes on archived orders. What's the design problem?",
+                ["Missing `super().__init__()` in `ReadOnlyCart`",
+                 "Liskov substitution is broken: a `ReadOnlyCart` can't stand in for a `Cart`. Make read-only carts a separate type (or have `Cart` expose a read-only view) instead of a subclass",
+                 "`apply_shipping` should check `type(cart) == Cart` before adding",
+                 "`PermissionError` is the wrong exception; raise `ValueError`"], 1,
+                "Code written against `Cart` assumes `add` works. A subclass that refuses the parent's core operation isn't a true is-a. Type checks in every caller would only spread the problem."),
+            review("An AI added retries to every HTTP call in the project with this helper module. What's the biggest problem?", """
+                # utils/http.py
+                import requests
+
+                _original_get = requests.get
+
+                def get_with_retry(url, **kwargs):
+                    for _ in range(3):
+                        try:
+                            return _original_get(url, timeout=5, **kwargs)
+                        except requests.ConnectionError:
+                            pass
+                    raise ConnectionError(url)
+
+                requests.get = get_with_retry
+            """, [
+                "Line 4: `_original_get` ends up pointing at the patched function, so calls recurse forever",
+                "Line 14: importing this module silently changes `requests.get` for every library in the process; export `get_with_retry` and call it explicitly",
+                "Line 10: catching `ConnectionError` hides bugs; it must catch `Exception`",
+                "Nothing is wrong",
+            ], 1,
+                "The global monkey patch changes behaviour for code that never asked for retries, and a caller passing its own `timeout` now gets a TypeError. `_original_get` was saved before the patch, so there's no recursion."),
+            concept(
+                "Which of these is the decorator *pattern*, rather than just Python's `@decorator` syntax?",
+                ["`@staticmethod` placed above a method",
+                 "`CachedStore(DbStore())`, where `CachedStore` has the same `get()`/`put()` interface, answers from a cache and delegates misses to the store it wraps",
+                 "A subclass that overrides `get()` and calls `super().get()`",
+                 "A module-level function registered in a dict by name"], 1,
+                "The pattern wraps an object at runtime behind the same interface. `@staticmethod` is the syntax applied to a function, a subclass is inheritance, and a dict of functions is a factory or strategy registry."),
+        ],
+        hook=hook(
+            picture="A well-designed kitchen has appliances plugged into standard sockets. You can swap the toaster without rewiring the house, the mixer doesn't care which power company supplies it, and a travel adapter lets a foreign plug fit. Inheritance is like welding the toaster into the wall: it works until the day you want a different one.",
+            remember="Build from parts you pass in, keep each part to one job, and inherit only for a true is-a.",
+        ),
+        skill="pyi-oop-deeper",
+        docs="https://docs.python.org/3/library/unittest.mock.html#where-to-patch",
     ),
 ]

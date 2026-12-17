@@ -1,6 +1,6 @@
 from lib import card, concept, md, predict, review, topic
 
-STAGE = {"no": 10, "id": "ai-mlops", "title": "Shipping ML",
+STAGE = {"no": 12, "id": "ai-mlops", "title": "Shipping ML",
          "goal": "Take a model from notebook to a reproducible, tested, monitored service you can explain and defend."}
 
 TOPICS = [

@@ -67,6 +67,19 @@ def stage_files(track: str) -> list[pathlib.Path]:
     return sorted(folder.glob("s[0-9][0-9]_*.py"))
 
 
+def load_extras(track: str, f: pathlib.Path, errors: list[str]) -> dict:
+    """extras/<stage file name>.py, if present, exports EXTRAS = {topic_id: {"hook": ..., "checks": [...], "cards": [...]}}."""
+    xf = HERE / TRACKS[track][0] / "extras" / f.name
+    if not xf.exists():
+        return {}
+    mod = load(xf, f"roadmap_{track.replace('-', '_')}_x_{f.stem}")
+    ex = getattr(mod, "EXTRAS", None)
+    if not isinstance(ex, dict):
+        errors.append(f"[{track}] {xf.name}: EXTRAS must be a dict")
+        return {}
+    return ex
+
+
 def load_stage(track: str, f: pathlib.Path) -> ModuleType:
     return load(f, f"roadmap_{track.replace('-', '_')}_{f.stem}")
 
@@ -81,6 +94,9 @@ def build_track(track: str, skills: set[str], seen: dict[str, str], errors: list
         mod = load_stage(track, f)
         st = dict(mod.STAGE)
         no = st["no"]
+        extra = load_extras(track, f, errors)
+        if extra:
+            lib.merge_extras(mod.TOPICS, extra, errors, f"[{track}] {f.stem} extras")
         for t in mod.TOPICS:
             if t["id"] in seen:
                 errors.append(f"[{track}] duplicate topic id {t['id']} (also in {seen[t['id']]})")
@@ -107,6 +123,7 @@ def summary(data: dict) -> str:
     return (
         f"{len(stages)} stages, {len(topics)} topics, {sum(len(t['interview']) for t in topics)} interview cards, "
         f"{sum(len(t['checks']) for t in topics)} checks (all predict answers executed), "
+        f"{sum(1 for t in topics if t.get('hook'))} hooks, "
         f"{sum(m['kind'] == 'diagram' for m in media)} diagrams, {sum(m['kind'] == 'video' for m in media)} videos"
     )
 
@@ -122,6 +139,9 @@ def main() -> int:
         for e in errors:
             print("  -", e)
         return 1
+    if lib.skipped_missing:
+        print(f"WARNING: {len(lib.skipped_missing)} checks were NOT run because a package is missing here "
+              "(LF_SKIP_MISSING_MODULES=1). CI runs them.")
     stale = False
     for track, data in built.items():
         assert data is not None

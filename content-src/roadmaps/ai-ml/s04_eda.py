@@ -1,6 +1,6 @@
 from lib import card, concept, md, predict, review, topic
 
-STAGE = {"no": 3, "id": "ai-eda", "title": "Exploring data", "goal": "Size up a new dataset, read its distributions and relationships, and catch outliers, bias and leakage before training."}
+STAGE = {"no": 4, "id": "ai-eda", "title": "Exploring data", "goal": "Size up a new dataset, read its distributions and relationships, and catch outliers, bias and leakage before training."}
 
 TOPICS = [
     # ------------------------------------------------------------------ first look
