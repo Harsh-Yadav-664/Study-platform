@@ -350,7 +350,7 @@ export function verifyCheckSet(userId: string, topicId: string, ids: readonly st
 }
 
 /** A fresh seed for the browser's option shuffle, so options move on every visit. */
-function newSeed(): string {
+export function newSeed(): string {
   return randomBytes(6).toString("base64url");
 }
 

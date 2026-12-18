@@ -1,5 +1,8 @@
 import { redirect } from "next/navigation";
+import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { Logo } from "@/components/Logo";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { getLang } from "@/lib/i18n/server";
 import { StartFlow } from "@/components/StartFlow";
 import { getServerSession } from "@/server/auth";
 import { getEnrollment } from "@/server/learner/store";
@@ -15,12 +18,16 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
   const { next: raw } = await searchParams;
   const next: Next = (NEXT as readonly string[]).includes(raw ?? "") ? (raw as Next) : "/check";
   const session = await getServerSession();
+  const lang = await getLang();
   if (session && (await getEnrollment(session.user.id))) redirect(next === "/check" ? "/today" : next);
   return (
     <div className="min-h-screen">
       <header className="border-b-[1.5px] border-ink bg-paper">
-        <div className="mx-auto max-w-[1000px] px-5 md:px-8 h-16 flex items-center">
+        <div className="mx-auto max-w-[1000px] px-5 md:px-8 h-16 flex items-center gap-3">
           <Logo />
+          <span className="flex-1" />
+          <LanguageSwitch lang={lang} />
+          <ThemeToggle />
         </div>
       </header>
       <StartFlow paths={PUBLIC_PATHS} hasSession={Boolean(session)} next={next} />
