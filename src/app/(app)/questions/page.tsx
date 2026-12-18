@@ -1,3 +1,4 @@
+import { PageIntro } from "@/components/PageIntro";
 import Link from "next/link";
 import { CardDrill } from "@/components/roadmap/CardDrill";
 import { requirePageUser } from "@/server/page-auth";
@@ -16,6 +17,7 @@ export default async function QuestionsPage() {
         Questions from topics you&apos;ve opened. Each time one comes back it may be worded differently, because interviewers
         rephrase. Your rating sets when you see it next, and never later than your plan&apos;s last day.
       </p>
+      <PageIntro page="questions" className="mt-5" />
       <p className="mt-2 font-mono text-[13px] text-ink-3">
         {v.dueCount} due · {v.newCount} new
       </p>

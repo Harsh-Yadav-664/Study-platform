@@ -1,3 +1,4 @@
+import { PageIntro } from "@/components/PageIntro";
 import Link from "next/link";
 import { JudgeNotice, MapMeter, Swatch } from "@/components/bits";
 import { FeatureLinks, PLAN_WAYS, PRACTICE_WAYS, PlanDoors, RoadmapSwitch } from "@/components/FeatureLinks";
@@ -33,6 +34,7 @@ export default async function TodayPage() {
         <p className="mt-3 inline-block font-mono text-[14px] border-[1.5px] border-ink px-3 py-1.5 bg-paper-2">
           About {Math.max(v.plan.minutes, 5)} min · your plan is {v.dailyMinutes} min a day
         </p>
+        <PageIntro page="today" start={{ href: "/roadmap", label: "intro.today.start" }} className="mt-5" />
 
         <div className="mt-8 max-w-[760px]">
           <p className="text-[16.5px] mb-3">
@@ -71,7 +73,7 @@ export default async function TodayPage() {
               />
               <div className="mt-4 grid sm:grid-cols-2 gap-4">
                 {v.plan.prove.map(({ skill }) => (
-                  <Link key={skill.id} href={`/prove/${skill.id}`} className="sheet p-5 block hover:bg-white transition-colors">
+                  <Link key={skill.id} href={`/prove/${skill.id}`} className="sheet p-5 block hover:bg-card transition-colors">
                     <span className="flex items-center gap-2 kicker">
                       <Swatch status={skill.status} /> looks familiar
                     </span>
@@ -90,7 +92,7 @@ export default async function TodayPage() {
                 title="Learn one new thing"
                 note="One skill a day is plenty if you finish its ladder."
               />
-              <Link href={`/learn/${v.plan.learn.id}`} className="mt-4 sheet p-6 md:p-7 block hover:bg-white transition-colors">
+              <Link href={`/learn/${v.plan.learn.id}`} className="mt-4 sheet p-6 md:p-7 block hover:bg-card transition-colors">
                 <span className="tag">NEXT SKILL · {v.plan.learn.minutes} MIN</span>
                 <p className="display text-[30px] md:text-[34px] mt-3">{v.plan.learn.title}</p>
                 <p className="mt-2 text-[17px] text-ink-2 max-w-[60ch]">{v.plan.learn.outcome}</p>

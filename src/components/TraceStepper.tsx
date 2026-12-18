@@ -39,7 +39,7 @@ export function TraceStepper({ trace }: { trace: Skill["trace"] }) {
           {step.out !== undefined && step.out !== "" && (
             <div>
               <p className="kicker mb-1">Printed so far</p>
-              <pre className="font-mono text-[14px] bg-white border border-rule px-2 py-1 whitespace-pre-wrap">{step.out}</pre>
+              <pre className="font-mono text-[14px] bg-card border border-rule px-2 py-1 whitespace-pre-wrap">{step.out}</pre>
             </div>
           )}
           <p className="margin-note text-[17px]">{step.note}</p>

@@ -19,13 +19,51 @@ export const roadmapCardSchema = z.object({
   trap: z.boolean(),
 });
 
-export const roadmapCheckSchema = z.object({
-  kind: z.enum(["predict", "concept", "review"]),
-  prompt: z.string().min(5),
-  code: z.string().nullable().optional(),
-  options: z.array(z.string()).min(2).max(5),
-  answer: z.number().int().min(0),
-  why: z.string().min(5),
+/** Question kinds. Every kind but "order" is multiple choice: `answer` is the right option's index. */
+export const CHECK_KINDS = ["predict", "concept", "review", "scenario", "fill", "order"] as const;
+export type CheckKind = (typeof CHECK_KINDS)[number];
+
+/** The blank in a "fill" check's code. */
+export const FILL_BLANK = "____";
+
+/** How many times `needle` occurs in `text` (non-overlapping). */
+export function countOccurrences(text: string, needle: string): number {
+  return text.split(needle).length - 1;
+}
+
+/**
+ * One quick-check question.
+ * - predict / concept / review / scenario: multiple choice, 2-5 options.
+ * - fill: `code` holds "____" exactly once; options are what could go in the blank.
+ * - order: `options` are 3-9 code lines IN THE RIGHT ORDER (the site shuffles them); `answer` is always 0.
+ * `expect` (fill and order) is what the finished code prints. It stays on the server.
+ */
+export const roadmapCheckSchema = z
+  .object({
+    kind: z.enum(CHECK_KINDS),
+    prompt: z.string().min(5),
+    code: z.string().nullable().optional(),
+    options: z.array(z.string()).min(2).max(9),
+    answer: z.number().int().min(0),
+    why: z.string().min(5),
+    expect: z.string().nullable().optional(),
+  })
+  .superRefine((c, ctx) => {
+    if (c.kind === "order") {
+      if (c.options.length < 3) ctx.addIssue({ code: "custom", message: "an order check needs at least 3 lines" });
+      if (c.answer !== 0) ctx.addIssue({ code: "custom", message: "an order check's answer is always 0" });
+      return;
+    }
+    if (c.options.length > 5) ctx.addIssue({ code: "custom", message: "a multiple-choice check has at most 5 options" });
+    if (c.answer >= c.options.length) ctx.addIssue({ code: "custom", message: "answer index is out of range" });
+    if (c.kind === "fill" && countOccurrences(c.code ?? "", FILL_BLANK) !== 1)
+      ctx.addIssue({ code: "custom", message: `a fill check's code needs "${FILL_BLANK}" exactly once` });
+  });
+
+/** The memorable way in, shown above the notes. */
+export const roadmapHookSchema = z.object({
+  picture: z.string().min(10),
+  remember: z.string().min(3),
 });
 
 const diagramBoxSchema = z.object({
@@ -74,6 +112,7 @@ export const roadmapTopicSchema = z.object({
   skill: z.string().nullable(),
   docs: z.string().url().nullable(),
   media: z.array(roadmapMediaSchema),
+  hook: roadmapHookSchema.nullable().optional(),
 });
 
 export const roadmapStageSchema = z.object({
@@ -97,6 +136,7 @@ export type RoadmapMedia = z.infer<typeof roadmapMediaSchema>;
 export type DiagramMedia = Extract<RoadmapMedia, { kind: "diagram" }>;
 export type VideoMedia = Extract<RoadmapMedia, { kind: "video" }>;
 export type RoadmapCheck = z.infer<typeof roadmapCheckSchema>;
+export type RoadmapHook = z.infer<typeof roadmapHookSchema>;
 export type RoadmapTopic = z.infer<typeof roadmapTopicSchema>;
 export type RoadmapStage = z.infer<typeof roadmapStageSchema>;
 export type Roadmap = z.infer<typeof roadmapSchema>;

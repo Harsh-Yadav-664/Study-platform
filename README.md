@@ -58,8 +58,45 @@ npm run build
 npm run e2e               # with `npm run demo` running: drives a full learner flow over HTTP
 npm run db:generate       # after changing src/server/db/schema.ts
 npm run db:migrate        # apply migrations to DATABASE_URL
+npm run ai:check          # which AI model the coach uses, with one test call
 ```
+
+## Try the AI coach
+
+Without a key, a built-in coach answers (it reads your error and failing tests and asks questions). To try a real AI model, use a free key. These steps are for Windows PowerShell, run in the project folder.
+
+1. Get a free key: Gemini at https://aistudio.google.com/apikey (sign in with Google, "Create API key"), or Groq at https://console.groq.com/keys.
+2. Create `.env.local` (replace `paste-your-key-here`; for Groq use `AI_PROVIDER=groq`):
+
+   ```powershell
+   Set-Content -Path .env.local -Encoding ascii -Value @(
+     "AI_PROVIDER=gemini",
+     "AI_API_KEY=paste-your-key-here",
+     "AI_DAILY_LIMIT=40"
+   )
+   ```
+
+   If `.env.local` already exists, open it with `notepad .env.local` and add the lines instead.
+3. Check it works. It prints the provider, the model, the last 4 characters of the key, a test reply, the time and the tokens, or one line on what to fix:
+
+   ```powershell
+   npm run ai:check
+   ```
+
+4. Start the app:
+
+   ```powershell
+   npm run demo
+   ```
+
+5. Open http://localhost:3000, open any lesson exercise (from Today or the skill map), press **Hints & coach** and ask a question. The panel says "AI tutor" when a key is set and "Built-in coach" when none is. If a call fails or a learner passes `AI_DAILY_LIMIT` replies in a day (UTC), the built-in coach answers instead. Each AI reply is logged with its model, tokens and estimated cost in `coach_messages`.
+
+To use another model, add `AI_MODEL=model-id`. Other providers: `openai`, `anthropic`, or `openai-compatible` with `AI_BASE_URL` (OpenRouter, a local Ollama). See `.env.example`.
+
+Gemini's free tier lets Google use what you send to improve its products, so don't put private data in coach questions while testing. Before real learners use it, switch to a paid plan (Cloud Billing on the key) or a provider whose terms you've checked, and update the privacy page.
 
 ## Going to production
 
-See `.env.example`. You need a Postgres database, a `BETTER_AUTH_SECRET`, and a Judge0 server for code grading. An AI key for the coach and Google sign-in are optional. Set `LOGICFORGE_PUBLIC=1` on any public server so the local sandbox can never switch on.
+Step-by-step guide: `docs/DEPLOY.md`. The short list of things only you can do (accounts, keys, domain, legal review): `docs/LAUNCH-CHECKLIST.md`.
+
+You need a Postgres database, a `BETTER_AUTH_SECRET`, the site's `BETTER_AUTH_URL`, and a Judge0 server for code grading. An AI key, Google sign-in, email for password reset and Sentry are optional. A production server with a missing or wrong required setting serves no pages and lists what to fix in its logs; `/api/health` shows whether the database, AI and code judge are set up. Set `LOGICFORGE_PUBLIC=1` on any public server so the local sandbox can never switch on.

@@ -1,7 +1,10 @@
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { allTopics, cardId, checkId, getTopic, hasRoadmap, roadmapTotals, stages, type TopicWithStage } from "@/content/roadmap";
 import { getTrack, isTrackId, TRACK_IDS, trackForPath, type TrackId } from "@/content/tracks";
-import type { RoadmapMedia, Tier } from "@/content/roadmap/schema";
+import type { CheckKind, RoadmapCheck, RoadmapHook, RoadmapMedia, Tier } from "@/content/roadmap/schema";
 import { getSkill } from "@/content/registry";
+import { orderLineId } from "@/server/content/public";
+import { getServerSecret } from "@/server/secret";
 import * as rs from "@/server/learner/roadmapStore";
 import type { PlanKey } from "@/server/learner/roadmapStore";
 import * as store from "@/server/learner/store";
@@ -239,12 +242,116 @@ export async function getActiveStudyViews(userId: string, focus: TrackId): Promi
 
 /* ---------------- one topic ---------------- */
 
-export interface PublicCheck {
+/** Multiple-choice kinds: every kind but "order". */
+export type ChoiceKind = Exclude<CheckKind, "order">;
+
+interface PublicCheckBase {
   id: string;
-  kind: "predict" | "concept" | "review";
   prompt: string;
-  code: string | null;
-  options: string[];
+  /** Set on mixed sets (the random quiz) so the learner sees where a question comes from */
+  topic?: { id: string; title: string };
+}
+
+/**
+ * What the browser sees of a quick check: never `answer`, `why` or `expect`.
+ * Fill checks are multiple choice whose `code` holds the blank. Order checks send their
+ * lines shuffled, each with an opaque id; the right order is only known on the server.
+ */
+export type PublicCheck =
+  | (PublicCheckBase & { kind: ChoiceKind; code: string | null; options: string[] })
+  | (PublicCheckBase & { kind: "order"; code: null; lines: { id: string; text: string }[] });
+
+/** Fisher-Yates with the given random source. */
+export function shuffled<T>(arr: readonly T[], rand: () => number = Math.random): T[] {
+  const out = [...arr];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+export function toPublicCheck(id: string, c: RoadmapCheck, rand: () => number = Math.random): PublicCheck {
+  const kind = c.kind;
+  if (kind === "order") {
+    const lines = c.options.map((text, i) => ({ id: orderLineId(id, i), text }));
+    let mixed = shuffled(lines, rand);
+    // Never hand out the answer: a shuffle that came back in order (or reads the same) is rotated.
+    if (mixed.every((l, i) => l.text === lines[i].text)) mixed = [...mixed.slice(1), mixed[0]];
+    return { id, kind, prompt: c.prompt, code: null, lines: mixed };
+  }
+  return { id, kind, prompt: c.prompt, code: c.code ?? null, options: [...c.options] };
+}
+
+/** Line ids sent back for an order check, as original line indices. Null if they aren't exactly this check's lines. */
+export function orderIndices(id: string, lineCount: number, ids: readonly string[]): number[] | null {
+  if (ids.length !== lineCount) return null;
+  const index = new Map<string, number>();
+  for (let i = 0; i < lineCount; i++) index.set(orderLineId(id, i), i);
+  const out: number[] = [];
+  for (const lineId of ids) {
+    const i = index.get(lineId);
+    if (i === undefined || out.includes(i)) return null;
+    out.push(i);
+  }
+  return out;
+}
+
+/**
+ * An order check is right when the lines, read in the submitted order, are the right program:
+ * [0, 1, ..., n-1], or a swap of two lines with the same text.
+ */
+export function gradeOrder(lines: readonly string[], submitted: readonly number[]): boolean {
+  if (submitted.length !== lines.length) return false;
+  if (new Set(submitted).size !== lines.length) return false;
+  return submitted.every((idx, pos) => Number.isInteger(idx) && idx >= 0 && idx < lines.length && lines[idx] === lines[pos]);
+}
+
+/**
+ * Pick up to `n` items mixing kinds: shuffle within each kind, then take one of each kind in turn.
+ * The result comes back shuffled, so kinds don't arrive in a fixed pattern.
+ */
+export function drawMixed<T extends { kind: CheckKind }>(items: readonly T[], n: number, rand: () => number = Math.random): T[] {
+  const groups = new Map<CheckKind, T[]>();
+  for (const it of shuffled(items, rand)) {
+    const g = groups.get(it.kind);
+    if (g) g.push(it);
+    else groups.set(it.kind, [it]);
+  }
+  const queues = shuffled([...groups.values()], rand);
+  const out: T[] = [];
+  while (out.length < n && queues.some((q) => q.length > 0)) {
+    for (const q of queues) {
+      const next = q.shift();
+      if (next !== undefined && out.length < n) out.push(next);
+    }
+  }
+  return shuffled(out, rand);
+}
+
+/** Questions in one topic's quick check. Topics have 5-9; each run draws this many at random. */
+export const TOPIC_CHECK_SIZE = 5;
+
+function checkSetSig(userId: string, topicId: string, ids: readonly string[]): string {
+  return createHmac("sha256", getServerSecret())
+    .update(`topic-check:${userId}:${topicId}:${ids.join(",")}`)
+    .digest("base64url");
+}
+
+/** Signs the drawn set so finishing the check can require exactly these questions. */
+export function signCheckSet(userId: string, topicId: string, ids: readonly string[]): string {
+  return checkSetSig(userId, topicId, ids);
+}
+
+export function verifyCheckSet(userId: string, topicId: string, ids: readonly string[], sig: string): boolean {
+  const want = Buffer.from(checkSetSig(userId, topicId, ids));
+  const got = Buffer.from(sig);
+  return want.length === got.length && timingSafeEqual(want, got);
+}
+
+/** A fresh seed for the browser's option shuffle, so options move on every visit. */
+function newSeed(): string {
+  return randomBytes(6).toString("base64url");
 }
 
 export interface TopicView {
@@ -263,8 +370,16 @@ export interface TopicView {
   deep: string;
   docs: string | null;
   media: RoadmapMedia[];
+  hook: RoadmapHook | null;
   cards: { id: string; q: string; twists: string[]; a: string; trap: boolean }[];
+  /** This visit's quick check: a random mixed subset of the topic's questions */
   checks: PublicCheck[];
+  /** The drawn subset, signed: finishing the check needs exactly these */
+  checkSet: { ids: string[]; sig: string };
+  /** How many questions the topic has in all */
+  checkTotal: number;
+  /** Seeds the option shuffle in the browser */
+  seed: string;
   skill: { id: string; title: string; status: MasteryStatus } | null;
   state: TopicState;
   score: string | null;
@@ -290,6 +405,12 @@ export async function getTopicView(userId: string, topicId: string): Promise<Top
   const prev = list[t.order - 1];
   const next = list[t.order + 1];
   const sk = t.skill ? getSkill(t.skill) : undefined;
+  const drawn = drawMixed(
+    t.checks.map((c, i) => ({ kind: c.kind, i })),
+    TOPIC_CHECK_SIZE
+  );
+  const checks = drawn.map(({ i }) => toPublicCheck(checkId(t.id, i), t.checks[i]));
+  const ids = checks.map((c) => c.id);
   return {
     id: t.id,
     track: t.track,
@@ -306,8 +427,12 @@ export async function getTopicView(userId: string, topicId: string): Promise<Top
     deep: t.deep,
     docs: t.docs,
     media: t.media,
+    hook: t.hook ?? null,
     cards: t.interview.map((c, i) => ({ id: cardId(t.id, i), q: c.q, twists: c.twists, a: c.a, trap: c.trap })),
-    checks: t.checks.map((c, i) => ({ id: checkId(t.id, i), kind: c.kind, prompt: c.prompt, code: c.code ?? null, options: c.options })),
+    checks,
+    checkSet: { ids, sig: signCheckSet(userId, t.id, ids) },
+    checkTotal: t.checks.length,
+    seed: newSeed(),
     skill: sk ? { id: sk.id, title: sk.title, status: skillStatus(sk.id) ?? "not_learned" } : null,
     state: row.state,
     score: row.score,
@@ -371,7 +496,7 @@ export async function getCardDrill(userId: string, limit = 12): Promise<CardDril
  * A mixed set of AI-code review questions: code that looks right and isn't, the way
  * assistant-written code fails. Topics you've started come first, then the rest of your goal.
  */
-export async function getAiReviewDrill(userId: string, size = 10): Promise<{ checks: PublicCheck[]; total: number }> {
+export async function getAiReviewDrill(userId: string, size = 10): Promise<{ checks: PublicCheck[]; total: number; seed: string }> {
   const [progress, enrollment] = await Promise.all([rs.getTopicProgress(userId), store.getEnrollment(userId)]);
   const focus = trackForPath(enrollment?.pathId);
   const settings = await rs.getStudyPlan(userId, focus);
@@ -383,7 +508,7 @@ export async function getAiReviewDrill(userId: string, size = 10): Promise<{ che
             {
               started: progress.has(t.id),
               inGoal: t.track === focus && tiers.has(t.tier),
-              check: { id: checkId(t.id, i), kind: c.kind, prompt: c.prompt, code: c.code ?? null, options: c.options },
+              check: toPublicCheck(checkId(t.id, i), c),
             },
           ]
         : []
@@ -396,5 +521,5 @@ export async function getAiReviewDrill(userId: string, size = 10): Promise<{ che
     .sort((a, b) => a.r - b.r)
     .slice(0, size)
     .map(({ x }) => x.check);
-  return { checks: picked, total: pool.length };
+  return { checks: picked, total: pool.length, seed: newSeed() };
 }

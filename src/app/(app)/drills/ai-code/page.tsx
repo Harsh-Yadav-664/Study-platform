@@ -1,3 +1,4 @@
+import { PageIntro } from "@/components/PageIntro";
 import { AiReviewRunner } from "@/components/roadmap/AiReviewRunner";
 import { requirePageUser } from "@/server/page-auth";
 import { getAiReviewDrill } from "@/server/roadmap";
@@ -15,8 +16,9 @@ export default async function AiCodeDrillPage() {
         Code that runs, reads well and is still wrong: the mistakes coding assistants actually make. {v.checks.length} of{" "}
         {v.total}, mixed across topics, the ones you&apos;ve studied first.
       </p>
+      <PageIntro page="aiCode" className="mt-5" />
       <div className="mt-8">
-        <AiReviewRunner checks={v.checks} />
+        <AiReviewRunner checks={v.checks} seed={v.seed} />
       </div>
     </div>
   );

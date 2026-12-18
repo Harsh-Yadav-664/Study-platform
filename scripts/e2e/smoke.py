@@ -106,17 +106,29 @@ st, body, _ = req("/today"); check("today shows the plan", st == 200 and f"/road
 r = action("saveStudyPlan", "/plan", {"goal": "interview", "source": "mine", "days": 0, "minutesPerDay": 60})
 check("plan with 0 days refused", not r["ok"])
 r = action("markTopicRead", f"/roadmap/{t['id']}", {"topicId": t["id"], "depth": "brief"}); check("mark topic read", r["ok"], r.get("error"))
-ids = []
-for j, c in enumerate(t["checks"]):
-    choice = c["answer"] if j else None  # first one: "Not sure, show me"
-    r = action("answerTopicCheck", f"/roadmap/{t['id']}", {"checkId": c["id"], "choice": choice, "timeMs": 4000})
-    ok = r["ok"] and r["data"]["answer"] == c["answer"] and (r["data"]["correct"] == (j > 0))
-    check(f"topic check {j} graded on the server", ok, r.get("error"))
-    if r["ok"]: ids.append(r["data"]["attemptId"])
-r = action("finishTopicCheck", f"/roadmap/{t['id']}", {"topicId": t["id"], "attemptIds": ids[:-1]})
+st, body, _ = req(f"/roadmap/{t['id']}")
+m = re.search(r'checkSet\\?":\{\\?"ids\\?":\[(.*?)\],\\?"sig\\?":\\?"([\w-]+)', body)
+check("topic page carries a signed random set of questions", bool(m))
+drawn = re.findall(r"[\w-]+#c\d+", m.group(1)) if m else []
+check("topic check asks 5 of the topic's questions", len(drawn) == min(5, len(t["checks"])), drawn)
+check_set = {"ids": drawn, "sig": m.group(2) if m else ""}
+by_id = {c["id"]: c for c in t["checks"]}
+ids, expect_right = [], 0
+for j, cid in enumerate(drawn):
+    c = by_id[cid]
+    choice = c["answer"] if j and c["kind"] != "order" else None  # first one: "Not sure, show me"; order needs line ids
+    r = action("answerTopicCheck", f"/roadmap/{t['id']}", {"checkId": cid, "choice": choice, "timeMs": 4000})
+    ok = r["ok"] and r["data"]["answer"] == c["answer"] and (r["data"]["correct"] == (choice is not None))
+    check(f"topic check {j} ({c['kind']}) graded on the server", ok, r.get("error"))
+    if r["ok"]:
+        ids.append(r["data"]["attemptId"])
+        expect_right += 1 if choice is not None else 0
+r = action("finishTopicCheck", f"/roadmap/{t['id']}", {"topicId": t["id"], "attemptIds": ids[:-1], "checkSet": check_set})
 check("finish refused when a check is missing", not r["ok"])
-r = action("finishTopicCheck", f"/roadmap/{t['id']}", {"topicId": t["id"], "attemptIds": ids})
-check("finish topic records the score", r["ok"] and r["data"]["right"] == len(ids) - 1 and r["data"]["total"] == len(ids), r.get("error") or r.get("data"))
+r = action("finishTopicCheck", f"/roadmap/{t['id']}", {"topicId": t["id"], "attemptIds": ids, "checkSet": {"ids": drawn, "sig": "0" * 64}})
+check("finish refused with a forged question set", not r["ok"])
+r = action("finishTopicCheck", f"/roadmap/{t['id']}", {"topicId": t["id"], "attemptIds": ids, "checkSet": check_set})
+check("finish topic records the score", r["ok"] and r["data"]["right"] == expect_right and r["data"]["total"] == len(ids), r.get("error") or r.get("data"))
 action("saveStudyPlan", "/plan", {"goal": "interview", "source": "mine", "days": 30, "minutesPerDay": 60})
 r = action("rateInterviewCard", "/questions", {"cardId": t["card"], "rating": "easy"})
 check("rate interview card schedules it days ahead", r["ok"] and r["data"]["dueInDays"] >= 1, r.get("error") or r.get("data"))

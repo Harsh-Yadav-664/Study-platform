@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* `dark:` utilities follow the chosen theme (html[data-theme]), not only the OS setting. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 /* LogicForge "workbench notebook" design system.
    Warm paper, black ink, one vermilion accent, moss = known, mustard = shaky. */
 @theme {
@@ -18,6 +21,17 @@
   --color-moss-soft: #dbe7dc;
   --color-mustard: #d8a43a;
   --color-mustard-soft: #f5e7c4;
+  /* surfaces and roles that must change with the theme (light values = the old hard-coded ones) */
+  --color-card: #ffffff; /* brightest surface: fields, editor, hovered cards */
+  --color-on-red: #ffffff; /* text on a red fill */
+  --color-ember: #f2a65a; /* accent text on an ink-filled band */
+  --color-shadow: #1c1b18; /* hard offset shadows */
+  --color-code-bg: #1c1b18;
+  --color-code-ink: #ede6d6;
+  --color-code-ln: #6e6757;
+  --color-code-inline: #ebe3d2;
+  --color-backdrop: rgb(28 27 24 / 0.28);
+  --color-sheet-shade: rgb(0 0 0 / 0.15);
   --font-display: "Fraunces", Georgia, serif;
   --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
@@ -25,6 +39,68 @@
 
 :root {
   color-scheme: light;
+}
+
+/* The same notebook at night: warm charcoal paper, soft off-white ink, accents lifted for contrast.
+   html[data-theme] is set before paint by the script in app/layout.tsx (lf_theme: light | dark | system).
+   Without JS, the OS setting decides. */
+[data-theme="dark"] {
+  --color-paper: #1c1a16;
+  --color-paper-2: #23201b;
+  --color-paper-3: #2b2822;
+  --color-ink: #ece5d6;
+  --color-ink-2: #cdc5b4;
+  --color-ink-3: #a9a08e;
+  --color-ink-4: #857d6d;
+  --color-rule: #4a443a;
+  --color-grid: #27241f;
+  --color-red: #f0804d;
+  --color-red-soft: #4a2b1e;
+  --color-moss: #86b996;
+  --color-moss-soft: #233629;
+  --color-mustard: #e3b65c;
+  --color-mustard-soft: #4a3d1f;
+  --color-card: #2d2a24;
+  --color-on-red: #1c1a16;
+  --color-ember: #a8430f;
+  --color-shadow: #575043;
+  --color-code-bg: #12110e;
+  --color-code-ink: #ede6d6;
+  --color-code-ln: #77705f;
+  --color-code-inline: #34302a;
+  --color-backdrop: rgb(0 0 0 / 0.5);
+  --color-sheet-shade: rgb(0 0 0 / 0.45);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --color-paper: #1c1a16;
+    --color-paper-2: #23201b;
+    --color-paper-3: #2b2822;
+    --color-ink: #ece5d6;
+    --color-ink-2: #cdc5b4;
+    --color-ink-3: #a9a08e;
+    --color-ink-4: #857d6d;
+    --color-rule: #4a443a;
+    --color-grid: #27241f;
+    --color-red: #f0804d;
+    --color-red-soft: #4a2b1e;
+    --color-moss: #86b996;
+    --color-moss-soft: #233629;
+    --color-mustard: #e3b65c;
+    --color-mustard-soft: #4a3d1f;
+    --color-card: #2d2a24;
+    --color-on-red: #1c1a16;
+    --color-ember: #a8430f;
+    --color-shadow: #575043;
+    --color-code-bg: #12110e;
+    --color-code-ink: #ede6d6;
+    --color-code-ln: #77705f;
+    --color-code-inline: #34302a;
+    --color-backdrop: rgb(0 0 0 / 0.5);
+    --color-sheet-shade: rgb(0 0 0 / 0.45);
+    color-scheme: dark;
+  }
 }
 
 html {
@@ -72,6 +148,14 @@ body {
   text-transform: uppercase;
   color: var(--color-ink-3);
 }
+/* Devanagari breaks apart with wide letter-spacing and a mono font. */
+html[lang^="hi"] .kicker,
+html[lang^="hi"] .hi-plain {
+  font-family: var(--font-sans);
+  letter-spacing: 0.01em;
+  text-transform: none;
+  font-size: 13.5px;
+}
 .tag {
   display: inline-block;
   font-family: var(--font-mono);
@@ -86,7 +170,7 @@ body {
 .prose-lf code {
   font-family: var(--font-mono);
   font-size: 0.9em;
-  background: #ebe3d2;
+  background: var(--color-code-inline);
   border-radius: 3px;
   padding: 0.08em 0.35em;
   box-decoration-break: clone;
@@ -164,8 +248,8 @@ body {
 
 /* ---------- code ---------- */
 .codeblock {
-  background: var(--color-ink);
-  color: #ede6d6;
+  background: var(--color-code-bg);
+  color: var(--color-code-ink);
   font-family: var(--font-mono);
   font-size: 15.5px;
   line-height: 1.7;
@@ -175,7 +259,7 @@ body {
   white-space: pre;
 }
 .codeblock .ln {
-  color: #6e6757;
+  color: var(--color-code-ln);
   display: inline-block;
   width: 2em;
   user-select: none;
@@ -194,22 +278,22 @@ body {
   justify-content: center;
   gap: 8px;
   background: var(--color-red);
-  color: #fff;
+  color: var(--color-on-red);
   font-weight: 600;
   font-size: 16px;
   padding: 11px 20px;
   border: 1.5px solid var(--color-ink);
-  box-shadow: 3px 3px 0 var(--color-ink);
+  box-shadow: 3px 3px 0 var(--color-shadow);
   transition: transform 80ms ease, box-shadow 80ms ease;
   cursor: pointer;
 }
 .btn:hover:not(:disabled) {
   transform: translate(-1px, -1px);
-  box-shadow: 4px 4px 0 var(--color-ink);
+  box-shadow: 4px 4px 0 var(--color-shadow);
 }
 .btn:active:not(:disabled) {
   transform: translate(2px, 2px);
-  box-shadow: 1px 1px 0 var(--color-ink);
+  box-shadow: 1px 1px 0 var(--color-shadow);
 }
 .btn:disabled {
   opacity: 0.5;
@@ -226,7 +310,7 @@ body {
 .btn-sm {
   font-size: 14.5px;
   padding: 7px 13px;
-  box-shadow: 2px 2px 0 var(--color-ink);
+  box-shadow: 2px 2px 0 var(--color-shadow);
 }
 .link-quiet {
   color: var(--color-ink-2);
@@ -254,11 +338,11 @@ body {
   transition: box-shadow 80ms ease, background 80ms ease;
 }
 .choice:hover:not(:disabled) {
-  background: #fff;
+  background: var(--color-card);
 }
 .choice[data-selected="true"] {
   box-shadow: 4px 4px 0 var(--color-red);
-  background: #fff;
+  background: var(--color-card);
 }
 .choice[data-state="right"] {
   background: var(--color-moss-soft);
@@ -283,7 +367,8 @@ body {
 .field {
   width: 100%;
   border: 1.5px solid var(--color-ink);
-  background: #fff;
+  background: var(--color-card);
+  color: var(--color-ink);
   padding: 10px 12px;
   font-size: 16px;
 }
@@ -308,7 +393,7 @@ body {
 }
 .sw-not_learned,
 .sw-new {
-  background: #fff;
+  background: var(--color-card);
 }
 .sw-done {
   background: var(--color-moss);
@@ -317,15 +402,15 @@ body {
   background: var(--color-mustard);
 }
 .sw-reading {
-  background: linear-gradient(90deg, var(--color-ink) 50%, #fff 50%);
+  background: linear-gradient(90deg, var(--color-ink) 50%, var(--color-card) 50%);
 }
 .sw-skip {
-  background: repeating-linear-gradient(135deg, var(--color-rule) 0 2px, #fff 2px 5px);
+  background: repeating-linear-gradient(135deg, var(--color-rule) 0 2px, var(--color-card) 2px 5px);
 }
 .meter {
   height: 10px;
   border: 1.5px solid var(--color-ink);
-  background: #fff;
+  background: var(--color-card);
   position: relative;
 }
 .meter > i {
@@ -401,8 +486,8 @@ body {
 }
 .lift:hover {
   transform: translate(-2px, -2px);
-  box-shadow: 4px 4px 0 var(--color-ink);
-  background: #fff;
+  box-shadow: 4px 4px 0 var(--color-shadow);
+  background: var(--color-card);
 }
 
 /* ---------- motion ---------- */
@@ -564,7 +649,7 @@ body {
     max-height: 80dvh;
     border-top: 1.5px solid var(--color-ink);
     border-radius: 14px 14px 0 0;
-    box-shadow: 0 -12px 40px rgb(0 0 0 / 0.15);
+    box-shadow: 0 -12px 40px var(--color-sheet-shade);
     transform: translateY(105%);
     transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
   }
@@ -575,7 +660,7 @@ body {
     position: fixed;
     inset: 0;
     z-index: 39;
-    background: rgb(28 27 24 / 0.28);
+    background: var(--color-backdrop);
     animation: lf-fade 200ms ease-out both;
   }
 }
@@ -671,7 +756,7 @@ body {
 }
 .video-play:hover {
   transform: translateY(-1px);
-  box-shadow: 3px 3px 0 var(--color-ink);
+  box-shadow: 3px 3px 0 var(--color-shadow);
 }
 .video-play-icon {
   flex: none;
@@ -681,7 +766,7 @@ body {
   height: 40px;
   border-radius: 999px;
   background: var(--color-red);
-  color: white;
+  color: var(--color-on-red);
   font-size: 15px;
   padding-left: 2px;
 }
@@ -728,4 +813,10 @@ body {
 .help-track li[data-next="true"] {
   color: var(--color-red);
   font-weight: 600;
+}
+
+/* Theme switch: no slow colour fades when the theme flips (set for one frame by ThemeToggle). */
+.theme-switching,
+.theme-switching * {
+  transition: none !important;
 }

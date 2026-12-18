@@ -1,4 +1,4 @@
-from lib import card, concept, md, predict, review, topic
+from lib import card, concept, fill, hook, md, order, predict, review, scenario, topic
 
 STAGE = {"no": 8, "id": "stdlib", "title": "Standard library power tools", "goal": "Reach for the right standard module instead of reinventing it."}
 
@@ -1114,5 +1114,203 @@ TOPICS = [
                    "Use `con.execute('SELECT id, pw_hash FROM users WHERE email = ?', (email,))`."),
         ],
         docs="https://docs.python.org/3/library/pickle.html",
+    ),
+    topic(
+        "std-system-tools", "Running programs and moving files: subprocess, shutil, zipfile, env vars", "interview", 2, 5, 28,
+        covers=[
+            "subprocess.run with an argument list, check=True, capture_output, text and timeout",
+            "Exit codes: 0 means success, returncode, CalledProcessError and TimeoutExpired; some tools use non-zero for normal answers",
+            "FileNotFoundError when the program isn't installed; shutil.which to check first",
+            "shell=True with outside input is command injection",
+            "cwd= and env=: env replaces the whole environment, so merge with os.environ",
+            "shutil: copy2, copytree, move, rmtree (onexc in 3.12), disk_usage, make_archive",
+            "zipfile and tarfile: write, list, read, extract; tarfile filter='data' (3.12, default in 3.14)",
+            "tempfile: TemporaryDirectory, NamedTemporaryFile, mkstemp",
+            "os.environ and .env files with python-dotenv; secrets stay out of code and git",
+        ],
+        brief=md("""
+            - `subprocess.run(["git", "pull"], check=True, capture_output=True, text=True, timeout=60)`: arguments as a list, raise on failure, output as `str`, never hang forever.
+            - Exit code `0` means success. Without `check=True` a failure just sets `r.returncode`; with it you get `CalledProcessError` (`.returncode`, `.stderr`). `timeout` raises `TimeoutExpired`; a missing program raises `FileNotFoundError` (check with `shutil.which`).
+            - Some tools use non-zero for normal answers: `grep` exits 1 when nothing matches.
+            - `shell=True` plus outside text is command injection. Keep the list form.
+            - `cwd="web"` runs it in a folder. `env={**os.environ, "CI": "1"}` adds a variable; a bare dict wipes `PATH` and everything else.
+            - `shutil`: `copy2`, `copytree`, `move`, `rmtree`, `disk_usage`, `make_archive`.
+            - `zipfile.ZipFile` and `tarfile.open` read and write archives; extract tars with `filter="data"`.
+            - `tempfile.TemporaryDirectory()` deletes itself when the `with` block ends.
+            - Secrets live in environment variables; locally a `.env` file loaded by `python-dotenv`, listed in `.gitignore`.
+            - **Trap:** forgetting `check=True`. A failed command returns quietly and the script carries on with bad results.
+        """),
+        deep=md("""
+            ### The plain idea
+            A lot of real Python is glue: run a program, look at what it said, move its files, pack the result, and read settings from the environment. Each step can fail, and the usual bug is not a crash but a script that **keeps going after something failed**. Everything below is about making failure loud.
+
+            ### Running a program
+            Every program ends with an **exit code**: `0` for success, anything else for a problem. `subprocess.run` waits for it and hands you a `CompletedProcess`.
+
+            ```python
+            import subprocess
+
+            r = subprocess.run(
+                ["git", "log", "-1", "--format=%an"],
+                capture_output=True, text=True, check=True, timeout=10, cwd="repo",
+            )
+            print(r.returncode, r.stdout.strip())   # 0 Asha
+            ```
+
+            - **List, not string.** Each item is one argument, passed straight to the program with no shell, so a filename like `notes; rm -rf ~` stays a filename. With `shell=True` the string is handed to `/bin/sh` (or `cmd.exe`) and any outside text becomes code: **command injection**.
+            - `capture_output=True` collects stdout and stderr instead of printing them; `text=True` decodes them to `str`.
+            - `check=True` raises `CalledProcessError` on a non-zero code. The exception carries `.returncode`, `.cmd`, `.stdout` and `.stderr`, which is what you log.
+            - `timeout=` kills the child and raises `TimeoutExpired`. Add `stdin=subprocess.DEVNULL` for tools that might sit waiting for a password prompt.
+            - If the program isn't installed you get `FileNotFoundError` before anything runs. `shutil.which("ffmpeg")` returns its path or `None`, so you can give a clear message up front.
+
+            Handling all three outcomes:
+
+            ```python
+            try:
+                subprocess.run(["pg_dump", "-f", "backup.sql", "shop"],
+                               check=True, capture_output=True, text=True, timeout=600)
+            except FileNotFoundError:
+                sys.exit("pg_dump is not installed")
+            except subprocess.TimeoutExpired:
+                sys.exit("backup took over 10 minutes, giving up")
+            except subprocess.CalledProcessError as e:
+                sys.exit(f"backup failed ({e.returncode}): {e.stderr.strip()}")
+            ```
+
+            Not every non-zero code is a failure. `grep` returns 1 for "no match" and 2 for a real error; `diff` returns 1 for "files differ". For those, skip `check=True` and branch on `r.returncode`. On Linux and macOS a negative code `-N` means the child was killed by signal N.
+
+            `env=` **replaces** the child's whole environment. `env={"API_KEY": key}` drops `PATH`, `HOME` and proxy settings, so tools installed outside the default system folders vanish and others misbehave. Merge instead: `env={**os.environ, "API_KEY": key}`.
+
+            ### Files and folders with shutil
+            `copy2` copies content plus timestamps, `copytree(src, dst, dirs_exist_ok=True)` copies a folder, `move` works across drives, `rmtree` deletes a folder tree with no undo (3.12 added an `onexc` hook in place of the deprecated `onerror`). `disk_usage("/")` returns total, used and free bytes; check it before writing a 4 GB export. `make_archive("backup", "zip", "reports")` zips a folder in one call.
+
+            ### Archives
+            `zipfile` works on any file-like object, including memory:
+
+            ```python
+            import io, zipfile
+
+            buf = io.BytesIO()
+            with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+                zf.writestr("results/sem5.csv", "roll,marks\\n21,88\\n")
+            with zipfile.ZipFile(buf) as zf:
+                print(zf.namelist())            # ['results/sem5.csv']
+            ```
+
+            Archives from outside are untrusted. A tar member can be named `../../home/you/.bashrc` or be a link pointing anywhere. Python 3.12 added `tar.extractall(dest, filter="data")`, which refuses those; 3.14 makes `"data"` the default. `zipfile` strips absolute paths and `..` parts itself, but neither module protects you from a zip bomb, so cap sizes from `infolist()` before extracting.
+
+            ### Temporary files
+            `with tempfile.TemporaryDirectory() as tmp:` gives a fresh folder that is deleted afterwards, even after an exception. `NamedTemporaryFile` gives a file with a real path; `mkstemp` gives a path you clean up yourself, handy for write-then-rename saves.
+
+            ### Settings and secrets
+            Code is shared and committed; secrets are not. Read them from the environment: `os.environ["DB_URL"]` for required values (a `KeyError` at startup is a good, early failure), `os.getenv("LOG_LEVEL", "INFO")` for optional ones. For local development, put them in a `.env` file, add it to `.gitignore`, and load it with **python-dotenv**: `from dotenv import load_dotenv; load_dotenv()`. It does **not** override variables already set unless you pass `override=True`, so a real environment value wins. Production platforms inject the same variables, so the code never changes.
+
+            Use it when: a script calls other tools, ships files around or needs credentials. Make every failure raise or exit non-zero.
+        """),
+        interview=[
+            card("What does `check=True` do in `subprocess.run`, and what happens without it?",
+                 "With `check=True` a non-zero exit code raises `CalledProcessError`, carrying the code and captured output. Without it the call returns normally and you must check `returncode` yourself; if you don't, the script carries on after a failure.",
+                 twists=["A backup script runs `pg_dump` without `check=True`, the disk fills up halfway, and the next line uploads the file. What gets uploaded?"]),
+            card("How do you stop a subprocess from hanging your script forever?",
+                 "Pass `timeout=`: Python kills the child and raises `TimeoutExpired`. Also pass `stdin=subprocess.DEVNULL` so a tool that unexpectedly prompts for input fails instead of waiting.",
+                 twists=["With `shell=True` and a timeout, the shell is killed. Can the programs it started keep running?"]),
+            card("You run `subprocess.run(['deploy'], env={'API_KEY': key})` and the tool can't find programs it uses or behaves strangely. Why?",
+                 "`env=` replaces the entire environment, so the child loses `PATH`, `HOME` and everything else. Merge with the current one: `env={**os.environ, 'API_KEY': key}`.",
+                 trap=True),
+            card("Is a non-zero exit code always an error?",
+                 "No. It's whatever the program defines. `grep` exits 1 when nothing matches and 2 on a real error; `diff` exits 1 when the files differ. For such tools check `returncode` yourself instead of `check=True`.",
+                 twists=["`subprocess.run(['grep', '-q', 'TODO', 'app.py'], check=True)` raises on a clean file. Why, and how do you fix it?"]),
+            card("Why is extracting an uploaded tar file risky, and what does Python 3.12 add?",
+                 "Members can have absolute paths, `..` parts or links that write outside the target folder. 3.12 added `extractall(path, filter='data')`, which rejects those, and 3.14 makes it the default. `zipfile` already strips `..` and absolute paths, but you still need size limits against zip bombs.",
+                 twists=["On Python 3.12, which is riskier to extract blindly from a student upload: a `.zip` or a `.tar.gz`?"]),
+            card("Where should a database password live, and how does `.env` fit in?",
+                 "In an environment variable set by the deploy platform or a secrets manager, never in code or git. Locally a `.env` file in `.gitignore` is loaded with `python-dotenv`; by default it doesn't override variables that are already set.",
+                 twists=["Your shell exports an old `DB_URL` and `.env` has the new one. After `load_dotenv()`, which does the app use?"], trap=True),
+        ],
+        checks=[
+            scenario(
+                "A nightly job calls a vendor's export tool with `subprocess.run([...], check=True)`. After the vendor changed its login, the job has been \"running\" for three days: the tool is sitting at a password prompt nobody sees. What's the right change?",
+                ["Add `shell=True` so the shell answers the prompt",
+                 "Wrap the call in `try/except Exception: pass` so the job moves on",
+                 "Switch to `os.system`, which never waits for input",
+                 "Add `timeout=` and `stdin=subprocess.DEVNULL`, catch `TimeoutExpired`, log it and exit non-zero so the scheduler alerts someone"], 3,
+                "With no stdin the prompt fails fast, and the timeout bounds any other hang; a non-zero exit makes the failure visible. A shell can't answer the prompt, `os.system` waits just the same, and swallowing exceptions hides the problem.",
+            ),
+            fill(
+                "You need to run a command written as one string, with a quoted filename containing spaces, but without a shell. Fill the blank so this prints `5 class 5 lecture.mp4`.",
+                """
+                import shlex
+                cmd = 'ffmpeg -i "class 5 lecture.mp4" -vn audio.mp3'
+                args = ____
+                print(len(args), args[2])
+                """,
+                ["cmd.split()", "shlex.split(cmd)", "shlex.quote(cmd)", "[cmd]"], 1,
+                "`shlex.split` follows shell quoting rules, so the quoted filename stays one argument. `str.split` breaks it into three pieces with stray quotes, `shlex.quote` returns one string, and `[cmd]` is a single item.",
+                expect="5 class 5 lecture.mp4",
+            ),
+            order(
+                "Arrange the lines to build a zip of exam results in memory and read it back. It should print `['report/marks.csv', 'report/readme.txt'] Semester 5`.",
+                ["import io, zipfile",
+                 "buf = io.BytesIO()",
+                 "with zipfile.ZipFile(buf, \"w\", zipfile.ZIP_DEFLATED) as zf:",
+                 "    zf.writestr(\"report/marks.csv\", \"roll,marks\\n21,88\\n\")",
+                 "    zf.writestr(\"report/readme.txt\", \"Semester 5\")",
+                 "with zipfile.ZipFile(buf) as zf:",
+                 "    print(zf.namelist(), zf.read(\"report/readme.txt\").decode())"],
+                "The writing `with` block must close before reading, because the zip's index is written on close. `namelist` keeps the order members were added, and `read` returns bytes, hence `.decode()`.",
+                expect="['report/marks.csv', 'report/readme.txt'] Semester 5",
+            ),
+            review(
+                "An AI wrote this nightly database backup. One night `pg_dump` fails on a bad password. What happens, and what's the bug?",
+                """
+                import subprocess
+
+                def nightly_backup(db, out):
+                    with open(out, "w") as f:
+                        subprocess.run(["pg_dump", db], stdout=f)
+                    upload(out)
+                    delete_old_backups(keep=3)
+                """,
+                ["Line 5: `stdout=f` isn't allowed; use `capture_output=True` and write the text afterwards",
+                 "Line 5: `pg_dump` needs `shell=True` to be found on PATH",
+                 "Line 5: there's no `check=True`, so an empty dump is uploaded and the old good backups are deleted",
+                 "Line 4: the file must be opened in append mode"], 2,
+                "The failure only sets `returncode`, which nobody reads, so the script uploads an empty file and prunes the real backups. Add `check=True` (and a timeout) so the later lines never run after a failure. Passing an open file as `stdout` is fine.",
+            ),
+            predict(
+                """
+                import subprocess
+                r = subprocess.CompletedProcess(["grep", "-q", "TODO", "app.py"], returncode=1)
+                try:
+                    r.check_returncode()
+                    print("clean")
+                except subprocess.CalledProcessError as e:
+                    print("failed with", e.returncode)
+                """,
+                ["clean", "failed with 1", "failed with 0", "Error: CalledProcessError"], 1,
+                "`check_returncode` (what `check=True` uses) raises for any non-zero code. But `grep` exits 1 to mean \"no match\", which here means the file is clean, so for tools like this read `returncode` yourself.",
+            ),
+            concept(
+                "Which call runs `npm test` inside the `web` folder with `CI=1` added, keeping every other environment variable?",
+                ["`subprocess.run([\"npm\", \"test\"], cwd=\"web\", env={\"CI\": \"1\"}, check=True)`",
+                 "`subprocess.run([\"cd\", \"web\", \"npm\", \"test\"], env={**os.environ, \"CI\": \"1\"})`",
+                 "`subprocess.run([\"npm\", \"test\"], cwd=\"web\", env={**os.environ, \"CI\": \"1\"}, check=True)`",
+                 "`os.environ[\"CI\"] = \"1\"` then `subprocess.run(\"npm test\", check=True)`"], 2,
+                "`cwd` sets the folder and merging `os.environ` keeps PATH and the rest. A bare `env` dict wipes everything else, `cd` isn't a program you can chain like that, and a plain string without `shell=True` is treated as one program name on Linux.",
+            ),
+            concept(
+                "Your marking service receives students' `.tar.gz` submissions and runs on Python 3.12. Which extraction is safe?",
+                ["`tar.extractall(dest, filter=\"data\")`",
+                 "`tar.extractall(dest)`, since tarfile checks paths by default",
+                 "`tar.extractall(\"/\")` so relative paths resolve correctly",
+                 "Rename the file to `.zip` and extract it with `zipfile`"], 0,
+                "The `data` filter rejects absolute paths, `..` escapes, links outside the folder and device files. Before 3.14 the default is unfiltered (3.12 and 3.13 only warn), and renaming doesn't change the format.",
+            ),
+        ],
+        docs="https://docs.python.org/3/library/subprocess.html#subprocess.run",
+        hook=hook(
+            picture="Running another program from Python is like sending a courier with a sealed instruction slip. You hand over exact items, not a note anyone can add to. You set a deadline. And when the courier comes back, you read the receipt code before telling anyone the parcel arrived: 0 means delivered, anything else means look closer.",
+            remember="Pass a list, set a timeout, and check the exit code before the next step runs.",
+        ),
     ),
 ]

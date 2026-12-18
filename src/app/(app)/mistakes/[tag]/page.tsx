@@ -1,3 +1,4 @@
+import { PageIntro } from "@/components/PageIntro";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ItemRunner } from "@/components/ItemRunner";
@@ -24,6 +25,7 @@ export default async function MistakePracticePage({
       </Link>
       <p className="kicker mt-6">Fix the habit</p>
       <h1 className="display text-[32px] md:text-[38px] mt-2">{v.label}</h1>
+      <PageIntro page="mistakeTag" className="mt-5" />
       {v.why && <p className="mt-3 text-[16px] text-ink-2 max-w-[62ch]">{v.why}</p>}
       {v.item ? (
         <div className="mt-8">

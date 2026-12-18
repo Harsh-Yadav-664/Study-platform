@@ -1,3 +1,4 @@
+import { PageIntro } from "@/components/PageIntro";
 import Link from "next/link";
 import { JudgeNotice } from "@/components/bits";
 import { StartInterviewButton } from "@/components/InterviewRoom";
@@ -15,6 +16,7 @@ export default async function InterviewLobby() {
       <h1 className="display text-[40px] md:text-[48px] mt-2">
         Thirty minutes. Three problems. <em>No help.</em>
       </h1>
+      <PageIntro page="interview" className="mt-5" />
       <ul className="mt-6 space-y-2 text-[17px] text-ink-2 max-w-[62ch]">
         <li>– Problems come from skills you&apos;ve covered, at interview level.</li>
         <li>– No hints, no coach, no solutions. You can run the visible tests and submit as often as you like.</li>

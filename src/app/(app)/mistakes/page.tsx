@@ -1,3 +1,4 @@
+import { PageIntro } from "@/components/PageIntro";
 import Link from "next/link";
 import { CodeBlock } from "@/components/Markdown";
 import { requireEnrolledUser } from "@/server/page-auth";
@@ -21,6 +22,7 @@ export default async function MistakesPage() {
         Every wrong answer is read for the habit behind it. The ones you repeat most are at the top, each with a short exercise
         aimed at that habit.
       </p>
+      <PageIntro page="mistakes" className="mt-5" />
 
       {v.entries.length === 0 ? (
         <div className="mt-10 dashed p-6">

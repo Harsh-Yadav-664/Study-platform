@@ -1,8 +1,16 @@
+import { PageIntro } from "@/components/PageIntro";
 import { DrillPlayer } from "@/components/DrillPlayer";
 import { requireEnrolledUser } from "@/server/page-auth";
 import { getReviewView } from "@/server/views";
 
 export default async function ReviewPage() {
   const { user } = await requireEnrolledUser();
-  return <DrillPlayer view={await getReviewView(user.id)} />;
+  return (
+    <>
+      <div className="mx-auto max-w-[860px] px-5 md:px-8 pt-6">
+        <PageIntro page="review" />
+      </div>
+      <DrillPlayer view={await getReviewView(user.id)} />
+    </>
+  );
 }

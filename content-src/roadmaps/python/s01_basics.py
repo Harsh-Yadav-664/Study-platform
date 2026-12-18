@@ -1,4 +1,4 @@
-from lib import card, concept, md, predict, review, topic
+from lib import card, concept, fill, hook, md, order, predict, review, scenario, topic
 
 STAGE = {"no": 1, "id": "basics", "title": "Basics", "goal": "Write small programs with values, decisions and loops."}
 
@@ -410,6 +410,214 @@ TOPICS = [
         ],
         skill="py-conditions",
         docs="https://docs.python.org/3/library/stdtypes.html#truth-value-testing",
+    ),
+    topic(
+        "basics-operators", "Operators and precedence", "core", 3, 4, 20,
+        covers=[
+            "The precedence ladder: brackets and calls, **, unary, * / // % @, + -, shifts, &, ^, |, comparisons, not, and, or, if-else, lambda, :=",
+            "Maths before comparisons before logic; brackets whenever a reader would pause",
+            "All comparisons (including in, is) share one level and chain",
+            "not binds looser than comparisons: not a == b; prefer != and not in",
+            "and/or short-circuit and return operands (detail in Booleans)",
+            "in / not in on str, list, tuple, set and dict (keys), and their speed",
+            "is / is not vs ==; SyntaxWarning for is with a literal",
+            "Augmented assignment: right side first, in place for mutables, no ++ or --",
+            "The tuple += trap: TypeError after the list already changed",
+            "Walrus := in if, while and comprehensions; parentheses; the precedence trap",
+            "Conditional expressions: low precedence, chains group right",
+            "Bitwise & | ^ ~ << >> on ints and sets; pandas masks need brackets",
+        ],
+        brief=md(r"""
+            - Python applies operators by a fixed ladder, high to low: brackets and calls, `**`, unary `-`, `* / // %`, `+ -`, bitwise, comparisons, `not`, `and`, `or`, `x if c else y`, `:=`.
+            - Maths before comparing, comparing before logic: `a + 1 > b and ok` needs no brackets.
+            - `not a == b` means `not (a == b)`. Write `a != b` and `x not in items` instead.
+            - `in` checks substrings in `str`, keys in `dict`. Instant on sets and dicts, a scan on lists.
+            - `is` checks identity. Use it for `None`, `==` for values.
+            - `x += 1` is the only way to increment; Python has no `++`.
+            - `:=` assigns inside an expression: `if (n := len(items)) > 10:`.
+            - `&` and `|` bind tighter than `==`, so pandas filters need `(a > 1) & (b < 2)`.
+            - **Trap:** `if n := len(items) > 10:` stores `True` in `n`, not the length.
+        """),
+        deep=md(r"""
+            ### Why there's a ladder
+            A line like `price * qty + 40 > budget or qty == 0` could be read several ways. Python settles it with a fixed precedence order, so the same line always means the same thing. You don't need to memorise every rung, just the shape:
+
+            1. Brackets, calls, indexing, attributes: `f(x)`, `a[i]`, `obj.name`
+            2. `**` (see *Numbers* for why `-2 ** 2` is `-4`)
+            3. Unary `-x`, `+x`, `~x`
+            4. `*`, `/`, `//`, `%`, and `@` (matrix multiply, used by NumPy)
+            5. `+`, `-`
+            6. Shifts `<<` `>>`, then `&`, then `^`, then `|`
+            7. Comparisons: `<` `<=` `==` `!=` `>` `>=` `in` `not in` `is` `is not`
+            8. `not`, then `and`, then `or`
+            9. `x if cond else y`, then `lambda`, then `:=` (lowest)
+
+            ```python
+            price, qty, budget = 120, 3, 400
+            print(price * qty + 40 > budget or qty == 0)   # False
+            # read as: (((price * qty) + 40) > budget) or (qty == 0)
+            ```
+
+            Maths, then comparisons, then logic: that's the order you'd say it aloud, so most lines need no brackets. Add them anyway when you mix `and` with `or`, or when a reader would stop to think.
+
+            ### Comparisons and not
+            Every comparison operator sits on the same rung, and they **chain**: `a < b == c` means `a < b and b == c` (*Booleans, None and truthiness* covers chaining, short-circuiting and how `and`/`or` return operands). Since `in` and `is` are comparisons too, they chain in odd ways: `1 in [1] == True` is `(1 in [1]) and ([1] == True)`, which is `False`.
+
+            `not` is *below* comparisons, so `not a == b` is `not (a == b)`, while `a == not b` is a `SyntaxError`. Prefer `a != b` and `x not in items`; they give the same results as `not a == b` and `not x in items` and read better.
+
+            ### in and is
+            `x in container` asks the container to decide:
+            - `str`: substring test, so `"" in "abc"` is `True`.
+            - `list`, `tuple`: compares with every item, O(n).
+            - `set`, `dict`: a hash lookup, O(1) on average. A dict checks **keys**: `3 in {"a": 3}` is `False`.
+
+            `is` compares identity, `==` compares value (see *Variables*). Keep `is` for `None`. Since 3.8, writing `x is 5` compiles with a `SyntaxWarning` that suggests `==`.
+
+            ### Augmented assignment
+            Every binary operator has an `op=` form: `+=`, `-=`, `*=`, `//=`, `%=`, `**=`, `|=` and so on. The right side is evaluated first, as a whole: `x *= 2 + 3` multiplies by 5. On mutable objects it works **in place**, so `items += [4]` extends the same list and every alias sees it.
+
+            There's no `++` or `--`. `count++` is a `SyntaxError`, and `++count` is legal but does nothing: it's unary plus applied twice.
+
+            A classic interview trap:
+
+            ```python
+            t = ([1, 2], "x")
+            t[0] += [3]     # TypeError: 'tuple' object does not support item assignment
+            print(t[0])     # [1, 2, 3]  (the list changed anyway)
+            ```
+
+            `+=` first extends the list in place, then tries to store the result back into slot 0 of the tuple, and that store fails.
+
+            ### The walrus operator
+            `name := expr` (3.8+) assigns **and** gives back the value, so you can test a result and keep it in one step:
+
+            ```python
+            words = ["chai", "samosa", "jalebi", "vada"]
+            if (n := len(words)) > 3:
+                print(n, "items")                     # 4 items
+
+            long = [k for w in words if (k := len(w)) > 4]
+            print(long, k)                            # [6, 6] 4
+            ```
+
+            Rules: it needs brackets in most places (`x := 5` alone is a `SyntaxError`), it binds only a plain name, and inside a comprehension the name leaks into the surrounding scope (`k` above keeps the last value). Because `:=` is the lowest rung, `if n := len(words) > 3:` stores `True` in `n`.
+
+            ### Conditional expressions and bitwise operators
+            `a if cond else b` sits just above `lambda` (*if, elif, else* has the details). Chains group to the right: `"A" if m > 80 else "B" if m > 60 else "C"`.
+
+            `&`, `|`, `^`, `~`, `<<`, `>>` work on the bits of ints (`6 & 3` is `2`, `~6` is `-7`, `1 << 4` is `16`) and on sets (`&` intersection, `|` union). They bind **tighter** than comparisons, which bites in pandas, where boolean columns are combined with `&` and `|` because `and`/`or` can't work on whole columns:
+
+            ```python
+            # df[df.age > 18 & df.city == "Pune"]      wrong: computes 18 & df.city first
+            # df[(df.age > 18) & (df.city == "Pune")]  right
+            ```
+
+            Use it when: you read or write any expression with more than one operator. If a line makes you pause, add brackets; they cost nothing.
+        """),
+        interview=[
+            card("What does `not x == y` mean, and is `x == not y` valid?",
+                 "`not` has lower precedence than comparisons, so `not x == y` is `not (x == y)`. `x == not y` is a `SyntaxError`; write `x == (not y)`.",
+                 twists=["`not x in y` and `x not in y` give the same result. Why does PEP 8 prefer the second?"]),
+            card("Python has no `++`. What do `++x` and `x++` do?",
+                 "`++x` is unary plus applied twice, so it evaluates to `x` and changes nothing. `x++` is a `SyntaxError`. Use `x += 1`.",
+                 twists=["A C programmer's loop uses `while i < n: ... ++i`. What happens when it runs?"], trap=True),
+            card("What is the walrus operator and when is it useful?",
+                 "`:=` assigns a value to a name inside an expression and returns it. It avoids computing something twice, as in `while (line := f.readline()):` or `[y for x in data if (y := clean(x))]`.",
+                 twists=["What does `n` hold after `if n := len(data) > 10:`?",
+                         "Why is a bare `x := 5` on its own line a `SyntaxError`?"]),
+            card("`t = ([1, 2],)` and then `t[0] += [3]`. What happens?",
+                 "It raises `TypeError` because tuples don't support item assignment, yet `t[0]` is now `[1, 2, 3]`. `+=` extends the list in place first, then fails storing it back into the tuple.",
+                 twists=["Would `t[0].extend([3])` raise?", "Would `t[0] = t[0] + [3]` change the list?"], trap=True),
+            card("Why does `df[df.age > 18 & df.marks > 60]` fail in pandas?",
+                 "`&` binds tighter than `>`, so Python computes `18 & df.marks` and then a chained comparison over whole columns, which errors. Bracket each condition: `(df.age > 18) & (df.marks > 60)`.",
+                 twists=["Why can't you use `and` between the two conditions instead of `&`?"]),
+            card("How does `in` decide membership for a list, a set, a dict and a string?",
+                 "A list or tuple compares with each item in turn (O(n)). A set or dict hashes the value and looks it up (O(1) average); a dict checks keys only. A string checks for a substring.",
+                 twists=["Is `\"\" in \"abc\"` True?", "Why is `3 in {\"a\": 3}` False?"]),
+        ],
+        checks=[
+            predict(
+                "print(1 in [1] == True, not 1 == 2, 2 + 3 * 4 > 10 and 0)",
+                ["True True False", "True False 0", "False True 0", "False True False"], 2,
+                "`in` is a comparison, so it chains: `(1 in [1]) and ([1] == True)` is False. `not` applies to the whole `1 == 2`. `and` returns its last operand, `0`, when the first is true.",
+            ),
+            predict(
+                """
+                x = 10
+                x *= 2 + 3
+                x //= 4
+                y = 5
+                y = ++y
+                print(x, y)
+                """,
+                ["12 6", "6 5", "Error: SyntaxError", "12 5"], 3,
+                "The right side of `*=` is evaluated first, so `x` becomes 50, then 12. `++y` is unary plus twice, so `y` stays 5.",
+            ),
+            predict(
+                """
+                t = ([1, 2], "x")
+                try:
+                    t[0] += [3]
+                except TypeError:
+                    print("TypeError")
+                print(t[0])
+                """,
+                ["TypeError\n[1, 2]", "TypeError\n[1, 2, 3]", "[1, 2, 3]", "Error: TypeError"], 1,
+                "The list is extended in place before Python tries to store it back into the tuple. The store fails, but the list already changed.",
+            ),
+            fill(
+                "A sensor feed needs each reading doubled once, then only the doubled values above 30 kept. Fill the blank.",
+                """
+                readings = [3, 18, 7, 25, 11]
+                high = [d for r in readings if (d ____ r * 2) > 30]
+                print(high, d)
+                """,
+                ["=", "==", ":=", "+="], 2,
+                "Only `:=` can assign inside an expression. The name also leaks out of the comprehension, so `d` keeps the last value computed, 22. `=` and `+=` are syntax errors there, and `==` compares a name that doesn't exist.",
+                expect="[36, 50] 22",
+            ),
+            order(
+                "Arrange the lines to apply a 10% discount on orders of ₹500 or more, then print the total and two membership checks.",
+                ['items = {"pen": 20, "book": 150, "bag": 600}',
+                 "total = sum(items.values())",
+                 "discount = 0.1 if total >= 500 else 0",
+                 "total -= total * discount",
+                 'print(f"{total:.2f}", "bag" in items, "pencil" not in items)'],
+                "Each line needs the one before it. `in` on a dict checks keys, so both membership tests are True.",
+                expect="693.00 True True",
+            ),
+            review(
+                "An AI wrote this rule for a warehouse dashboard. Discontinued items with zero stock keep getting reordered. Why?",
+                """
+                def needs_restock(stock, reorder_level, is_discontinued):
+                    return not is_discontinued and stock < reorder_level or stock == 0
+                """,
+                ["Line 2: `not` applies to the whole expression, so every result is flipped",
+                 "Line 2: `<` is evaluated after `and`",
+                 "Line 2: `and` binds tighter than `or`, so `or stock == 0` escapes the discontinued check",
+                 "Nothing is wrong"], 2,
+                "It reads as `(not discontinued and stock < level) or stock == 0`. Bracket the intent: `not is_discontinued and (stock < reorder_level or stock == 0)`. `not` binds only to `is_discontinued` here.",
+            ),
+            scenario(
+                "In a notebook, `df[df.age > 18 & df.city == \"Pune\"]` raises an error instead of filtering adults from Pune. What's the fix?",
+                ["Replace `&` with `and`",
+                 "Bracket each condition: `df[(df.age > 18) & (df.city == \"Pune\")]`",
+                 "pandas can't filter on two columns at once, so filter twice",
+                 "Convert `city` to a category column first"], 1,
+                "`&` binds tighter than `>` and `==`, so `18 & df.city` is computed first. Swapping in `and` fails too, because `and` needs one True/False, not a whole column.",
+            ),
+            predict(
+                "print({1, 2, 3} & {2, 3, 4}, 6 & 3, 6 | 3, ~6)",
+                ["{2, 3} 2 7 -7", "{1, 2, 3, 4} 2 7 -6", "{2, 3} 18 63 -7", "Error: TypeError"], 0,
+                "On sets `&` is intersection. On ints it works bit by bit: 110 & 011 is 010 (2), 110 | 011 is 111 (7), and `~n` is `-n - 1`.",
+            ),
+        ],
+        hook=hook(
+            picture="Precedence is BODMAS from school maths, extended. Python does brackets, then powers, then multiply and divide, then add and subtract, then comparisons, then not, and, or. Just like in school, brackets beat everything, so you can always force the order you mean.",
+            remember="Maths before comparisons, comparisons before not, and, or. When unsure, add brackets.",
+        ),
+        skill="py-basics",
+        docs="https://docs.python.org/3/reference/expressions.html#operator-precedence",
     ),
     topic(
         "basics-strings", "Strings: indexing, slicing and immutability", "core", 3, 4, 20,
@@ -1167,6 +1375,269 @@ TOPICS = [
         ],
         skill="py-loops",
         docs="https://docs.python.org/3/tutorial/controlflow.html",
+    ),
+    topic(
+        "basics-control-extras", "pass, break, continue and the loop else", "core", 2, 4, 18,
+        covers=[
+            "Why they exist: stop early, skip a round, report 'searched everything', and fill a block that must exist",
+            "pass vs continue: pass does nothing, continue skips the rest of the round",
+            "Placeholders: pass, ... (Ellipsis), raise NotImplementedError",
+            "break and continue outside a loop are SyntaxErrors",
+            "break and continue affect only the innermost loop",
+            "while-else: runs when the condition turns false, including false at the start",
+            "for-else on an empty iterable runs the else",
+            "else is skipped on break, return and exceptions; without break it always runs",
+            "Leaving nested loops: return, the else-continue-break idiom, itertools.product, any()",
+            "finally still runs when break or continue leaves a try",
+            "break/continue/return inside finally swallow exceptions; 3.14 warns (PEP 765)",
+            "Tracing exam output questions with nested loops",
+        ],
+        brief=md(r"""
+            - `pass` does nothing and the next line still runs. `continue` skips the rest of this round. `...` works like `pass` in stubs.
+            - For a function that will be called before it's written, `raise NotImplementedError` beats `pass`: it fails loudly instead of returning `None`.
+            - `break` and `continue` affect only the **innermost** loop.
+            - A loop's `else` runs when the loop **ran out**: the list ended (even an empty one) or the `while` condition was false (even at the start). It's skipped on `break`, `return` or an exception.
+            - No `break` in the body means the `else` always runs.
+            - To leave nested loops: `return` from a function, `else: continue` then `break`, `itertools.product`, or `any()`.
+            - A `finally` block still runs when `break` leaves its `try`.
+            - **Trap:** writing `pass` where you meant `continue`; the rest of the loop body still runs.
+        """),
+        deep=md(r"""
+            ### Why these exist
+            Loops sometimes need to stop early (`break`), skip one round (`continue`), or report "I went through everything and never stopped early" (the loop `else`). Separately, Python's grammar needs at least one statement in every block, so `pass` exists to say "nothing here, on purpose". *for, while, range* introduced `break`, `continue` and `else`; this topic covers the parts that trip people up in code and in exams.
+
+            ### pass, continue and ...
+            `pass` is a do-nothing statement; execution carries on with the next line. `continue` jumps straight to the next round, skipping everything below it in the body.
+
+            ```python
+            for n in [1, 2, 3]:
+                if n == 2:
+                    pass                # no effect at all
+                print(n, end=" ")       # 1 2 3
+
+            for n in [1, 2, 3]:
+                if n == 2:
+                    continue            # skip the print for 2
+                print(n, end=" ")       # 1 3
+            ```
+
+            Placeholders while you sketch code:
+            - `pass`: a block that should stay empty, like `except FileNotFoundError: pass` or a class with no body yet.
+            - `...` (the `Ellipsis` object) is an expression, so it also works as a statement and behaves exactly like `pass`. You'll see it in type stubs and protocol classes.
+            - `raise NotImplementedError("refund not built yet")`: for a function someone may call before it exists. A `pass` body would quietly return `None`, which a caller might treat as success.
+
+            `break` or `continue` outside a loop is a `SyntaxError`, even inside an `if`.
+
+            ### The loop else, precisely
+            The `else` block runs when the loop ends because it **ran out**: the iterable is exhausted or the `while` condition is false. It's skipped when the loop is left by `break`, `return` or an exception. Two consequences people miss:
+
+            - A `for` over an empty list runs its `else` immediately, and so does a `while` whose condition is false the first time.
+            - If the body has no `break`, the `else` always runs, so it's just ordinary code after the loop.
+
+            `while ... else` suits retry loops:
+
+            ```python
+            pins = ["1111", "2580", "0000"]
+            tries = 0
+            while tries < len(pins):
+                tries += 1
+                if pins[tries - 1] == "2580":
+                    print("unlocked on try", tries)
+                    break
+            else:
+                print("card blocked")
+            # unlocked on try 2
+            ```
+
+            ### Leaving nested loops
+            `break` and `continue` act on the **innermost** loop only. Ways out of two levels:
+
+            1. Put the loops in a function and `return`. Usually the clearest.
+            2. The `else: continue` / `break` idiom:
+
+            ```python
+            grid = [[3, 8], [5, 0], [7, 2]]
+            for r, row in enumerate(grid):
+                for c, val in enumerate(row):
+                    if val == 0:
+                        break
+                else:
+                    continue            # inner loop ran out: try the next row
+                break                   # inner loop broke: stop the outer one too
+            print(r, c)                 # 1 1
+            ```
+
+            3. Flatten both loops into one with `itertools.product(range(rows), range(cols))`, so a single `break` is enough.
+            4. If you only need yes or no: `any(val == 0 for row in grid for val in row)`.
+
+            ### break, continue and finally
+            A `finally` block runs even when `break` or `continue` jumps out of its `try`:
+
+            ```python
+            for i in range(3):
+                try:
+                    if i == 1:
+                        break
+                finally:
+                    print("cleanup", i)
+            # cleanup 0
+            # cleanup 1
+            ```
+
+            The reverse is dangerous: a `break`, `continue` or `return` *inside* `finally` silently throws away any exception that was in flight. Python 3.14 emits a `SyntaxWarning` for it (PEP 765).
+
+            ### Tracing exam output questions
+            These questions test whether you know which loop each statement belongs to. Trace with a small table of `i`, `j` and the counter:
+
+            ```python
+            count = 0
+            for i in range(3):
+                for j in range(3):
+                    if j == i:
+                        break
+                    count += 1
+            print(count)    # 3   (i=0 adds 0, i=1 adds 1, i=2 adds 2)
+            ```
+
+            Ask three things every time: which loop does the `else` line up with, does a `continue` skip an update, and what value is each loop variable left holding?
+
+            Use it when: a search should stop at the first hit and report a miss (`break` plus `else`), one round should be skipped (`continue`), or a block must exist but do nothing yet (`pass`, or `NotImplementedError` if it will be called).
+        """),
+        interview=[
+            card("What's the difference between `pass` and `continue` inside a loop?",
+                 "`pass` does nothing, so the rest of the loop body still runs. `continue` skips the rest of the body and starts the next round.",
+                 twists=["Can you write `continue` inside an `if` at the top level of a function, outside any loop?"], trap=True),
+            card("When does the `else` of a `while` loop run?",
+                 "When the condition is found false, including on the very first check. It's skipped if the loop exits with `break`, `return` or an exception.",
+                 twists=["A `while` loop's condition is false from the start. Does its `else` run?",
+                         "How would you print 'all retries failed' with `while ... else` instead of a flag?"]),
+            card("Walk through the `else: continue` then `break` idiom for nested loops. Why does it work?",
+                 "If the inner loop ends normally, its `else` runs `continue`, moving the outer loop on. If the inner loop hit `break`, the `else` is skipped and the next statement, a `break`, stops the outer loop too.",
+                 twists=["Rewrite it with `itertools.product` so a single `break` is enough."]),
+            card("`pass`, `...` or `raise NotImplementedError`: which placeholder when?",
+                 "`pass` for a block that should genuinely do nothing; `...` is equivalent and common in stubs and protocols; `raise NotImplementedError` for code that will be called before it's written, so the call fails loudly.",
+                 twists=["Why is `pass` a risky stub for a function that should return a value?"]),
+            card("Does `finally` run when you `break` out of a `try` inside a loop?",
+                 "Yes. `finally` runs however the `try` is left. The opposite is the trap: `break`, `continue` or `return` inside `finally` discards any exception in flight, and Python 3.14 warns about it.",
+                 twists=["An exception is raised in the `try`, and the `finally` block contains `break`. What does the caller see?"], trap=True),
+        ],
+        checks=[
+            predict(
+                """
+                stock = 0
+                while stock > 0:
+                    print("selling")
+                    stock -= 1
+                else:
+                    print("sold out")
+                print("closed")
+                """,
+                ["closed", "selling\nsold out\nclosed", "sold out\nclosed", "Nothing is printed"], 2,
+                "The condition is false on the first check, so the body never runs, but the loop still ended without `break`, so its `else` runs.",
+            ),
+            predict(
+                """
+                out = []
+                for ch in "a1b2":
+                    if ch.isdigit():
+                        pass
+                    out.append(ch)
+                for ch in "a1b2":
+                    if ch.isdigit():
+                        continue
+                    out.append(ch.upper())
+                print("".join(out))
+                """,
+                ["abAB", "a1b2A1B2", "abab", "a1b2AB"], 3,
+                "`pass` changes nothing, so every character is appended in the first loop. `continue` skips the append for digits in the second.",
+            ),
+            predict(
+                """
+                count = 0
+                for i in range(3):
+                    for j in range(3):
+                        if j == i:
+                            break
+                        count += 1
+                print(count, i, j)
+                """,
+                ["3 2 2", "6 2 2", "3 2 1", "9 2 2"], 0,
+                "`break` leaves only the inner loop, after adding 0, 1 and 2 for the three values of `i`. In the last round the inner loop broke at `j == 2`.",
+            ),
+            fill(
+                "Fill the blank so the code stops at the first row of seats containing a broken seat `X` and prints that row.",
+                """
+                seats = [["A1", "A2"], ["B1", "X"], ["C1", "C2"]]
+                for row in seats:
+                    for seat in row:
+                        if seat == "X":
+                            break
+                    else:
+                        ____
+                    break
+                print(row)
+                """,
+                ["break", "pass", "continue", "..."], 2,
+                "When a row has no `X`, the inner `else` must move the outer loop on with `continue`. With `pass`, `...` or `break`, the outer `break` runs after the first row and prints `['A1', 'A2']`.",
+                expect="['B1', 'X']",
+            ),
+            order(
+                "Arrange the lines to search a roll list and print where 121 is, or `absent` if it isn't there.",
+                ["rolls, target = [104, 117, 121, 130], 121",
+                 "for pos, roll in enumerate(rolls):",
+                 "    if roll == target:",
+                 '        print("found at", pos)',
+                 "        break",
+                 "else:",
+                 '    print("absent")'],
+                "Print before `break`, or the message never runs. The `else` lines up with the `for`, not the `if`, so it only runs when the search finds nothing.",
+                expect="found at 2",
+            ),
+            review(
+                "An AI wrote this library helper. It prints the overdue book but still returns False. Why?",
+                """
+                def has_overdue(books):
+                    for book in books:
+                        if book["days_out"] > 14:
+                            print("overdue:", book["title"])
+                    else:
+                        return False
+                    return True
+                """,
+                ["Line 5: `else` can't follow a `for` loop",
+                 "Line 3: should be `>= 14`",
+                 "There's no `break`, so the loop's `else` always runs and returns False",
+                 "Nothing is wrong"], 2,
+                "A loop `else` is skipped only by `break`. Add `break` (or `return True`) after the print. `for ... else` is valid syntax, and the day count isn't the reported bug.",
+            ),
+            scenario(
+                "You're building a payment module. `refund()` isn't designed yet, but teammates will start calling it this week. What should its body be for now?",
+                ["`pass`, so callers get `None` and carry on",
+                 "`raise NotImplementedError(\"refund not built yet\")`, so any call fails loudly",
+                 "`...`, because it runs faster than `pass`",
+                 "`continue`, to skip the refund"], 1,
+                "A silent `None` could be read as a successful refund. `...` behaves exactly like `pass`, and `continue` outside a loop is a `SyntaxError`.",
+            ),
+            predict(
+                """
+                for attempt in range(1, 4):
+                    try:
+                        if attempt == 2:
+                            break
+                        print("try", attempt)
+                    finally:
+                        print("log", attempt)
+                """,
+                ["try 1\nlog 1", "try 1\nlog 1\ntry 2\nlog 2", "try 1\nlog 1\nlog 2\nlog 3", "try 1\nlog 1\nlog 2"], 3,
+                "On attempt 2 the `break` skips the print, but `finally` still runs before the loop ends. Attempt 3 never starts.",
+            ),
+        ],
+        hook=hook(
+            picture="You're searching a bookshelf for one title. `break` is finding it and walking away. `continue` is skipping a shelf of magazines without reading the spines. The loop's `else` is the note you leave only after checking every shelf without finding it. `pass` is a sticky note on an empty shelf saying 'left empty on purpose': you read it and carry on exactly as before.",
+            remember="A loop's else means 'no break happened'. continue skips a round; pass skips nothing.",
+        ),
+        skill="py-loops",
+        docs="https://docs.python.org/3/tutorial/controlflow.html#break-and-continue-statements-and-else-clauses-on-loops",
     ),
     topic(
         "basics-style", "Comments, naming and PEP 8", "core", 1, 3, 12,

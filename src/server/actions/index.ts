@@ -424,6 +424,7 @@ export async function coach(input: z.infer<typeof coachSchema>): Promise<ActionR
       diagnosis: data.diagnosis,
       mistakeTags: mistakeRows.map((m) => m.tag),
       hintsSeen: help.hints,
+      userId: user.id,
     });
     await store.logCoachMessage({ userId: user.id, role: "user", content: data.question, model: reply.model });
     await store.logCoachMessage({
@@ -433,6 +434,7 @@ export async function coach(input: z.infer<typeof coachSchema>): Promise<ActionR
       model: reply.model,
       tokensIn: reply.tokensIn,
       tokensOut: reply.tokensOut,
+      costUsd: reply.costUsd,
     });
     return { text: reply.text, source: reply.source };
   });

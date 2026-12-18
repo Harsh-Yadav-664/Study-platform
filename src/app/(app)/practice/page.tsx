@@ -1,3 +1,4 @@
+import { PageIntro } from "@/components/PageIntro";
 import Link from "next/link";
 import { requirePageUser } from "@/server/page-auth";
 import * as rs from "@/server/learner/roadmapStore";
@@ -62,6 +63,7 @@ export default async function PracticePage() {
       <h1 className="display text-[38px] md:text-[46px] mt-2">
         Keep it sharp. <em>Pick a room.</em>
       </h1>
+      <PageIntro page="practice" start={{ href: "/review", label: "intro.practice.startReview" }} className="mt-5" />
       <ul className="mt-8 grid sm:grid-cols-2 gap-4 stagger">
         {rooms.map((r) => (
           <li key={r.href}>

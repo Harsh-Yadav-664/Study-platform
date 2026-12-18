@@ -1,3 +1,4 @@
+import { PageIntro } from "@/components/PageIntro";
 import { PlanDays } from "@/components/roadmap/PlanDays";
 import { PlanSetup } from "@/components/roadmap/PlanSetup";
 import { JOB_TAB, TrackSwitch } from "@/components/roadmap/TrackSwitch";
@@ -20,6 +21,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
         Every topic in your goal stays in the plan. Less time means each one is briefer, never skipped. Fall behind and the
         rest of the plan re-fits to the days left.
       </p>
+      <PageIntro page="plan" className="mt-5" />
       <TrackSwitch base="/plan" tabs={roadmapTrackTabs()} current={track} extra={[JOB_TAB]} />
 
       <div className="mt-8">

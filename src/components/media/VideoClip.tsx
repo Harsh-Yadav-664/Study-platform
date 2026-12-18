@@ -23,7 +23,7 @@ export function VideoClip({ v, compact = false }: { v: VideoMedia; compact?: boo
   return (
     <div className="video-card">
       {open ? (
-        <div className="relative w-full aspect-video bg-ink rounded-md overflow-hidden enter">
+        <div className="relative w-full aspect-video bg-code-bg rounded-md overflow-hidden enter">
           <iframe
             className="absolute inset-0 w-full h-full"
             src={`https://www.youtube-nocookie.com/embed/${v.youtube}?${params}`}

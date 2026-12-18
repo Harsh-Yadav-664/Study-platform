@@ -36,7 +36,7 @@ export function QuestionCard({ q, a, twists, trap }: { q: string; a: string; twi
       </div>
       <div className="reveal" data-open={open}>
         <div>
-          <div className="border-t border-rule bg-white px-4 pt-3 pb-1 text-[15.5px]">
+          <div className="border-t border-rule bg-card px-4 pt-3 pb-1 text-[15.5px]">
             <Markdown text={a} />
           </div>
         </div>
