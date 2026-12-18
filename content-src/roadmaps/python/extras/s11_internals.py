@@ -396,3 +396,598 @@ EXTRAS = {
         ],
     },
 }
+
+
+# ---------------------------------------------------------------- more checks
+# Appended so every topic has 11-12 checks. They go AFTER the checks above, so
+# existing check ids (<topic>#c<n>) never move. Only ever add to the end.
+from lib import fill, order, predict, scenario  # noqa: E402
+
+_MORE = {
+    "adv-object-model": [
+        predict(
+            """
+            class Ticket:
+                def __init__(self, pnr):
+                    self.pnr = pnr
+                def __repr__(self):
+                    return f"Ticket({self.pnr!r})"
+                def __str__(self):
+                    return f"PNR {self.pnr}"
+
+            t = Ticket("4521")
+            print(t, [t], f"{t!r}")
+            """,
+            ["PNR 4521 [Ticket('4521')] Ticket('4521')", "PNR 4521 [PNR 4521] Ticket('4521')", "Ticket('4521') [Ticket('4521')] Ticket('4521')", "PNR 4521 [PNR 4521] PNR 4521"], 0,
+            """
+            `print` uses `__str__`, the friendly form. A list shows its items with `__repr__`, the developer form, and `!r` asks for `__repr__` too. If you write only one, write `__repr__`: `str()` falls back to it.
+            """,
+        ),
+        scenario(
+            "Every customer in a food app sees the same items in their cart. The class starts with `class Cart:` then `items = []` at class level, and `add` does `self.items.append(item)`. What's wrong?",
+            ["`items` lives on the class, so every cart shares one list. Create it per object in `__init__` with `self.items = []`",
+             "`append` should be `self.items = self.items + [item]` to be safe",
+             "Lists can't be attributes; use a tuple",
+             "The class needs `__slots__`"], 0,
+            """
+            `self.items` isn't on the object, so lookup finds the class attribute and `append` changes that shared list. Setting `self.items = []` in `__init__` puts a separate list in each object's own `__dict__`. Rebinding with `+` would hide the bug for some carts but not fix the design.
+            """,
+        ),
+        scenario(
+            "A `Money` class has `def __eq__(self, other): return self.paise == other.paise`. The line `if price == None:` now crashes with `AttributeError: 'NoneType' object has no attribute 'paise'`. What's the correct `__eq__`?",
+            ["Return `NotImplemented` when `other` isn't a `Money`, so Python tries the other side and then falls back to identity, giving False",
+             "Wrap the comparison in `try/except` and return True on error",
+             "Return False only for `None` and keep the rest",
+             "Delete `__eq__`; Python compares fields on its own"], 0,
+            """
+            `NotImplemented` tells Python 'I don't know how to compare with that', so it asks the other object, then falls back to `is`. That keeps `== None` and comparisons with other types working. Without `__eq__`, objects compare by identity, not by fields. (Also, write `is None`.)
+            """,
+        ),
+        fill(
+            "Fill the method name so a `Discount` object can be called like a function and this prints `400`.",
+            """
+            class Discount:
+                def __init__(self, pct):
+                    self.pct = pct
+                def ____(self, price):
+                    return price * (100 - self.pct) // 100
+
+            festive = Discount(20)
+            print(festive(500))
+            """,
+            ["__call__", "__get__", "__repr__"], 0,
+            """
+            Writing `festive(500)` runs `type(festive).__call__(festive, 500)`. Objects with `__call__` act like functions that also carry settings, here the percentage. Without it you get `TypeError: 'Discount' object is not callable`.
+            """,
+            expect="400",
+        ),
+    ],
+    "adv-descriptors": [
+        predict(
+            """
+            class Bus:
+                def honk(self):
+                    return "poo"
+
+            b = Bus()
+            print(Bus.honk.__get__(b)(), b.honk == Bus.honk.__get__(b), b.honk is b.honk)
+            """,
+            ["poo True False", "poo True True", "poo False False", "Error: AttributeError"], 0,
+            """
+            Functions are descriptors: reading `b.honk` calls `Bus.honk.__get__(b)`, which builds a bound method that remembers `b`. A new bound method is made on every access, so two of them are equal but not the same object.
+            """,
+        ),
+        predict(
+            """
+            import types
+            cfg = types.ModuleType("config")
+            cfg.timeout = 30
+            cfg.__getattr__ = lambda name: f"default-{name}"
+            print(cfg.timeout, cfg.retries)
+            """,
+            ["30 default-retries", "30 default-timeout", "Error: AttributeError", "default-timeout default-retries"], 0,
+            """
+            Since Python 3.7 a module can define `__getattr__` (PEP 562). It runs only when normal lookup fails, so `timeout` is found as usual and only the missing `retries` reaches the hook. It's handy for deprecation warnings and lazy imports.
+            """,
+        ),
+        scenario(
+            "A student profile class validates names with `def __setattr__(self, key, value):` that checks `value`, then does `self.name = value`. Creating any profile crashes with `RecursionError`. What's the fix?",
+            ["Store the value with `super().__setattr__(key, value)` (or `object.__setattr__`), because `self.name = ...` calls `__setattr__` again",
+             "Use `self.__dict__.name = value`",
+             "Raise the recursion limit with `sys.setrecursionlimit`",
+             "Rename the method to `__set__`"], 0,
+            """
+            Every assignment on the object goes through `__setattr__`, including the one inside it, so it calls itself forever. Handing off to the parent's `__setattr__` does the actual store. `__set__` is the descriptor method and belongs on a different class.
+            """,
+        ),
+        scenario(
+            "`Account.balance` is a read-only `@property` computed from transactions. To 'fix' a test, a teammate writes `acct.__dict__[\"balance\"] = 0`, then reads `acct.balance`. What do they get?",
+            ["Still the computed balance: a property defines `__set__`, so it's a data descriptor and wins over the instance dict",
+             "0, because the instance dict is always checked first",
+             "`AttributeError: can't set attribute`",
+             "0 the first time, then the computed value"], 0,
+            """
+            Data descriptors (those with `__set__` or `__delete__`) sit above the instance dict in lookup order, so the dict entry is ignored. Non-data descriptors like plain methods and `cached_property` are the ones an instance value can shadow.
+            """,
+        ),
+        fill(
+            "This is how `cached_property` works inside. Fill the key so the first read stores the value on the object and later reads skip the descriptor. It should print `loading` once.",
+            """
+            class lazy:
+                def __init__(self, fn):
+                    self.fn = fn
+                def __get__(self, obj, owner):
+                    value = self.fn(obj)
+                    obj.__dict__[____] = value
+                    return value
+
+            class Report:
+                @lazy
+                def rows(self):
+                    print("loading")
+                    return [1, 2]
+
+            r = Report()
+            print(r.rows, r.rows)
+            """,
+            ["self.fn.__name__", '"value"', "owner"], 0,
+            """
+            `lazy` only has `__get__`, so it's a non-data descriptor, and an entry with the same name in the instance dict wins on the next read. Storing it under `rows` means the second `r.rows` never calls the descriptor. Any other key leaves `rows` missing, so it loads again.
+            """,
+            expect="loading\n[1, 2] [1, 2]",
+        ),
+    ],
+    "adv-metaclasses": [
+        predict(
+            """
+            class Field:
+                def __set_name__(self, owner, name):
+                    print("set_name", name)
+
+            class Base:
+                def __init_subclass__(cls, **kw):
+                    super().__init_subclass__(**kw)
+                    print("init_subclass", cls.__name__)
+
+            class User(Base):
+                print("body")
+                email = Field()
+            """,
+            ["body\nset_name email\ninit_subclass User", "body\ninit_subclass User\nset_name email", "set_name email\nbody\ninit_subclass User", "init_subclass User\nbody\nset_name email"], 0,
+            """
+            The class body runs first, collecting names. Then `type.__new__` builds the class, which calls `__set_name__` on each descriptor, and then the parent's `__init_subclass__`. So descriptors are ready by the time `__init_subclass__` looks at the class.
+            """,
+        ),
+        predict(
+            """
+            class MA(type): pass
+            class MB(type): pass
+            class A(metaclass=MA): pass
+            class B(metaclass=MB): pass
+            class C(A, B): pass
+            print("created")
+            """,
+            ["Error: TypeError", "created", "Error: AttributeError", "Error: MetaclassError"], 0,
+            """
+            A class has exactly one metaclass, and it must be a subclass of every parent's metaclass. MA and MB are unrelated, so Python can't choose and raises a metaclass conflict `TypeError`. The fix is a metaclass that inherits from both, or not using metaclasses at all.
+            """,
+        ),
+        scenario(
+            "A teammate wrote a metaclass so every model class gets a `to_dict()` method. New hires find it confusing, and it clashes with a library's own metaclass. What's the simpler design?",
+            ["A normal base class (or a class decorator, or `dataclasses.asdict`) that provides `to_dict`. Metaclasses are for changing how classes are built, not for sharing methods",
+             "A second metaclass that inherits from the first",
+             "Copy `to_dict` into every model",
+             "Use `__init_subclass__` to add `to_dict` at runtime with `setattr`"], 0,
+            """
+            Sharing a method is exactly what inheritance does. A metaclass adds a hidden layer and causes conflicts when combined with other metaclasses (ORMs, ABCs). Reach for one only when simpler hooks like `__init_subclass__` or decorators can't do the job.
+            """,
+        ),
+        scenario(
+            "Each payment provider subclass must set a `fee_percent`. Today a missing value only shows up when the first customer pays. How can you catch it when the class is defined instead?",
+            ["In the base class's `__init_subclass__`, check `hasattr(cls, \"fee_percent\")` and raise `TypeError` if it's missing, so the import fails right away",
+             "Check it in `__init__` of every provider",
+             "Add `fee_percent = None` to the base class",
+             "Write a comment in the base class reminding people"], 0,
+            """
+            `__init_subclass__` runs once per subclass, right when the `class` statement finishes, so a missing setting breaks at import or test time instead of in front of a customer. A default of `None` hides the mistake, and `__init__` checks only run when an object is made.
+            """,
+        ),
+        fill(
+            "Plugins register themselves with a class keyword. Fill the parameter so this prints `['card', 'upi']`.",
+            """
+            class Plugin:
+                registry = {}
+                def __init_subclass__(cls, ____, **kw):
+                    super().__init_subclass__(**kw)
+                    Plugin.registry[key] = cls
+
+            class Upi(Plugin, key="upi"): pass
+            class Card(Plugin, key="card"): pass
+            print(sorted(Plugin.registry))
+            """,
+            ["key", "name", "*args"], 0,
+            """
+            Keywords written in the class header, like `key="upi"`, are passed to `__init_subclass__`. Naming the parameter `key` captures it. Any other name leaves `key` in `**kw`, which then goes to `object.__init_subclass__`, and that rejects unknown keywords.
+            """,
+            expect="['card', 'upi']",
+        ),
+    ],
+    "adv-memory": [
+        predict(
+            """
+            import weakref
+
+            class Point:
+                __slots__ = ("x",)
+
+            try:
+                weakref.ref(Point())
+            except TypeError:
+                print("no weakref")
+            """,
+            ["no weakref", "(nothing)", "Error: AttributeError", "None"], 0,
+            """
+            Normal objects keep a hidden slot for weak references. With `__slots__` that slot is gone unless you list `"__weakref__"` among the slots. So a slots class saves memory but can't go in a `WeakValueDictionary` by default.
+            """,
+        ),
+        scenario(
+            "A database wrapper closes its connection in `__del__`. Sometimes connections stay open for minutes, and at shutdown Python prints 'Exception ignored in __del__'. What's the better pattern?",
+            ["Close it explicitly with a context manager (`with` and `__exit__`), or register cleanup with `weakref.finalize`. `__del__` timing isn't guaranteed",
+             "Call `gc.collect()` after every query",
+             "Make `__del__` call `sys.exit()`",
+             "Increase the GC threshold"], 0,
+            """
+            `__del__` runs only when the object is finally freed: late if it's in a reference cycle, and sometimes during shutdown when modules are half gone. A `with` block closes at a known moment. `weakref.finalize` is a safer backup when you can't use `with`.
+            """,
+        ),
+        scenario(
+            "A Flask app stores every request in a module-level dict `seen[request_id] = request` to spot duplicate submissions. Memory climbs all day until the server is restarted. What's going on?",
+            ["The dict keeps a reference to every request forever, so nothing is ever freed. Bound the cache (size limit or time-to-live) and store only the IDs",
+             "Python's garbage collector is broken for dicts",
+             "Flask leaks memory; switch frameworks",
+             "Call `del request` at the end of each handler"], 0,
+            """
+            Objects are freed when nothing refers to them anymore, and a global dict is a reference that never goes away. That's the most common real-world 'leak' in Python. `del request` only removes a local name; the dict still holds the object.
+            """,
+        ),
+        order(
+            "Arrange the lines so a cleanup message prints the moment the last reference to a connection goes away. It should print `connection closed` then `after`.",
+            ["import weakref",
+             "class Conn: pass",
+             "c = Conn()",
+             'weakref.finalize(c, print, "connection closed")',
+             "del c",
+             'print("after")'],
+            """
+            `weakref.finalize` registers a callback without keeping the object alive. `del c` removes the only reference, so CPython frees the object at once and runs the callback before the next line. Unlike `__del__`, a finalizer also runs at exit if the object is still alive.
+            """,
+            expect="connection closed\nafter",
+        ),
+    ],
+    "adv-pattern-matching": [
+        predict(
+            """
+            def fare(age):
+                match age:
+                    case 0 | 1 | 2 as a:
+                        return f"free ({a})"
+                    case n if n >= 60:
+                        return "senior"
+                    case _:
+                        return "full"
+
+            print(fare(2), fare(65), fare(30))
+            """,
+            ["free (2) senior full", "free (2) full full", "free (0) senior full", "full senior full"], 0,
+            """
+            `0 | 1 | 2` matches any of those values, and `as a` captures whichever matched. `case n if n >= 60` captures first, then checks the guard; if the guard is false, matching moves on. `_` catches the rest.
+            """,
+        ),
+        predict(
+            """
+            def label(code):
+                match code:
+                    case 200:
+                        return "ok"
+                    case 404:
+                        return "missing"
+
+            print(label(500))
+            """,
+            ["None", "Error: MatchError", "Error: ValueError", "missing"], 0,
+            """
+            Unlike some languages, Python's `match` doesn't complain when no case fits. It just does nothing, so the function falls off the end and returns `None`. Add `case _:` if every value must be handled.
+            """,
+        ),
+        scenario(
+            "Your UPI webhook handler uses `case {\"event\": \"payment\", \"status\": \"SUCCESS\", \"amount\": int(amt)}:`. The gateway announces it will add `\"device\"` and `\"geo\"` fields to every event. A teammate wants to rewrite the matcher first. What happens if you don't?",
+            ["Nothing breaks: mapping patterns check only the keys they list and ignore extra keys",
+             "Every event stops matching, because the dict has keys the pattern doesn't list",
+             "Python raises `KeyError` for the unknown keys",
+             "It matches only if you add `**rest` to the pattern"], 0,
+            """
+            Mapping patterns are open by design: the listed keys must be there and match, and extras are fine. `**rest` is only for capturing the extra keys if you want them. Sequence patterns are the strict ones: their length must match.
+            """,
+        ),
+        scenario(
+            "A bot maps 30 one-word commands (`/start`, `/help`, `/menu`...) each straight to a handler function. A teammate rewrote it as a 30-case `match`. Which design is simpler here, and when would `match` win?",
+            ["A dict from command to function is simpler for a flat lookup. `match` wins when the input has structure to take apart, like `[\"/order\", item, qty]` with guards",
+             "`match` is always faster than a dict, so keep it",
+             "Use 30 `if/elif` branches, which are clearer than both",
+             "`match` can't match strings, so the dict is required"], 0,
+            """
+            A dict lookup is one line, easy to extend and fast. `match` earns its place when you need to destructure lists, dicts or objects, bind parts to names and add guards in one go. It handles strings fine; it's just overkill for a flat table.
+            """,
+        ),
+        fill(
+            "Fill the class attribute so positional class patterns like `Train(n, \"express\")` work. It should print `12951 is fast`.",
+            """
+            class Train:
+                ____ = ("number", "kind")
+                def __init__(self, number, kind):
+                    self.number, self.kind = number, kind
+
+            def label(t):
+                match t:
+                    case Train(n, "express"):
+                        return f"{n} is fast"
+                    case Train(n, _):
+                        return f"{n} stops everywhere"
+
+            print(label(Train(12951, "express")))
+            """,
+            ["__match_args__", "__slots__", "__fields__"], 0,
+            """
+            `__match_args__` tells `match` which attributes the positional sub-patterns stand for, in order. Without it, `Train(n, ...)` raises `TypeError` because Python doesn't know what the first position means. Dataclasses write `__match_args__` for you.
+            """,
+            expect="12951 is fast",
+        ),
+    ],
+    "adv-operators": [
+        predict(
+            """
+            t = ([1], 2)
+            try:
+                t[0] += [3]
+            except TypeError:
+                print("error")
+            print(t)
+            """,
+            ["error\n([1, 3], 2)", "error\n([1], 2)", "([1, 3], 2)", "Error: TypeError"], 0,
+            """
+            `t[0] += [3]` does two steps: extend the list in place (which works), then store it back into `t[0]` (which fails, since tuples can't be assigned to). So you get the error AND the changed list. A famous interview puzzle.
+            """,
+        ),
+        predict(
+            """
+            data = [3, 8, 12]
+            big = [y for x in data if (y := x * 2) > 10]
+            print(big, y)
+            """,
+            ["[16, 24] 24", "[16, 24]\nError: NameError", "[6, 16, 24] 24", "[16, 24] 16"], 0,
+            """
+            A walrus inside a comprehension binds the name in the surrounding scope, not the comprehension's private one, so `y` exists afterwards with the last value computed, 24. The loop variable `x` stays private.
+            """,
+        ),
+        scenario(
+            "An order form does `qty = form_qty or 1` so a blank field defaults to 1. A shop owner sets the stock adjustment to 0 and it saves as 1. What's the bug?",
+            ["`or` treats 0 as false, so a real 0 gets replaced. Use `qty = 1 if form_qty is None else form_qty`",
+             "`or` always returns a bool, so `qty` becomes True, which is 1",
+             "The form sends `\"0\"` as text, which `or` turns into 1",
+             "Use `and` instead of `or`"], 0,
+            """
+            `a or b` returns `a` if it's truthy, else `b`, and 0, `\"\"` and `[]` are all falsy. That's fine for 'missing' but wrong when 0 is a valid answer. Test for the missing case directly with `is None`. Note that `or` returns an operand, not a bool, and the text `\"0\"` would actually be truthy.
+            """,
+        ),
+        scenario(
+            "An AI wrote `while chunk := f.read(4096) != b\"\":` to upload a file in pieces. The uploaded file ends up holding just the word `True` over and over. What happened?",
+            ["The walrus has the lowest precedence, so `chunk` gets the result of the comparison, a bool. Write `while (chunk := f.read(4096)) != b\"\":` or just `while chunk := f.read(4096):`",
+             "`f.read` returns a bool in binary mode",
+             "The walrus can't be used in `while` loops",
+             "`!=` compares bytes as text"], 0,
+            """
+            Without brackets Python reads it as `chunk := (f.read(4096) != b\"\")`. Brackets around the walrus fix it, and since empty bytes are falsy, the simplest version drops the comparison completely.
+            """,
+        ),
+        fill(
+            "Fill the blank so `b`, another name for the same list, also sees the new item. It should print `[1, 2, 3]`.",
+            """
+            a = [1, 2]
+            b = a
+            a ____ [3]
+            print(b)
+            """,
+            ["+=", "= a +", "= [*a] +"], 0,
+            """
+            For lists, `+=` extends the same list in place, so every name pointing at it sees the change. `a = a + [3]` builds a new list and points only `a` at it, leaving `b` with the old one. For tuples and strings `+=` always makes a new object.
+            """,
+            expect="[1, 2, 3]",
+        ),
+    ],
+    "adv-floats": [
+        predict(
+            """
+            import math
+            z = -0.0
+            print(z == 0.0, z, math.copysign(1, z))
+            """,
+            ["True -0.0 -1.0", "False -0.0 -1.0", "True 0.0 1.0", "True -0.0 1.0"], 0,
+            """
+            Floats have a sign bit even for zero. `-0.0 == 0.0` is True, but it still prints as `-0.0`, and `copysign` reveals the sign. It shows up in results like rounding a tiny negative number, so format money before showing it.
+            """,
+        ),
+        predict(
+            """
+            big = 10 ** 400
+            print(10.0 ** 308 * 10)
+            print(float(big))
+            """,
+            ["inf\nError: OverflowError", "inf\ninf", "Error: OverflowError", "1e+309\ninf"], 0,
+            """
+            Float multiplication past the largest float quietly becomes `inf`. But turning a huge Python int into a float can't give a sensible value, so it raises `OverflowError`. Python ints have no size limit; floats top out near 1.8e308.
+            """,
+        ),
+        scenario(
+            "A wallet app stores balances as float rupees. The nightly reconciliation against the bank is off by a few paise every day, though every single transaction looks right. What's the fix?",
+            ["Store money as whole paise in integers (or as `Decimal`), so adding thousands of transactions stays exact",
+             "Round the total to 2 places at the end",
+             "Use `math.fsum` for the daily total",
+             "Switch to `float64` in NumPy"], 0,
+            """
+            Most amounts like 0.10 can't be stored exactly in binary floats, and tiny errors pile up over thousands of additions. Integer paise are exact. Rounding at the end or better summing reduces the drift but doesn't remove the root cause, and NumPy's float64 is the same kind of float.
+            """,
+        ),
+        scenario(
+            "A data job reads orders from CSV with pandas. The `order_id` column has a few blanks, and IDs like `9007199254740993` come out as `9007199254740992`, so some orders can't be matched. Why?",
+            ["Blanks made pandas load the column as float64, and floats can't hold every integer above 2**53. Read IDs as strings or a nullable integer type like `Int64`",
+             "CSV files can't store numbers that large",
+             "pandas rounds big numbers to save memory",
+             "The ID needs `Decimal` to be printed correctly"], 0,
+            """
+            A float has 53 bits for digits, so above 2**53 (about 9 quadrillion) not every integer fits, and odd ones get rounded. IDs are labels, not quantities, so text is the safest type. `Int64` (capital I) supports blanks without turning to float.
+            """,
+        ),
+        fill(
+            "Fill the blank so three thirds add up to exactly 1 and this prints `True`.",
+            """
+            from fractions import Fraction
+            total = sum([____(1, 3)] * 3)
+            print(total == 1)
+            """,
+            ["Fraction", "round", "divmod"], 0,
+            """
+            `Fraction(1, 3)` stores exactly one third as a ratio of integers, so three of them make exactly 1. Floats can't store 1/3 exactly. `round(1, 3)` is just 1, so the sum is 3, and `divmod` gives tuples that `sum` can't add to 0.
+            """,
+            expect="True",
+        ),
+    ],
+    "adv-bytecode": [
+        predict(
+            """
+            ns = {}
+            print(exec("x = 6 * 7", ns), ns["x"])
+            try:
+                eval("y = 1")
+            except SyntaxError:
+                print("eval takes expressions only")
+            """,
+            ["None 42\neval takes expressions only", "42 42\neval takes expressions only", "None 42", "Error: KeyError"], 0,
+            """
+            `exec` runs statements and always returns `None`; results land in the namespace dict you pass. `eval` only accepts a single expression and returns its value, so an assignment is a `SyntaxError`. Never use either on text from users.
+            """,
+        ),
+        predict(
+            """
+            import inspect
+
+            def book(train, seat, *, quota="GN"):
+                pass
+
+            b = inspect.signature(book).bind("12951", 42)
+            b.apply_defaults()
+            print(b.arguments)
+            """,
+            ["{'train': '12951', 'seat': 42, 'quota': 'GN'}", "{'train': '12951', 'seat': 42}", "('12951', 42, 'GN')", "Error: TypeError"], 0,
+            """
+            `bind` matches arguments to parameters exactly as a real call would, without calling the function, and raises `TypeError` if they don't fit. `apply_defaults` fills in the rest. Frameworks use this to check and route arguments.
+            """,
+        ),
+        scenario(
+            "Four threads each run `views += 1` 100,000 times on a shared counter. The final count is sometimes below 400,000. A teammate says 'one line can't be interrupted, the GIL protects it'. What does `dis` show?",
+            ["`views += 1` is several bytecode steps (load, add, store), and a thread switch can happen between them, so two threads can store the same value. Use a `Lock`",
+             "One line is one bytecode, so the bug must be elsewhere",
+             "The GIL is released only during `print`",
+             "`+=` on ints is atomic but slow"], 0,
+            """
+            The GIL makes single bytecodes safe, not whole lines. Between loading the old value and storing the new one, another thread can do the same, and one increment is lost. Guard the read-modify-write with a lock.
+            """,
+        ),
+        scenario(
+            "You must stop `print(` calls from reaching production code. A teammate's check greps for the text `print(`, but it also flags comments, strings like `\"print(receipt)\"`, and a method `printer.print(...)`. What's more reliable?",
+            ["Parse each file with `ast` and walk it for `ast.Call` nodes whose `func` is an `ast.Name` with id `print`",
+             "Use a regex with word boundaries `\\bprint\\(`",
+             "Run the code and capture stdout",
+             "Compile each file and search `co_names` for `print`"], 0,
+            """
+            The AST knows what's code and what's a comment or string, and it tells a plain `print` name apart from an attribute like `printer.print`. Regex can't understand Python's grammar. Running code is unsafe and misses unused branches.
+            """,
+        ),
+        fill(
+            "A refactoring tool renames a variable in code. Fill the blank so it prints the changed source: `total = amount * 2`.",
+            """
+            import ast
+
+            class Rename(ast.NodeTransformer):
+                def visit_Name(self, node):
+                    if node.id == "amt":
+                        node.id = "amount"
+                    return node
+
+            tree = Rename().visit(ast.parse("total = amt * 2"))
+            print(ast.____(tree))
+            """,
+            ["unparse", "dump", "literal_eval"], 0,
+            """
+            `ast.unparse` (3.9+) turns a tree back into source code. `ast.dump` prints the tree's structure, which is useful for debugging but isn't code. `literal_eval` only evaluates simple literals from a string.
+            """,
+            expect="total = amount * 2",
+        ),
+    ],
+    "adv-performance": [
+        scenario(
+            "A CSV export builds its output with `out += line` for 200,000 lines and takes 40 seconds on the production server. What's the usual fix?",
+            ["Collect the lines in a list and `\"\".join(lines)` once, or write each line straight to the file",
+             "Use `out = out + line` instead",
+             "Use f-strings for each line",
+             "Increase the server's memory"], 0,
+            """
+            Strings can't change, so each `+=` may copy everything built so far, which gets slower as the text grows. `join` works out the total size and copies once. CPython sometimes optimises `+=` in place, but you can't rely on it.
+            """,
+        ),
+        scenario(
+            "A tracking service keeps 5 million GPS points as objects of a small class with `lat`, `lng` and `ts`. It uses 1.2 GB of RAM. What's a quick way to cut memory a lot without changing the rest of the code?",
+            ["Add `__slots__ = (\"lat\", \"lng\", \"ts\")`, which removes each object's `__dict__`",
+             "Convert the class to inherit from `dict`",
+             "Call `gc.collect()` after loading",
+             "Use `sys.getsizeof` to shrink the objects"], 0,
+            """
+            Every normal object carries its own dict, which is a big overhead for tiny objects. `__slots__` stores attributes in fixed slots instead, often cutting memory roughly in half. For millions of numbers, a NumPy array is even smaller.
+            """,
+        ),
+        scenario(
+            "Adding 18% GST to 10 million prices with a Python `for` loop takes 6 seconds. With NumPy, `prices * 1.18` takes 30 milliseconds. A teammate now wants NumPy for a 12-item shopping cart too. What's the sensible view?",
+            ["NumPy shines on big arrays of numbers because the loop runs in C. For 12 items a plain list is simpler, and converting to an array costs more than it saves",
+             "NumPy is always faster, so use it everywhere",
+             "NumPy is only faster for integers",
+             "Python loops are as fast as NumPy since 3.11"], 0,
+            """
+            Vectorised NumPy runs one C loop over the whole array, avoiding Python's per-item work. But creating arrays has a fixed cost, and tiny data gains nothing. Newer CPython is faster, but nowhere near C loops on millions of numbers.
+            """,
+        ),
+        predict(
+            """
+            d = {"apple": 3}
+            print("apple" in d, 3 in d, 3 in d.values())
+            """,
+            ["True False True", "True True True", "True False False", "False False True"], 0,
+            """
+            `in` on a dict checks keys, using the hash table, which is fast. Searching values with `in d.values()` walks every value one by one, O(n). If you search by value often, build a reverse dict.
+            """,
+        ),
+        fill(
+            "Remove duplicate payment methods in O(n) while keeping the first-seen order. Fill the blank so this prints `['upi', 'card', 'cash']`.",
+            """
+            items = ["upi", "card", "upi", "cash", "card"]
+            print(list(____(items)))
+            """,
+            ["dict.fromkeys", "sorted", "reversed"], 0,
+            """
+            Dict keys are unique and keep insertion order, so `dict.fromkeys` drops repeats in one fast pass. A `set` would also dedupe but forget the order. `sorted` and `reversed` keep every duplicate.
+            """,
+            expect="['upi', 'card', 'cash']",
+        ),
+    ],
+}
+
+for _tid, _checks in _MORE.items():
+    EXTRAS.setdefault(_tid, {}).setdefault("checks", []).extend(_checks)

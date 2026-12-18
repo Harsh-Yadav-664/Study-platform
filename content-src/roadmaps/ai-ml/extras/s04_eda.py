@@ -203,3 +203,200 @@ EXTRAS = {
         ],
     },
 }
+
+
+# ---------------------------------------------------------------- more checks (Dec 2026)
+# Appended AFTER every existing check of each topic, so saved check ids ("<topic>#c<n>") never move.
+
+_MORE_CHECKS = {
+    "ai-eda-first-look": [
+        predict(
+            """
+            import pandas as pd
+            df = pd.DataFrame({"order_id": [1, 2, 2, 3], "amt": [100, 50, 60, 70]})
+            print(int(df.duplicated().sum()), int(df.duplicated(subset="order_id").sum()))
+            """,
+            ["0 1", "1 1", "0 0", "1 0"], 0,
+            "No two rows are identical, so exact duplicates are 0. But order 2 appears twice with different amounts, which `subset='order_id'` catches. Key-level duplicates like this need a decision: which row is right?"),
+        predict(
+            """
+            import pandas as pd
+            df = pd.DataFrame({"price": ["1,200", "850", "2,000"]})
+            print(df["price"].dtype, pd.to_numeric(df["price"].str.replace(",", "")).sum())
+            """,
+            ["str 4050", "int64 4050", "str 1,2008502,000", "Error: ValueError"], 0,
+            "The commas made pandas read prices as text, so any maths would fail or join strings. Checking dtypes early catches this; remove the commas, then convert."),
+        scenario("`df.nunique()` on a 1 lakh-row customer table shows: `country` 1, `signup_source` 4, `user_id` 1,00,000, `pincode` 18,000. Which columns can you drop straight away as features?",
+                 ["`country` and `user_id`: one never changes, the other is a unique id",
+                  "`pincode` and `signup_source`",
+                  "Only `pincode`, because it has too many values",
+                  "None; every column helps"], 0,
+                 "A constant column carries no information, and a unique id only lets the model memorise rows. `pincode` has many values but can still be useful, perhaps grouped or encoded."),
+        scenario("You get a hospital readmission dataset and have ten minutes before a meeting. What do you look at first?",
+                 ["Train XGBoost and report the score",
+                  "Shape, dtypes, missing values per column, how the readmitted label is balanced, and a few sample rows",
+                  "Tune hyperparameters on a small sample",
+                  "Make a 3-D chart of three random columns"], 1,
+                 "A first look tells you what you're dealing with: size, broken types, gaps, and how rare the positive class is (which sets your baseline). Modelling before that is guessing."),
+        fill("Show the share of missing values in each column. Fill the method.",
+             r"""
+             import pandas as pd
+             df = pd.DataFrame({"a": [1, None, 3, None], "b": [1, 2, 3, 4], "c": [None, None, None, 1]})
+             print(df.____().mean().to_dict())
+             """,
+             ["isna", "notna", "count", "nunique"], 0,
+             "`isna()` marks missing cells as True, and the mean of True/False is the share missing. `notna` gives the share present, the opposite of what you want.",
+             expect="{'a': 0.5, 'b': 0.0, 'c': 0.75}"),
+    ],
+    "ai-eda-plots": [
+        scenario("You want to see how delivery time changes with distance, and whether rain changes that pattern. Which plot?",
+                 ["A pie chart of delivery times",
+                  "A histogram of delivery times",
+                  "A scatter plot of distance vs time, coloured (hue) by rain",
+                  "A bar chart of the average time per distance"], 2,
+                 "Two numbers against each other is a scatter plot, and colour adds the third variable. A histogram shows only one variable, and averaging hides the spread."),
+        scenario("You need to show which payment methods customers use most: UPI, card, cash on delivery, wallet. A teammate encodes them as 0-3 and plots a histogram. What's better?",
+                 ["The histogram is fine",
+                  "A bar (count) plot of the categories, sorted by count",
+                  "A scatter plot of code vs count",
+                  "A line plot from UPI to wallet"], 1,
+                 "Categories have no order or distance, so a histogram of made-up codes suggests a scale that doesn't exist. A sorted bar plot answers 'which is most used' at a glance."),
+        scenario("Before modelling, you want to spot groups of features that move together among 60 numeric columns. What's the quickest view?",
+                 ["60 separate histograms",
+                  "A correlation heatmap",
+                  "A box plot of all columns together",
+                  "A pie chart of feature means"], 1,
+                 "A heatmap of the correlation matrix shows every pair at once, so blocks of related features stand out. Histograms look at one column at a time."),
+        predict(
+            """
+            import numpy as np
+            x = np.array([10, 100, 1000, 10000])
+            print(np.log10(x).tolist(), np.diff(np.log10(x)).tolist())
+            """,
+            ["[1.0, 2.0, 3.0, 4.0] [1.0, 1.0, 1.0]",
+             "[1.0, 2.0, 3.0, 4.0] [90.0, 900.0, 9000.0]",
+             "[10.0, 100.0, 1000.0, 10000.0] [1.0, 1.0, 1.0]",
+             "[1.0, 10.0, 100.0, 1000.0] [9.0, 90.0, 900.0]"], 0,
+            "On a log scale every tenfold step takes the same space, so values from 10 to 10,000 spread out evenly. That's why a log axis rescues histograms of incomes or order values."),
+        fill("A quick skew check: in a right-skewed column, a few big values pull the mean above the median. Fill the comparison.",
+             r"""
+             import pandas as pd
+             s = pd.Series([1, 2, 2, 3, 3, 3, 40])
+             print("right-skewed" if s.mean() ____ s.median() else "not right-skewed")
+             """,
+             [">", "<", "=="], 0,
+             "The mean (about 7.7) is dragged up by the 40, while the median stays at 3. A mean well above the median is the classic sign of a long right tail.",
+             expect="right-skewed"),
+    ],
+    "ai-eda-correlation": [
+        scenario("Across 200 shops, the number of security guards correlates positively with theft reports. A manager concludes guards encourage theft. What's the most likely story?",
+                 ["Guards cause theft",
+                  "Reverse causation: shops with more theft hired more guards",
+                  "The correlation must be a calculation error",
+                  "Theft and guards are independent"], 1,
+                 "The arrow can point the other way: high theft leads to more guards. Correlation alone can't say which came first."),
+        scenario("Students who used a new tutoring app have a lower overall pass rate than those who didn't. But within each year of study, app users pass more often. What's happening?",
+                 ["The app hurts results",
+                  "Simpson's paradox: app users are concentrated in the harder year, which drags their overall rate down. Compare within groups",
+                  "The data must be wrong",
+                  "Pass rates can't be compared"], 1,
+                 "When groups differ in size and difficulty, the overall average can flip the direction seen inside every group. Always ask what else differs between the two sets."),
+        predict(
+            """
+            import pandas as pd
+            df = pd.DataFrame({"a": [1, 2, 3, 4], "b": [2, 4, 6, 8], "c": [4, 3, 2, 1]})
+            m = df.corr()
+            print(round(float(m.loc["a", "b"]), 3), round(float(m.loc["a", "c"]), 3), m.shape)
+            """,
+            ["1.0 -1.0 (3, 3)", "1.0 1.0 (3, 3)", "2.0 -1.0 (3, 3)", "1.0 -1.0 (4, 4)"], 0,
+            "`b` is `a` doubled, a perfect straight line, so r = 1; `c` falls as `a` rises, so r = -1. The matrix has one row and column per numeric column."),
+        fill("Overall, app users pass less often. Fill the grouping so you see pass rates for users vs non-users within each year.",
+             r"""
+             import pandas as pd
+             d = pd.DataFrame({"year": [1, 1, 2, 2], "app": [0, 1, 0, 1],
+                               "n": [20, 80, 80, 20], "passed": [8, 40, 64, 18]})
+             by = d.groupby(____)[["passed", "n"]].sum()
+             print((by["passed"] / by["n"]).round(2).tolist())
+             """,
+             ['["year", "app"]', '"app"', '"year"'], 0,
+             "Within year 1 users pass 0.5 vs 0.4, and in year 2 0.9 vs 0.8, so the app helps in both. Grouping by `app` alone mixes the years and shows the opposite: non-users 0.72, users 0.58, because most users are in the harder year 1.",
+             expect="[0.4, 0.5, 0.8, 0.9]"),
+    ],
+    "ai-eda-outliers": [
+        predict(
+            """
+            import numpy as np
+            x = np.array([10, 10, 10, 10, 1000.0])
+            z = (x - x.mean()) / x.std()
+            print(round(float(z.max()), 2))
+            """,
+            ["2.0", "3.0", "4.0", "1.79"], 0,
+            "With 5 values the biggest possible z-score is sqrt(4) = 2, however extreme the point. A 'flag if |z| > 3' rule can never fire on a small sample, and the outlier inflates the std that's meant to catch it."),
+        predict(
+            """
+            import pandas as pd
+            s = pd.Series([50, 52, 49, 51, 500])
+            med = s.median()
+            mad = (s - med).abs().median()
+            print(med, mad, round(float((s.iloc[-1] - med) / mad), 1))
+            """,
+            ["51.0 1.0 449.0", "140.4 1.0 359.6", "51.0 2.0 224.5", "51.0 1.0 2.0"], 0,
+            "The median and the median absolute deviation (MAD) ignore the 500, so the typical spread stays 1 and the outlier stands out clearly. A mean and std would be dragged by it."),
+        scenario("A fraud dataset has a few UPI transfers of ₹9,99,999 that are genuine business payments, and some amounts of ₹-500, which the app can't produce. What do you do?",
+                 ["Drop both kinds with the IQR rule",
+                  "Treat the negatives as data errors (fix or drop them) and keep the real big payments, perhaps log-transforming the amount",
+                  "Keep everything as is",
+                  "Cap all amounts at ₹5,000"], 1,
+                 "An impossible value is an error; a rare but real value is information, and in fraud work the extremes may matter most. Decide case by case, not by one blanket rule."),
+        scenario("A linear regression for delivery time is pulled around by 0.5% of orders that took more than 6 hours (lost parcels found later). Predictions for normal orders suffer. What's a sound option?",
+                 ["Delete all orders above the mean",
+                  "Decide whether lost parcels belong in this model; if they do, cap the target or use a robust loss (like Huber) or a tree model",
+                  "Standardise the target; that removes outliers",
+                  "Add more features until the outliers fit"], 1,
+                 "Squared error lets a few huge errors dominate the fit. Either exclude cases outside the model's purpose, or limit their pull by capping or using a model that's less sensitive."),
+        fill("Cap (winsorise) test amounts at the 5th and 95th percentiles learned from training data. Fill the method.",
+             r"""
+             import pandas as pd
+             train = pd.Series([100, 120, 130, 110, 4000])
+             lo, hi = train.quantile([0.05, 0.95])
+             test = pd.Series([90, 5000])
+             print(test.____(lower=lo, upper=hi).round(1).tolist())
+             """,
+             ["clip", "between", "where", "fillna"], 0,
+             "`clip` pulls anything below `lo` up to it and anything above `hi` down to it, without dropping rows. The limits come from training data, so the test set can't influence them.",
+             expect="[102.0, 3226.0]"),
+    ],
+    "ai-eda-bias-leakage": [
+        scenario("A model predicting which startups succeed is trained on a 2026 database of active startups. It says nearly every startup does well. What's the flaw?",
+                 ["Too few features",
+                  "Survivorship bias: startups that shut down aren't in the database, so failure is barely represented",
+                  "The model overfits",
+                  "Startups are random, so ML can't help"], 1,
+                 "If the data only includes survivors, the model learns what survivors look like and never sees failure. Find data that includes the ones that died."),
+        scenario("A loan default model is trained only on loans the bank approved, then used to score every new applicant. Why can that mislead?",
+                 ["Approved loans are too few",
+                  "Selection bias: rejected applicants were never observed, so the model has no idea how people like them would have repaid",
+                  "Default is too rare to model",
+                  "The model should use accuracy"], 1,
+                 "Past decisions decided who appears in the data. The model is weakest exactly on the kind of people the old rules turned away, which are often the ones it's now asked about."),
+        scenario("A card fraud model gets 0.99 AUC with a random split, but in production on newly issued cards it does much worse. The same card numbers appear in both train and test. What's going on?",
+                 ["Production data is noisier",
+                  "The model learned each card's habits and recognised them in test. Split by card, so no card is on both sides",
+                  "AUC is the wrong metric",
+                  "It needs more trees"], 1,
+                 "Rows from the same entity are related, so a random split lets the model peek. Grouping the split by card measures how it does on cards it has never seen, which is the real job."),
+        fill("Keep only features that are known before the prediction is made. Fill the comparison.",
+             r"""
+             when_known = {"age": "signup", "plan": "signup",
+                           "refund_issued": "after_churn", "calls_last_30d": "before_prediction"}
+             usable = [f for f, when in when_known.items() if when ____ "after_churn"]
+             print(usable)
+             """,
+             ["!=", "==", "in"], 0,
+             "A refund issued after the customer churned only exists once the answer is known, so it leaks the label. Asking 'would I have this value at prediction time?' for every feature is the simplest leak check.",
+             expect="['age', 'plan', 'calls_last_30d']"),
+    ],
+}
+
+for _tid, _checks in _MORE_CHECKS.items():
+    EXTRAS.setdefault(_tid, {}).setdefault("checks", []).extend(_checks)

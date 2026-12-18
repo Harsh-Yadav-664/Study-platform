@@ -701,6 +701,35 @@ TOPICS = [
                      "The first call traces the Python code into a graph and generates optimised kernels; later calls reuse them",
                      "The first batch is trained at a higher learning rate"], 2,
                     "Compilation happens lazily on the first call, so its cost lands there. It doesn't change the model's mode or weights, only how the same maths is executed."),
+            scenario(
+                "A teammate says: 'We use Hugging Face transformers, so we don't need PyTorch or to understand tensors.' Is that right?",
+                ["Yes, Hugging Face replaces the framework",
+                 "No. Hugging Face models run on a framework (usually PyTorch). You still handle tensors, devices, dtypes and training loops when anything goes beyond the defaults",
+                 "Yes, as long as you only use the pipeline API in production",
+                 "No, because Hugging Face only works with JAX"], 1,
+                "Hugging Face libraries are a layer on top: model code, tokenisers, a trainer. The tensors and gradients underneath are the framework's. Shape errors, GPU memory and fine-tuning all need that knowledge.",
+            ),
+            scenario(
+                "A final-year student asks which deep learning framework to learn first for placements and projects. What's sound advice?",
+                ["Learn all three at once to look versatile",
+                 "Start with one, usually PyTorch (Keras is also fine), and learn tensors, autograd and the training loop well; the ideas transfer",
+                 "Skip frameworks and learn only Hugging Face",
+                 "Learn JAX first because it's the newest"], 1,
+                "The core ideas (tensors, autograd, layers, losses, optimisers) are the same in every framework. One learned deeply makes the others quick to pick up. Hugging Face sits on top and doesn't replace the basics.",
+            ),
+            predict(
+                """
+                import numpy as np
+                print(np.array([1, 2, 3]).dtype, np.array([1.0]).dtype, np.array([1.0]).astype(np.float32).itemsize)
+                """, ["int64 float64 4", "int32 float32 4", "int64 float32 8", "int64 float64 8"], 0,
+                "NumPy defaults to 64-bit numbers, while deep learning frameworks default to float32, 4 bytes each. Converting a pandas or NumPy array to float32 before training halves memory and avoids dtype mismatch errors.",
+            ),
+            concept("You put `print(\"step\")` inside a function decorated with `jax.jit` (or `tf.function`) and call it 100 times with same-shaped inputs. How many times does `step` print?",
+                    ["100, once per call",
+                     "Once, when the function is traced and compiled; later calls run the compiled graph",
+                     "Never, printing is disabled inside frameworks",
+                     "Twice, once per backend"], 1,
+                    "Graph compilation runs the Python code once to trace it, and then reuses the compiled graph. Python side effects like print only happen at trace time. That's a classic surprise when moving from eager mode."),
         ],
         docs="https://docs.pytorch.org/docs/stable/notes/autograd.html",
     ),
@@ -1186,6 +1215,35 @@ TOPICS = [
             """, ["7 3072\n24 768", "49 1024\n576 256", "49 3072\n576 768", "196 3072\n1152 768"], 2,
                     "A 224x224 image cut into 32x32 patches is a 7x7 grid, 49 tokens, each 32*32*3 = 3,072 raw values. At 384 with 16x16 patches it's a 24x24 grid, 576 tokens of 768 values. Token count grows with the square of the image side.",
                     prompt="Patch tokens a vision transformer makes, and raw values per RGB patch. What does it print?"),
+            scenario(
+                "A city wants to count two-wheeler riders without helmets at a junction camera and send a cropped image of each. Which task fits?",
+                ["Image classification: helmet or no helmet per frame",
+                 "Object detection: a box and label for each rider, so you can count and crop them",
+                 "Semantic segmentation of every pixel as road or not road",
+                 "Image captioning"], 1,
+                "Classification gives one label per image, which can't count riders or say where they are. Detection outputs a box per object, which gives counts and crops. Segmentation is more detail than needed.",
+            ),
+            scenario(
+                "Your detector trains well, but the evaluation script reports mAP near zero. The model outputs boxes as (centre x, centre y, width, height); the script expects (x1, y1, x2, y2). What happened?",
+                ["The model is overfitting",
+                 "The box formats don't match, so IoUs are computed on wrong boxes; convert to corners before evaluating",
+                 "mAP only works for two-stage detectors",
+                 "The IoU threshold is too high"], 1,
+                "Treating width and height as corner coordinates gives boxes in the wrong place, so almost nothing overlaps its ground truth. Convert formats in one place and test it with a box you can check by hand.",
+            ),
+            predict(
+                """
+                cx, cy, w, h = 50, 40, 20, 10
+                print((cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2))
+                """, ["(40.0, 35.0, 60.0, 45.0)", "(50, 40, 70, 50)", "(40.0, 30.0, 60.0, 50.0)", "(30.0, 35.0, 70.0, 45.0)"], 0,
+                "Corners are the centre minus and plus half the size: 50 ± 10 across, 40 ± 5 down. Using the full width instead of half is the usual slip.",
+            ),
+            concept("A detector scores mAP@0.5 = 0.82 but mAP@0.5:0.95 = 0.41. What does that tell you?",
+                    ["The model misses most objects",
+                     "It finds most objects, but its boxes are loose; they overlap enough for IoU 0.5 but not for stricter thresholds",
+                     "The two numbers should be equal; the evaluation is broken",
+                     "It has too many false positives at low confidence"], 1,
+                    "mAP@0.5:0.95 averages over IoU thresholds up to 0.95, so it rewards tight boxes. A big drop from the 0.5 score means localisation is the weak point, not finding objects."),
         ],
         docs="https://docs.pytorch.org/vision/stable/ops.html",
     ),
@@ -1495,6 +1553,46 @@ TOPICS = [
                      "Autoencoders can only reconstruct grayscale images",
                      "The decoder's output is always identical to its input"], 1,
                     "Reconstruction loss only cares about the points the encoder actually produces. A VAE's KL term packs latents into a smooth cloud around zero, which is what makes random sampling work."),
+            scenario(
+                "A furniture shop wants new product-style images from text like 'teak study table in a sunlit room'. Which model family fits best today?",
+                ["A plain autoencoder trained on product photos",
+                 "A text-conditioned latent diffusion model",
+                 "A logistic regression classifier",
+                 "A GAN with no text input"], 1,
+                "Latent diffusion denoises in a compressed space and is guided by a text encoder, which is how text-to-image systems work. A plain autoencoder can't generate good new images, and an unconditioned GAN can't follow a prompt.",
+            ),
+            scenario(
+                "Interviewer: 'Your spam filter outputs P(spam | email). Is it a generative model?'",
+                ["Yes, any model that outputs a probability is generative",
+                 "No. It's discriminative: it models the label given the input. A generative model learns the data itself, P(x), so it can create new emails",
+                 "Yes, because spam filters are trained on generated data",
+                 "No, because it uses a neural network"], 1,
+                "Discriminative models draw a boundary between classes. Generative models learn what the data looks like, which is what lets them sample new examples. Outputting a probability doesn't make a model generative.",
+            ),
+            predict(
+                """
+                import math
+                def kl(mu, var):
+                    return 0.5 * (mu ** 2 + var - 1 - math.log(var))
+                print(kl(0.0, 1.0), kl(1.0, 1.0))
+                """, ["0.0 0.5", "0.5 0.0", "0.0 1.0", "1.0 0.5"], 0,
+                "This is a VAE's KL term for one latent number against a standard normal. A latent with mean 0 and variance 1 costs nothing; moving the mean to 1 costs 0.5. The KL term keeps latents close to the prior, so sampling from it gives sensible outputs.",
+            ),
+            fill(
+                "A diffusion model predicted the noise `eps` in `x_t`. Fill the blank to recover the clean estimate `x0_hat`.",
+                """
+                import numpy as np
+                a_bar = 0.64
+                x0 = np.array([1.0, -1.0])
+                eps = np.array([0.5, 0.5])
+                x_t = np.sqrt(a_bar) * x0 + np.sqrt(1 - a_bar) * eps
+                x0_hat = (x_t - np.sqrt(1 - a_bar) * eps) / ____
+                print(np.round(x0_hat, 3).tolist())
+                """,
+                ["np.sqrt(a_bar)", "a_bar", "np.sqrt(1 - a_bar)"], 0,
+                "Noising scaled x0 by sqrt(a_bar) and added scaled noise. Undoing it means removing the noise part and dividing by the same sqrt(a_bar). Dividing by a_bar itself over-scales the result.",
+                expect="[1.0, -1.0]",
+            ),
         ],
         docs="https://keras.io/examples/generative/",
     ),

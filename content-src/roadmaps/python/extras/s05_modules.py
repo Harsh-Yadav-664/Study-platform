@@ -125,3 +125,132 @@ EXTRAS = {
         ],
     },
 }
+
+
+# ---------------------------------------------------------------- more checks (Dec 2026)
+# Appended AFTER every existing check of each topic, so saved check ids (<topic>#c<n>) never move.
+
+_MORE = {
+    "mod-imports": [
+        scenario(
+            "Your CLI has an optional Excel export that needs `openpyxl`. Users who never export, and don't have it installed, can't even start the tool, because of `import openpyxl` at the top. What's the fix?",
+            ["Make every user install openpyxl",
+             "Import it inside the export function and show a friendly 'install openpyxl' message if it's missing",
+             "Use `from openpyxl import *` instead",
+             "Wrap the whole file in `try/except`"], 1,
+            "A top-level import runs when the module loads, so a missing optional package breaks everything. Importing inside the function means only the feature that needs it can fail.",
+        ),
+        scenario(
+            "`from requests import gett` raises `ImportError: cannot import name 'gett'`, while `import reqests` raises `ModuleNotFoundError`. What does each tell you?",
+            ["Both mean requests isn't installed",
+             "ModuleNotFoundError: Python can't find the module at all. ImportError here: the module was found, but it has no name `gett`",
+             "ImportError means a syntax error inside requests",
+             "ModuleNotFoundError means the module is still loading"], 1,
+            "ModuleNotFoundError (a subclass of ImportError) is about finding the module: a typo, or not installed in this environment. 'cannot import name' means the module loaded but the name is wrong or circular.",
+        ),
+        predict(
+            """
+            import json as j
+            from json import dumps as to_text
+            print(j.__name__, to_text.__name__, "json" in dir())
+            """,
+            ["json dumps False", "j to_text False", "json dumps True", "j dumps True"], 0,
+            "`as` only picks the local name you use. The module is still called `json` and the function still `dumps`. Only `j` and `to_text` are bound here, not `json`.",
+        ),
+        fill(
+            "An Excel export depends on an optional package that isn't installed here. Fill the blank so this prints the friendly message.",
+            """
+            def to_excel(rows):
+                try:
+                    import openpyxl_missing_pkg
+                except ____:
+                    return "install openpyxl for Excel export"
+                return "ok"
+            print(to_excel([]))
+            """,
+            ["ModuleNotFoundError", "AttributeError", "NameError", "SyntaxError"], 0,
+            "A missing package raises ModuleNotFoundError when the import runs. Catching it right there lets the rest of the tool work. The other three are different errors, so the import error escapes.",
+            expect="install openpyxl for Excel export",
+        ),
+    ],
+    "mod-packages": [
+        scenario(
+            "`python shop/services/billing.py` fails with `ImportError: attempted relative import with no known parent package`. How should you run it?",
+            ["Add `sys.path.append(\"..\")` at the top of billing.py",
+             "From the project root: `python -m shop.services.billing`",
+             "Change every relative import to `import billing`",
+             "Run it from inside `shop/services/`"], 1,
+            "Running a file by path makes it `__main__` with no package, so `from ..models` has nothing to be relative to. `-m` runs it as part of the `shop` package, so relative imports work.",
+        ),
+        scenario(
+            "You want users to start your attendance app with `python -m attendance`. The package is the folder `attendance/` with `__init__.py`. What do you add?",
+            ["A file `attendance/__main__.py` that starts the app",
+             "A function called `main` in `__init__.py`",
+             "A file `attendance/run.py`",
+             "`if __name__ == \"__main__\"` in `__init__.py`"], 0,
+            "`python -m pkg` runs `pkg/__main__.py`. Code in `__init__.py` runs on every import, so starting the app there would launch it whenever someone imports the package.",
+        ),
+        predict(
+            """
+            import xml.etree.ElementTree
+            print(xml.__name__, "etree" in dir(xml), "ElementTree" in dir())
+            """,
+            ["xml True False", "xml.etree.ElementTree True True", "xml False False", "Error: NameError"], 0,
+            "`import a.b.c` imports all three, but binds only the top name `a` locally. Each submodule is set as an attribute of its parent, so `xml.etree` exists.",
+        ),
+        fill(
+            "This type hint needs `Order` only for the type checker, and importing it at runtime would cause a circular import. Fill the blank so this prints `450 False`.",
+            """
+            from typing import TYPE_CHECKING
+            if ____:
+                from shop_models_x import Order
+            def total(order: "Order") -> int:
+                return 450
+            print(total(None), TYPE_CHECKING)
+            """,
+            ["TYPE_CHECKING", "not TYPE_CHECKING", "True"], 0,
+            "`TYPE_CHECKING` is False when the program runs and True only for type checkers, so the import never executes. The hint is written as a string so Python doesn't look it up.",
+            expect="450 False",
+        ),
+    ],
+    "mod-import-system": [
+        scenario(
+            "Your CLI takes 3 seconds to show `--help`. You suspect one import is slow but don't know which. What's the quickest way to find it?",
+            ["Add `print` statements between imports",
+             "`python -X importtime app.py --help`, which shows how long each import took",
+             "Delete `__pycache__` and run again",
+             "Use `python -O`"], 1,
+            "`-X importtime` prints a timing tree of every import, including nested ones, so the slow module stands out. Then import it lazily inside the function that needs it.",
+        ),
+        scenario(
+            "You edit `utils.py`, but `__pycache__/utils.cpython-313.pyc` from yesterday is still there. On the next run, which code runs?",
+            ["Yesterday's code, until you delete the .pyc by hand",
+             "Your new code: by default the .pyc stores the source's modification time and size, and Python recompiles when they don't match",
+             "Python crashes because the files disagree",
+             "The .pyc, because compiled code always wins"], 1,
+            "The .pyc is just a cache to skip compiling. It's checked against the source before use. It makes loading faster, not running.",
+        ),
+        predict(
+            """
+            import importlib.util
+            print(importlib.util.find_spec("json") is not None, importlib.util.find_spec("no_such_mod_xyz"))
+            """,
+            ["True None", "True Error", "False None", "Error: ModuleNotFoundError"], 0,
+            "`find_spec` asks the finders where a module would come from, without importing it. For a top-level name it can't find, it returns `None` instead of raising.",
+        ),
+        fill(
+            "Find which file a package was loaded from. Fill the blank so this prints `__init__.py`.",
+            """
+            import json
+            from pathlib import Path
+            print(Path(json.____).name)
+            """,
+            ["__file__", "__name__", "__spec__"], 0,
+            "For a package, `__file__` points to its `__init__.py`. `__name__` is just `json`, and `__spec__` is a ModuleSpec object, which `Path()` can't take.",
+            expect="__init__.py",
+        ),
+    ],
+}
+
+for _tid, _checks in _MORE.items():
+    EXTRAS.setdefault(_tid, {}).setdefault("checks", []).extend(_checks)

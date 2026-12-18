@@ -1,4 +1,4 @@
-from lib import fill, hook, order, predict, review, scenario
+from lib import concept, fill, hook, order, predict, review, scenario
 
 EXTRAS = {
     "ai-ops-reproducibility": {
@@ -47,6 +47,51 @@ EXTRAS = {
                  "Lines 3-4: both files are overwritten in place with no version, data hash or commit, so August's model and data are gone"], 3,
                 "Each run destroys the previous model and the data it was trained on. Save to versioned paths (or a registry) and record the data hash, code commit and config with each model. `index=False` only skips the index column.",
             ),
+            scenario(
+                "Auditors want retraining to give bit-identical weights. You turn on PyTorch's deterministic mode and seed everything. Training is now about 25% slower, and one layer raises an error saying it has no deterministic version. Is something broken?",
+                ["Yes, deterministic mode should have no cost",
+                 "No, that's the known trade-off: deterministic kernels can be slower, and some operations don't have one, so you swap that layer or accept small differences there",
+                 "Yes, the seeds must be set after training",
+                 "No, but you should switch to CPU float16 to fix it"], 1,
+                "Fast GPU kernels often use parallel tricks whose order of additions varies. Forcing a fixed order costs speed, and a few operations can't guarantee it at all. Decide whether bit-exactness is worth that.",
+            ),
+            scenario(
+                "Two training runs with the same seed give different results only when the DataLoader uses `num_workers=4` with random augmentations. With 0 workers they match. What's missing?",
+                ["Nothing; multiple workers are always random",
+                 "Each worker process needs its own seed derived from the main seed (a seeded generator and a worker init function), or augmentation randomness differs per run",
+                 "Seeding NumPy is enough",
+                 "Set num_workers to 4 in both runs"], 1,
+                "Worker processes run augmentation with their own random state. Unless that state is seeded from your main seed, it changes between runs. PyTorch's DataLoader takes a generator and a worker_init_fn for this.",
+            ),
+            scenario(
+                "Last week's run and this week's run used the same code and seed, yet F1 changed. A teammate admits re-exporting `train.csv` but says 'nothing really changed'. How do you catch this next time?",
+                ["Trust the teammate's description",
+                 "Record a content hash of the exact data snapshot with every run (or version it with a tool like DVC), so any change shows up",
+                 "Only compare file names",
+                 "Compare the number of rows only"], 1,
+                "A hash changes if a single byte changes, even when row counts and names stay the same. Logging it with each run ties every result to its exact data.",
+            ),
+            predict(
+                """
+                import hashlib
+                a = hashlib.sha256(b"id,label\\n1,0\\n2,1\\n").hexdigest()[:8]
+                b = hashlib.sha256(b"id,label\\n1,0\\n2,1\\n\\n").hexdigest()[:8]
+                print(a == b, len(a))
+                """, ["False 8", "True 8", "False 64", "True 64"], 0,
+                "One extra blank line gives a completely different hash. That's why a hash is a reliable fingerprint for a data snapshot: if it matches, the bytes match. Keeping the first 8 characters is just for display.",
+            ),
+            fill(
+                "With NumPy's newer Generator API, fill the blank so both generators produce the same numbers.",
+                """
+                import numpy as np
+                rng1 = np.random.default_rng(7)
+                rng2 = ____
+                print(np.array_equal(rng1.random(3), rng2.random(3)))
+                """,
+                ["np.random.default_rng(7)", "rng1", "np.random.default_rng()"], 0,
+                "Two generators built with the same seed give the same stream. Reusing `rng1` moves on to its next numbers, and `default_rng()` with no seed is random each run. `np.random.seed` doesn't affect these generators at all.",
+                expect="True",
+            ),
         ],
     },
     "ai-ops-experiment-tracking": {
@@ -90,6 +135,47 @@ EXTRAS = {
                  "Nothing is wrong"], 1,
                 "If validation F1 peaked at epoch 9, the file named best still holds epoch 20, and the logged artifact matches neither the name nor the best metric. Logging per step is exactly right.",
             ),
+            scenario(
+                "Your team logs only the final validation F1 of each run. A run ends at 0.78, and you can't tell whether it peaked earlier and then overfitted. What should you change?",
+                ["Log only the best score instead",
+                 "Log train and validation metrics every epoch (per-step), so you can see the curves and where they split",
+                 "Log the final test score too",
+                 "Run each experiment twice"], 1,
+                "Final numbers hide the story. Per-epoch curves show when validation stopped improving, whether training was still going down, and where early stopping should have kicked in.",
+            ),
+            scenario(
+                "Two runs with identical hyperparameters give F1 0.84 and 0.79 a month apart. The tracker shows params and metrics but nothing else. What should have been logged to explain it?",
+                ["The GPU temperature",
+                 "The data version (hash or snapshot id), the git commit, the environment (library versions) and the seed",
+                 "The run's start time only",
+                 "The name of the person who ran it"], 1,
+                "Results depend on data, code and environment as much as on hyperparameters. Logging all of them lets you spot what actually changed between the runs.",
+            ),
+            predict(
+                """
+                val_f1 = [0.70, 0.78, 0.81, 0.80, 0.79]     # logged once per epoch
+                best = max(range(len(val_f1)), key=val_f1.__getitem__)
+                print(best + 1, val_f1[best])
+                """, ["3 0.81", "2 0.81", "5 0.79", "3 0.79"], 0,
+                "The best validation score is 0.81 at index 2, which is epoch 3 when counting from 1. That's the checkpoint to keep, and per-step logging is what lets you find it.",
+            ),
+            fill(
+                "In MLflow, record the learning rate you chose for this run. Fill the blank.",
+                """
+                import mlflow
+                with mlflow.start_run():
+                    mlflow.____("lr", 0.01)
+                    mlflow.log_metric("val_f1", 0.81)
+                """,
+                ["log_param", "log_metric", "log_artifact"], 0,
+                "Settings you choose before training are params; numbers you measure are metrics; files like plots or saved models are artifacts. Logging the learning rate as a param lets you filter and compare runs by it.",
+            ),
+            concept("Which tool is mainly built for viewing training curves of deep learning runs, rather than managing a model registry?",
+                    ["TensorBoard",
+                     "A model registry",
+                     "A lock file",
+                     "DVC"], 0,
+                    "TensorBoard plots per-step metrics, histograms and graphs while you train. MLflow and similar trackers add run comparison and a registry; DVC versions data; a lock file pins packages."),
         ],
     },
     "ai-ops-serving": {
@@ -139,6 +225,64 @@ EXTRAS = {
                  "Nothing is wrong"], 1,
                 "The model learned on standardised inputs; at serving, income arrives in rupees, far outside anything it saw, so probabilities saturate without an error. A Pipeline ships the scaler with the model. Loading once at module level is correct.",
             ),
+            scenario(
+                "A model saved with joblib under an old scikit-learn version is loaded on a server with a much newer version. It loads with warnings, and some predictions look off. What's the right fix?",
+                ["Ignore the warnings; pickles are portable",
+                 "Serve with the same library versions used in training (pinned), or retrain and re-save under the new version; consider skops or ONNX for a more stable format",
+                 "Convert the pickle to JSON by hand",
+                 "Upgrade NumPy only"], 1,
+                "A pickle stores Python objects tied to a library's internal layout, which can change between versions. Matching versions avoids silent differences. Formats like skops (safer loading) or ONNX are designed for moving models.",
+            ),
+            scenario(
+                "A teammate saved a PyTorch model with `torch.save(model, 'model.pt')`. After someone renamed a module in the code, loading fails. What's the better practice?",
+                ["Never rename code",
+                 "Save the `state_dict` (or a safetensors file) and rebuild the model class before loading the weights, loading with weights-only mode",
+                 "Pickle the model twice",
+                 "Save the model as a CSV"], 1,
+                "Saving the whole model pickles references to your code, so refactors break loading. A state_dict is just named tensors. Weights-only loading and safetensors also avoid running arbitrary code from the file.",
+            ),
+            scenario(
+                "The mobile team's app is written in Kotlin and the backend scoring service in C#. They need to run your trained model without a Python runtime. What do you suggest?",
+                ["Rewrite the model by hand in each language",
+                 "Export the model to ONNX and run it with ONNX Runtime in their stack",
+                 "Send them the joblib file",
+                 "Call a Jupyter notebook from the app"], 1,
+                "ONNX stores the model as a portable graph of operations. ONNX Runtime runs it from many languages and devices, so the model doesn't need Python at serving time. A joblib pickle needs Python and the same libraries.",
+            ),
+            predict(
+                """
+                import io, joblib
+                from sklearn.linear_model import LinearRegression
+                from sklearn.pipeline import make_pipeline
+                from sklearn.preprocessing import StandardScaler
+                pipe = make_pipeline(StandardScaler(), LinearRegression()).fit([[1000.0], [2000.0], [3000.0]], [1.0, 2.0, 3.0])
+                buf = io.BytesIO()
+                joblib.dump(pipe, buf)
+                buf.seek(0)
+                loaded = joblib.load(buf)
+                print(round(float(loaded.predict([[4000.0]])[0]), 2), type(loaded).__name__)
+                """, ["4.0 Pipeline", "4.0 LinearRegression", "4000.0 Pipeline", "Error: NotFittedError"], 0,
+                "Saving the whole Pipeline keeps the fitted scaler with the model, so raw inputs work after loading. Save only the regressor and you'd have to repeat the scaling yourself, exactly as in training.",
+            ),
+            fill(
+                "Fill the blank so the model is loaded once when the service starts, not on every request.",
+                """
+                loads = 0
+                def load_model():
+                    global loads
+                    loads += 1
+                    return lambda x: x * 2
+                MODEL = ____
+                def predict(x):
+                    return MODEL(x)
+                for x in [1, 2, 3]:
+                    predict(x)
+                print(loads)
+                """,
+                ["load_model()", "load_model", "None"], 0,
+                "Calling `load_model()` at import time stores the loaded model, and every request reuses it, so it loads once. Storing the function itself means each request calls `load_model` with a feature value, which fails.",
+                expect="1",
+            ),
         ],
     },
     "ai-ops-monitoring": {
@@ -176,6 +320,43 @@ EXTRAS = {
                 ["True 10.0", "False 10.0", "True 1.0", "False 1.0"], 0,
                 "The means are identical, so a mean-only check stays silent, yet the spread is 10 times wider. Compare whole distributions (PSI, a KS-style test, quantiles), not just the mean.",
                 prompt="Your drift monitor only compares means. What does this print, and would the monitor fire?",
+            ),
+            scenario(
+                "Right after a big festival sale, your e-commerce fraud model's precision dropped and input drift alarms fired on order value and new-account rate. What's a sensible response?",
+                ["Retrain immediately on the sale week only",
+                 "Check whether the shift is the expected festival pattern (compare with last year's sale), watch live metrics as labels arrive, and decide on retraining or a temporary threshold change from that",
+                 "Turn off the drift alarms during festivals",
+                 "Ignore it; precision always recovers"], 1,
+                "Drift during a known event may be temporary and seasonal. Retraining only on spike data can hurt normal weeks. Compare with past events, then act on evidence, possibly with event features so the next sale isn't a surprise.",
+            ),
+            scenario(
+                "Loan defaults take up to a year to show up, so you won't have true labels for months. How do you monitor the new credit model now?",
+                ["You can't; wait a year",
+                 "Watch input drift on key features, the score and approval-rate distributions, and early proxy labels like missed first payments",
+                 "Retrain monthly regardless",
+                 "Measure accuracy on the training set every week"], 1,
+                "When labels are delayed, watch what you can see now: inputs, outputs and early signals that correlate with the final label. They don't prove the model is wrong, but they tell you where to look early.",
+            ),
+            predict(
+                """
+                from scipy.stats import ks_2samp
+                train = [1, 2, 3, 4, 5]
+                live = [3, 4, 5, 6, 7]
+                print(round(float(ks_2samp(train, live).statistic), 2))
+                """, ["0.4", "2.0", "0.6", "0.0"], 0,
+                "The KS statistic is the largest gap between the two samples' cumulative share curves. Up to value 2, 40% of training data sits below it and none of the live data, so the gap is 0.4. Unlike a mean check, it reacts to any change in shape.",
+            ),
+            fill(
+                "A data-quality monitor should flag columns where more than 30% of live values are missing. Fill the blank.",
+                """
+                import pandas as pd
+                live = pd.DataFrame({"income": [50, None, None, 40], "age": [30, 41, None, 25]})
+                rate = live.____().mean()
+                print(rate[rate > 0.3].index.tolist())
+                """,
+                ["isna", "notna", "count"], 0,
+                "`isna()` marks missing cells as True, and the column mean is the share missing: income 0.5, age 0.25. `notna` measures the opposite. Missing-value spikes are often the first sign of a broken upstream feed.",
+                expect="['income']",
             ),
         ],
     },
@@ -231,6 +412,52 @@ EXTRAS = {
                  "Nothing is wrong"], 2,
                 "A test that recomputes the answer the same way can only ever agree with the code. Write down known answers by hand and cover edge cases such as income of 0, which gives `inf`.",
             ),
+            scenario(
+                "Your review-sentiment model gives a different label when only the reviewer's name changes, from 'Rahul' to 'Priya'. Which kind of test should catch this, and what does it suggest?",
+                ["A unit test of the tokenizer; it's a tokenisation bug",
+                 "An invariance test: changes that shouldn't matter (like names) must not change the prediction. Failing it suggests the model learned a bias",
+                 "A data schema test",
+                 "A latency test"], 1,
+                "Behavioural tests check what the model should and shouldn't care about. Names shouldn't flip sentiment. A batch of such pairs run in CI catches this before users do.",
+            ),
+            scenario(
+                "Your full model evaluation takes two hours. The team runs it on every commit, so pull requests wait all day. What's a better setup?",
+                ["Stop evaluating the model",
+                 "Run fast unit, data-validation and smoke tests on every change, and the heavy evaluation on a schedule and before each release",
+                 "Run the full evaluation only once a year",
+                 "Evaluate on 10 rows to make it fast"], 1,
+                "Tests should match their cost to how often they run. Quick checks catch most breakages in minutes. Heavier metric tests still run often enough to block a bad release.",
+            ),
+            scenario(
+                "A release went out where the saved model file loaded fine in training, but the service crashed on its first request because the preprocessing step wasn't in the artifact. Which test would have caught it before release?",
+                ["A test that the training accuracy is high",
+                 "A smoke test that loads the saved artifact in a clean environment and predicts on a few known raw rows",
+                 "A test that the model file exists",
+                 "A test of the learning rate"], 1,
+                "A smoke test exercises the real path: load the exact file you'll ship and call predict on raw inputs. Checking that the file exists says nothing about whether it works.",
+            ),
+            predict(
+                """
+                import pandas as pd
+                y = pd.Series([0] * 97 + [1] * 3)
+                share = y.value_counts(normalize=True)
+                print(share.min(), share.idxmin())
+                """, ["0.03 1", "3 1", "0.97 0", "0.03 0"], 0,
+                "A label-balance check shows the minority class is only 3%. Data validation should flag this before training, because it decides the metric (not accuracy) and maybe how you sample.",
+            ),
+            fill(
+                "Fix the debt-to-income feature: zero income should give a missing value for the imputer, not infinity. Fill the blank.",
+                """
+                import numpy as np
+                debt, income = np.array([100.0, 50.0]), np.array([1000.0, 0.0])
+                with np.errstate(divide="ignore"):
+                    ratio = np.where(income == 0, ____, debt / income)
+                print(ratio.tolist())
+                """,
+                ["np.nan", "0", "debt"], 0,
+                "NaN says 'unknown', which the pipeline's imputer can handle. A 0 would claim this person has no debt burden, which is the opposite of the truth, and using the debt amount mixes up units. A unit test with income 0 pins this down.",
+                expect="[0.1, nan]",
+            ),
         ],
     },
     "ai-ops-responsible-ml": {
@@ -270,6 +497,53 @@ EXTRAS = {
                 """,
                 ["[1.0, 1.0] [1.0, 1.0]", "[0.8, 0.2] [0.8, 0.2]", "[0.5, 0.5] [1.0, 1.0]", "[0.8, 0.2] [1.0, 1.0]"], 3,
                 "A perfect model copies the base rates, so selection rates are 0.8 and 0.2 (a ratio of 0.25, far below four-fifths) while true positive rates are equal. When base rates differ, demographic parity and equal opportunity can't both hold.",
+            ),
+            scenario(
+                "A hiring screener shortlists 30% of applicants from group A and 20% from group B. The ratio is 0.67. What does the four-fifths rule tell you?",
+                ["It proves illegal discrimination",
+                 "The ratio is below 0.8, so it's a red flag that needs investigation: check the data, features and per-group error rates",
+                 "Nothing, because 20% is not zero",
+                 "The model is fair because both groups are shortlisted"], 1,
+                "The four-fifths rule is a screening test: a selection-rate ratio under 0.8 calls for a closer look. It isn't proof on its own; the reasons behind the gap matter.",
+            ),
+            scenario(
+                "Default rates differ between two applicant groups. Your lead wants the model to have equal approval rates and equal precision across groups at the same time. What should you explain?",
+                ["Both are always achievable with enough data",
+                 "When base rates differ, these fairness definitions usually can't all hold at once; pick the one that matches the harm you most want to avoid, and document the choice",
+                 "Fairness only means removing the group column",
+                 "Equal accuracy guarantees both"], 1,
+                "Demographic parity, equal opportunity and predictive parity measure different things. With different base rates, satisfying one generally breaks another. The choice is a value judgment that should be explicit.",
+            ),
+            scenario(
+                "Your team will release a skin-condition classifier. Most training images come from lighter skin tones. What should the model card say?",
+                ["Only the overall accuracy, to keep it simple",
+                 "The intended use, where the data came from, metrics broken down by skin tone, and the known limitation for darker skin tones",
+                 "Nothing about the data, since it's confidential",
+                 "That the model works for everyone"], 1,
+                "A model card tells users where the model can and can't be trusted. Per-group metrics and stated limits stop it from being used where it performs poorly.",
+            ),
+            predict(
+                """
+                import pandas as pd
+                df = pd.DataFrame({"g": list("AAAABBBB"),
+                                   "y":    [0, 0, 0, 1, 0, 0, 0, 1],
+                                   "pred": [1, 0, 0, 1, 1, 1, 0, 1]})
+                fpr = df[df["y"] == 0].groupby("g")["pred"].mean()
+                print(fpr.round(2).tolist())
+                """, ["[0.33, 0.67]", "[0.5, 0.75]", "[1.0, 1.0]", "[0.67, 0.33]"], 0,
+                "The false positive rate looks only at true negatives: group A has 1 of 3 wrongly flagged, group B 2 of 3. Equal opportunity compares TPRs; equalized odds also needs these FPRs to match. Both groups' TPR is 1.0 here, but the FPRs differ.",
+            ),
+            fill(
+                "Compute the four-fifths ratio from each group's selection rate. Fill the blank.",
+                """
+                import pandas as pd
+                rates = pd.Series({"A": 0.30, "B": 0.20})
+                ratio = rates.min() / rates.____()
+                print(round(float(ratio), 2))
+                """,
+                ["max", "mean", "sum"], 0,
+                "The rule compares the lowest group's selection rate with the highest group's: 0.20 / 0.30 = 0.67, below 0.8. Dividing by the mean or sum gives a number the rule isn't defined on.",
+                expect="0.67",
             ),
         ],
     },

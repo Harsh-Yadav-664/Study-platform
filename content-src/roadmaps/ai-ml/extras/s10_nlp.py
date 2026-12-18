@@ -1,4 +1,4 @@
-from lib import fill, hook, order, predict, review, scenario
+from lib import concept, fill, hook, order, predict, review, scenario
 
 EXTRAS = {
     # ------------------------------------------------------------------ tokenisation
@@ -52,6 +52,49 @@ EXTRAS = {
                 ["1 1", "6 12", "2 11", "2 2"], 2,
                 "Greedy longest match finds `price` + `s` (2 tokens). `unaffordable` has no big pieces in this vocabulary, so after `un` it falls back to 10 single letters: 11 tokens for one word.",
             ),
+            scenario(
+                "A user asks your chatbot how many times 'r' appears in 'strawberry', and it confidently gets it wrong. An interviewer asks why this happens. Best answer?",
+                ["The model was trained on too little English",
+                 "The model reads subword tokens, not letters; 'strawberry' may be one or two tokens, so it never directly sees the characters",
+                 "Temperature was too high",
+                 "The context window was full"], 1,
+                "Tokenisers merge common letter groups into single ids. The model learns about tokens, so character-level tasks like counting letters or reversing words are surprisingly hard for it. Asking it to spell first, or using code, helps.",
+            ),
+            scenario(
+                "Your LLM bill tripled after you started sending each customer's full order history as JSON, with long order ids and timestamps, in every prompt. The text 'looks short'. What's the most likely cause?",
+                ["The provider raised prices",
+                 "Ids, timestamps, digits and JSON punctuation split into many tokens each; trim fields to what the answer needs and count with the model's tokeniser",
+                 "JSON is billed per character, not per token",
+                 "Longer prompts make the model answer in more languages"], 1,
+                "Cost follows tokens, not words or looks. Random ids and numbers break into many small pieces, and JSON adds quotes and braces. Sending only the fields the task needs cuts tokens directly.",
+            ),
+            scenario(
+                "A prompt that fits in model A's 8,000-token window overflows model B's, which is also 8,000 tokens. Nothing in the prompt changed. Why?",
+                ["Model B has a bug",
+                 "Each model has its own tokeniser, so the same text becomes a different number of tokens",
+                 "Context windows are counted in words for some models",
+                 "Model B adds the output tokens before reading the prompt"], 1,
+                "Token counts depend on the tokeniser's vocabulary. The same text can be noticeably longer under another model's tokeniser, especially for code, numbers or non-English text. Always count with the target model's tokeniser.",
+            ),
+            predict(
+                """
+                batch = [[101, 7, 8, 102], [101, 9, 102]]   # 101 = start, 102 = end
+                L = max(map(len, batch))
+                ids = [s + [0] * (L - len(s)) for s in batch]
+                mask = [[1] * len(s) + [0] * (L - len(s)) for s in batch]
+                print(ids[1], mask[1])
+                """, ["[101, 9, 102, 0] [1, 1, 1, 0]", "[0, 101, 9, 102] [0, 1, 1, 1]", "[101, 9, 102, 0] [1, 1, 1, 1]", "[101, 9, 102] [1, 1, 1]"], 0,
+                "To batch sequences of different lengths, the short one is padded with a special pad id (0 here). The attention mask marks real tokens with 1 and padding with 0, so the model ignores the pad.",
+            ),
+            fill(
+                "Byte-level tokenisers never hit an unknown token, because any text can be written as bytes. Fill the blank so this prints the byte count of '₹5'.",
+                """
+                print(len("₹5".encode(____)))
+                """,
+                ["\"utf-8\"", "\"ascii\"", "\"latin-1\""], 0,
+                "In UTF-8 the rupee sign takes 3 bytes and '5' takes 1, so 4 bytes. ASCII and Latin-1 can't encode '₹' at all and raise an error, which is exactly the gap byte-level fallback avoids.",
+                expect="4",
+            ),
         ],
     },
 
@@ -94,6 +137,52 @@ EXTRAS = {
                 """,
                 ["1.0", "0.5", "0.0", "-1.0"], 0,
                 "Averaging fixed word vectors ignores order, so both sentences get the identical vector and cosine 1.0. Contextual sentence-embedding models are trained to tell these apart.",
+            ),
+            scenario(
+                "Your FAQ search uses one fixed word2vec vector per word. The query 'river bank erosion' keeps returning banking FAQs about loans. What's the root cause and fix?",
+                ["The vectors are too short; use 1,000 dimensions",
+                 "Static word vectors give 'bank' one meaning in every sentence; use contextual or sentence embeddings from a transformer",
+                 "Cosine similarity should be replaced with Euclidean distance",
+                 "Remove the word 'bank' from the vocabulary"], 1,
+                "A static embedding blends every sense of a word into one vector. Transformer embeddings depend on the surrounding words, so 'bank' near 'river' lands somewhere different from 'bank' near 'loan'.",
+            ),
+            scenario(
+                "Your RAG app's search suddenly returns nonsense. The team upgraded the embedding model last week and embedded only new documents with it; old documents keep their old vectors. What happened?",
+                ["The new model is worse; roll it back",
+                 "Vectors from different embedding models live in different spaces and can't be compared; re-embed every document (and queries) with the same model",
+                 "The index needs more RAM",
+                 "Cosine similarity only works on new vectors"], 1,
+                "Each embedding model invents its own coordinate system. A query vector from model B compared with document vectors from model A gives meaningless scores. Switching models means re-embedding the whole corpus.",
+            ),
+            scenario(
+                "A resume screener ranks candidates by embedding similarity to a job description. An audit finds it scores some groups lower for the same skills. What's the most honest explanation?",
+                ["Embeddings are pure maths, so they can't be biased",
+                 "Embeddings learn associations from their training text, including social biases; audit outcomes by group and don't use raw similarity alone for decisions about people",
+                 "The cosine formula has a bug",
+                 "The job description was too short"], 1,
+                "Embeddings reflect patterns in the text they learned from, good and bad. For high-stakes decisions, measure outcomes across groups, add human review, and avoid letting a similarity score decide on its own.",
+            ),
+            predict(
+                """
+                import numpy as np
+                onehot = np.eye(3)                   # cat, dog, car
+                cat, dog = np.array([0.9, 0.1]), np.array([0.8, 0.3])
+                cos = cat @ dog / (np.linalg.norm(cat) * np.linalg.norm(dog))
+                print(float(onehot[0] @ onehot[1]), round(float(cos), 2))
+                """, ["0.0 0.97", "1.0 0.97", "0.0 0.0", "0.5 0.75"], 0,
+                "Every pair of one-hot vectors is at right angles, so 'cat' is as unrelated to 'dog' as to 'car': similarity 0. Dense embeddings can place related words close together, here about 0.97.",
+            ),
+            fill(
+                "Normalise each document vector (each row) so a plain dot product gives cosine similarity. Fill the blank.",
+                """
+                import numpy as np
+                V = np.array([[3.0, 4.0], [6.0, 8.0], [0.0, 5.0]])
+                unit = V / np.linalg.norm(V, axis=____, keepdims=True)
+                print((unit @ unit[0]).round(2).tolist())
+                """,
+                ["1", "0", "None"], 0,
+                "`axis=1` takes each row's length, so every row becomes a unit vector and dot products become cosines: rows 0 and 1 point the same way (1.0). `axis=0` divides by column lengths, and `None` by one overall length, so the dots aren't cosines.",
+                expect="[1.0, 1.0, 0.8]",
             ),
         ],
     },
@@ -140,6 +229,55 @@ EXTRAS = {
                 """,
                 ["[100.0, 0.0]", "[80.4, 19.6]", "[50.0, 50.0]", "[19.6, 80.4]"], 1,
                 "Query 0 matches key 0 (score 1.41 vs 0), giving weights about 0.80 and 0.20, so it takes 80.4 from the values. Query 1 matches key 1 and gets the mirror image. Neither is one-hot: softmax keeps a share for every key.",
+            ),
+            scenario(
+                "You raise a model's context from 4,000 to 16,000 tokens and the attention layers run out of GPU memory, though the other layers are fine. Why?",
+                ["The vocabulary grew",
+                 "Attention scores form a sequence-by-sequence grid, so 4x the length means about 16x the score memory",
+                 "Longer inputs need more attention heads",
+                 "Feed-forward layers grow with the square of length"], 1,
+                "Every token attends to every other token, so the score matrix is n x n. Doubling length quadruples it. That's why long-context work uses tricks like memory-efficient attention kernels.",
+            ),
+            scenario(
+                "You train a small text generator. Training loss quickly drops near zero, but generated text is gibberish. You find the attention has no causal mask. What went wrong?",
+                ["The learning rate was too low",
+                 "Without the mask, each position could see the next token it was meant to predict, so it learned to copy instead of predict",
+                 "The model needs cross-attention",
+                 "Softmax should run over queries instead of keys"], 1,
+                "A decoder must only look left. The causal mask sets future scores to -inf so their weight is 0. Without it, training is an open-book test, and at generation time the 'answers' aren't there.",
+            ),
+            scenario(
+                "A speech-to-text model has an audio encoder and a text decoder. Where do the decoder's attention inputs come from when it looks at the audio?",
+                ["Queries, keys and values all from the audio",
+                 "Cross-attention: queries from the decoder's text states, keys and values from the encoder's audio states",
+                 "Queries from the audio, keys and values from the text",
+                 "It uses self-attention over the text only"], 1,
+                "In cross-attention, the side that is asking (the decoder) supplies queries, and the side being looked up (the encoder output) supplies keys and values. Self-attention takes all three from the same sequence.",
+            ),
+            predict(
+                """
+                import numpy as np
+                def softmax(z):
+                    e = np.exp(z - z.max())
+                    return e / e.sum()
+                scores = np.array([16.0, 8.0])   # q . k for two keys, d_k = 64
+                print(np.round(softmax(scores), 3).tolist(), np.round(softmax(scores / np.sqrt(64)), 3).tolist())
+                """, ["[1.0, 0.0] [0.731, 0.269]", "[0.731, 0.269] [1.0, 0.0]", "[0.667, 0.333] [0.667, 0.333]", "[1.0, 0.0] [1.0, 0.0]"], 0,
+                "Dot products grow with the vector size, and large scores make softmax almost one-hot, which kills gradients. Dividing by sqrt(d_k) = 8 brings them back to 2 and 1, giving a softer, trainable spread.",
+            ),
+            fill(
+                "The attention weights for one query are ready. Fill the blank to produce the output.",
+                """
+                import numpy as np
+                Q = np.array([[1.0, 0.0]])
+                K = np.array([[1.0, 0.0], [0.0, 1.0]])
+                V = np.array([[10.0], [20.0]])
+                w = np.array([[0.25, 0.75]])     # softmax over the 2 keys
+                print((w @ ____).tolist())
+                """,
+                ["V", "K", "Q"], 0,
+                "The weights say how much of each value to take: 0.25 x 10 + 0.75 x 20 = 17.5. Keys are only for scoring against the query; the output is a weighted mix of values.",
+                expect="[[17.5]]",
             ),
         ],
     },
@@ -189,6 +327,44 @@ EXTRAS = {
                  "Nothing is wrong"], 2,
                 "The position ids must count tokens along the sequence. With the batch size, shapes break, or worse, silently line up when batch size equals sequence length. Adding position vectors to token vectors is the standard approach.",
             ),
+            scenario(
+                "You need to sort 5 million support tickets a day into 12 categories on CPU servers. No text needs to be generated. Which transformer family fits best?",
+                ["A large decoder-only chat model",
+                 "A small encoder-only model (BERT-style) with a classification head",
+                 "An encoder-decoder translation model",
+                 "Any model, since they're all the same"], 1,
+                "Encoder-only models read the whole text in both directions and give a summary vector, ideal for classification, and small ones run fast on CPU. Decoder-only models shine at generating text, which isn't needed here.",
+            ),
+            scenario(
+                "Interview: 'If you remove all positional information from a transformer, what happens with \"dog bites man\" and \"man bites dog\"?'",
+                ["Nothing changes; attention already knows word order",
+                 "The model sees the same set of tokens either way, so it can't tell the two apart; attention by itself ignores order",
+                 "The model crashes because positions are required",
+                 "Only the first word's position is lost"], 1,
+                "Self-attention treats its input as an unordered set: shuffle the tokens and each token's output just moves with it. Positional embeddings (learned, sinusoidal or rotary) are what tell the model who did what to whom.",
+            ),
+            scenario(
+                "A 48-layer post-norm transformer keeps diverging early in training unless you use a very long warmup. What change commonly fixes this?",
+                ["Remove the residual connections",
+                 "Switch to pre-norm: apply layer norm before each sublayer, inside the residual branch",
+                 "Use BatchNorm instead of LayerNorm",
+                 "Remove the feed-forward layers"], 1,
+                "In pre-norm, the residual path stays a clean identity from input to output, which keeps gradients well behaved in deep stacks. Post-norm puts a norm on the main path after each addition, which is harder to train deep.",
+            ),
+            predict(
+                """
+                d_model, d_ff = 768, 3072
+                ffn = d_model * d_ff + d_ff + d_ff * d_model + d_model
+                print(ffn)
+                """, ["4722432", "4718592", "2359296", "589824"], 0,
+                "The feed-forward network is two linear layers: 768 → 3072 and back, each with its own biases. That's 2 x 768 x 3072 weights plus 3072 + 768 biases. In most transformers this part holds more parameters than attention.",
+            ),
+            concept("A transformer stacks 12 identical blocks. Do the 12 blocks share the same weights?",
+                    ["Yes, identical blocks means identical weights",
+                     "No. They have the same shape, but each block has its own weights",
+                     "Only the attention weights are shared",
+                     "Only the first and last block share weights"], 1,
+                    "'Identical' refers to the design: same layers, same sizes. Each block learns its own parameters, which is why parameter count grows with depth. A few research models share weights, but the standard transformer doesn't."),
         ],
     },
 
@@ -234,6 +410,51 @@ EXTRAS = {
                  "Nothing is wrong"], 0,
                 "Every pad position becomes a target, which wastes the loss on predicting padding and skews training. Use `labels[batch[\"attention_mask\"] == 0] = -100`. Hugging Face causal LMs shift labels internally, so manual shifting would misalign them.",
             ),
+            scenario(
+                "A support bot must answer from refund and delivery policies that change every week. The team plans to fine-tune a model on the policies each week. What do you suggest?",
+                ["Fine-tune weekly as planned; it's the only way to add knowledge",
+                 "Use RAG: retrieve the current policy text and put it in the prompt, so updates are instant and answers can cite the source",
+                 "Pretrain a new model from scratch every week",
+                 "Raise the temperature so it adapts"], 1,
+                "Facts that change often belong in retrieval, not in weights. Fine-tuning is slow to update, can blend old and new rules, and can't cite where an answer came from. Fine-tuning suits behaviour and format.",
+            ),
+            scenario(
+                "Your extraction prompt returns your company's strict JSON format correctly about 90% of the time, even with careful prompting. You have 8,000 good input-output examples. What's a reasonable next step?",
+                ["Add more capital letters to the prompt",
+                 "Fine-tune (for example with LoRA) on the examples so the format becomes the model's habit, and keep schema validation",
+                 "Use RAG to retrieve the JSON format",
+                 "Pretrain on the examples with masked language modelling"], 1,
+                "Consistent format and style are what fine-tuning teaches well, and thousands of examples is plenty. LoRA keeps it cheap. Validating the JSON in code still catches the rare miss.",
+            ),
+            scenario(
+                "You send 'What is the capital of Karnataka?' to a base pretrained model, not a chat model. It replies with more quiz questions instead of an answer. Why?",
+                ["The model doesn't know the answer",
+                 "A base model only learned to continue text, and quiz-like text often continues with more questions; instruction tuning is what teaches answering",
+                 "The temperature was zero",
+                 "The tokenizer split 'Karnataka' wrongly"], 1,
+                "Pretraining teaches next-token prediction on raw text. Instruction tuning on prompt-response pairs, and preference tuning after, teach the model to follow requests helpfully.",
+            ),
+            concept("Which task suits a BERT-style encoder better than a GPT-style decoder of similar size?",
+                    ["Writing a long story from a prompt",
+                     "Classifying a sentence or tagging each word, where seeing words on both sides helps",
+                     "Chatting with a user turn by turn",
+                     "Completing code line by line"], 1,
+                    "Encoders see the whole input at once, left and right, which helps understanding tasks like classification and tagging. Decoders see only the left side and are built to generate."),
+            fill(
+                "LoRA adds a small update `A @ B` to a frozen weight `W`. `B` starts at zero, so at step 0 the model is unchanged. Fill the blank.",
+                """
+                import numpy as np
+                x = np.array([[1.0, 2.0, 3.0, 4.0]])
+                W = np.eye(4)                    # frozen pretrained weight
+                A = np.full((4, 2), 0.5)         # trainable, rank 2
+                B = np.zeros((2, 4))             # trainable, starts at zero
+                y = x @ W + x @ A @ ____
+                print(y.ravel().tolist())
+                """,
+                ["B", "A.T", "W"], 0,
+                "The low-rank path goes x → A (4 to 2) → B (2 to 4). With B at zero, the output equals the original model's, so training starts from the pretrained behaviour. Using A.T would change outputs from the start.",
+                expect="[1.0, 2.0, 3.0, 4.0]",
+            ),
         ],
     },
 
@@ -278,6 +499,40 @@ EXTRAS = {
                  "Line 5: `rng.choice` can't sample from an array of indices",
                  "Nothing is wrong"], 1,
                 "After cutting to k tokens the remaining probabilities sum to less than 1, which `rng.choice` rejects. Renormalise with `p = probs[idx] / probs[idx].sum()`. Taking the last k of an ascending sort is correct: those are the largest.",
+            ),
+            scenario(
+                "Users complain your summariser's answers stop mid-sentence. Logs show the finish reason is 'length'. What's the fix?",
+                ["Lower the temperature",
+                 "The reply hit the max output tokens limit; raise it, or ask for a shorter summary",
+                 "Add a stop sequence",
+                 "The context window is full of the user's text, so switch to greedy decoding"], 1,
+                "A 'length' finish means generation was cut by the output token cap, not that the model chose to stop. Give it more room or ask for less. A stop sequence would only end it earlier.",
+            ),
+            scenario(
+                "A product-description generator with greedy decoding keeps producing loops like 'soft cotton, soft cotton, soft cotton'. What usually helps?",
+                ["Make it more greedy with beam size 1",
+                 "Sample with a moderate temperature and top-p (and optionally a repetition penalty) instead of always taking the top token",
+                 "Shorten the context window",
+                 "Remove the end-of-text token"], 1,
+                "Greedy decoding always takes the single most likely token, and once a phrase repeats it can keep reinforcing itself. Sampling from the top of the distribution breaks loops while staying sensible.",
+            ),
+            predict(
+                """
+                window, prompt_tokens, max_output = 8192, 7900, 500
+                print(min(max_output, window - prompt_tokens))
+                """, ["292", "500", "8192", "7900"], 0,
+                "Input and output share one context window. With 7,900 tokens of prompt, only 292 are left for the reply, however high you set the output limit. Some APIs reject the request instead of shortening it.",
+            ),
+            fill(
+                "Your app cuts the model's reply at a stop sequence. Fill the blank so this prints `Answer: 42`.",
+                """
+                raw = "Answer: 42\\n###\\nQuestion: what next?"
+                stop = "###"
+                print(raw.split(____)[0].strip())
+                """,
+                ["stop", "\"Question\"", "\"Answer\""], 0,
+                "Everything from the stop sequence on is dropped, and `strip()` removes the leftover newline. Splitting on 'Question' would leave '###' in the reply, and splitting on 'Answer' leaves nothing.",
+                expect="Answer: 42",
             ),
         ],
     },
