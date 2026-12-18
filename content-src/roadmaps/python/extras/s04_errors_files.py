@@ -281,3 +281,293 @@ EXTRAS = {
         ],
     },
 }
+
+
+# ---------------------------------------------------------------- more checks (Dec 2026)
+# Appended AFTER every existing check of each topic, so saved check ids (<topic>#c<n>) never move.
+
+_MORE = {
+    "err-exceptions": [
+        scenario(
+            "A worker does `if os.path.exists(path): data = open(path).read()`. Another process cleans that folder, and the worker still crashes now and then with FileNotFoundError. What's the better pattern?",
+            ["Check `exists` twice before opening",
+             "Just try to open it and catch FileNotFoundError (EAFP), because the file can vanish between the check and the open",
+             "Add `time.sleep(1)` after the check",
+             "Use `os.path.isfile` instead of `exists`"], 1,
+            "Look-before-you-leap leaves a gap between the check and the action, and another process can act in that gap. Trying and handling the error has no gap.",
+        ),
+        scenario(
+            "A `try` block wraps 30 lines and ends in `except KeyError: return \"user not found\"`. A typo in a different dict key on line 25 now also shows 'user not found'. What's the fix?",
+            ["Catch `Exception` instead",
+             "Keep the try body small: wrap only the one lookup that can legitimately miss",
+             "Add `else: raise` after the except",
+             "Use `except KeyError as e: pass`"], 1,
+            "A wide `try` catches errors you never meant to handle and gives them the wrong meaning. Put only the risky line inside, so other bugs still crash loudly.",
+        ),
+        predict(
+            """
+            def pay(amount):
+                try:
+                    if amount <= 0:
+                        raise ValueError("bad amount")
+                except ValueError as e:
+                    return f"rejected: {e}"
+                else:
+                    return "paid"
+                finally:
+                    print("audit", amount)
+            print(pay(0))
+            print(pay(50))
+            """,
+            ["audit 0\nrejected: bad amount\naudit 50\npaid",
+             "rejected: bad amount\naudit 0\npaid\naudit 50",
+             "audit 0\nrejected: bad amount\npaid",
+             "rejected: bad amount\npaid"], 0,
+            "`finally` runs on the way out, even when the block returns, and before the caller gets the value. So `audit` prints before the outer `print` shows the result. `else` runs only when nothing was raised.",
+        ),
+        fill(
+            "A parser must return None for bad text and for missing values. Fill the blank so this prints `[7, None, None]`.",
+            """
+            def parse(v):
+                try:
+                    return int(v)
+                except ____:
+                    return None
+            print([parse(x) for x in ["7", "x", None]])
+            """,
+            ["(ValueError, TypeError)", "ValueError", "ValueError or TypeError", "TypeError"], 0,
+            "To catch several types, give a tuple. Trap: `ValueError or TypeError` is just an expression that evaluates to `ValueError`, so the TypeError from `int(None)` escapes.",
+            expect="[7, None, None]",
+        ),
+    ],
+    "err-raise-custom": [
+        scenario(
+            "Your validation library raises `class BadEmailError(Exception)`. Apps that already handle bad input with `except ValueError:` don't catch it and crash. What's the best change?",
+            ["Ask every app to add `except BadEmailError`",
+             "Subclass the built-in: `class BadEmailError(ValueError)`, so old handlers catch it and new code can be specific",
+             "Raise a plain `ValueError` and drop the custom class",
+             "Subclass `BaseException` so nothing misses it"], 1,
+            "A custom error that's a kind of ValueError works with both old and new handlers. `BaseException` is for things like Ctrl+C and would slip past normal `except Exception` handlers.",
+        ),
+        scenario(
+            "A CSV import crashes with `ValueError: invalid literal for int() with base 10: 'NA'`, but there are 40,000 rows and no hint which one. You want to keep the original error and add the row number. What fits?",
+            ["`e.add_note(f\"row {n}\")` in an except block, then a bare `raise`",
+             "`raise ValueError(f\"row {n}\") from None`",
+             "`print(n)` before every row",
+             "Catch it and return an empty list"], 0,
+            "`add_note` (3.11+) attaches extra lines that show up in the traceback, and bare `raise` keeps the original type and traceback. `from None` would hide the real cause.",
+        ),
+        predict(
+            """
+            class PaymentError(Exception):
+                def __init__(self, order_id, reason):
+                    super().__init__(f"{order_id}: {reason}")
+                    self.order_id = order_id
+            try:
+                raise PaymentError("ORD7", "card declined")
+            except PaymentError as e:
+                print(e, e.order_id, e.args)
+            """,
+            ["ORD7: card declined ORD7 ('ORD7: card declined',)",
+             "ORD7 card declined ORD7 ('ORD7', 'card declined')",
+             "PaymentError ORD7 ()",
+             "Error: TypeError"], 0,
+            "Passing the message to `super().__init__` is what makes `str(e)` and `e.args` work. The extra attribute keeps the order id handy for code that handles it.",
+        ),
+        fill(
+            "A base exporter says subclasses must write their own `export`. Fill the blank so this prints `todo: subclasses must implement export`.",
+            """
+            class Exporter:
+                def export(self, rows):
+                    raise ____("subclasses must implement export")
+            try:
+                Exporter().export([])
+            except NotImplementedError as e:
+                print("todo:", e)
+            """,
+            ["NotImplementedError", "NotImplemented", "ValueError"], 0,
+            "`NotImplementedError` is the exception for 'not written yet'. Trap: `NotImplemented` is a special value for operator methods, not an exception, so calling it raises TypeError.",
+            expect="todo: subclasses must implement export",
+        ),
+    ],
+    "err-context-managers": [
+        scenario(
+            "Cleanup code removes a temp file that may already be gone: `try: os.remove(p)` / `except FileNotFoundError: pass`. A reviewer suggests a one-line `with`. Which one?",
+            ["`with open(p): os.remove(p)`",
+             "`with contextlib.suppress(FileNotFoundError): os.remove(p)`",
+             "`with contextlib.nullcontext(): os.remove(p)`",
+             "`with contextlib.closing(p): os.remove(p)`"], 1,
+            "`suppress` ignores just the listed exception types inside the block, which says exactly what you mean. `nullcontext` does nothing and wouldn't stop the error.",
+        ),
+        scenario(
+            "A unit test needs to check what `print_receipt()` prints, without changing that function. Which tool fits?",
+            ["`with contextlib.redirect_stdout(io.StringIO()) as buf:` then read `buf.getvalue()`",
+             "`with open(\"/dev/stdout\") as f:`",
+             "`with contextlib.suppress(print):`",
+             "Edit `print_receipt` to return its text instead"], 0,
+            "`redirect_stdout` swaps `sys.stdout` for the block and puts it back after, even if the test fails. That's the 'temporary state' use of a context manager.",
+        ),
+        predict(
+            """
+            class Swallow:
+                def __enter__(self):
+                    return 42
+                def __exit__(self, et, ev, tb):
+                    print("cleanup")
+                    return True
+            with Swallow() as v:
+                print(v)
+                1 / 0
+                print("after error")
+            print("still running")
+            """,
+            ["42\ncleanup\nstill running",
+             "42\ncleanup\nError: ZeroDivisionError",
+             "<__main__.Swallow object>\ncleanup\nstill running",
+             "42\nafter error\ncleanup\nstill running"], 0,
+            "`as` gets whatever `__enter__` returns, here 42. The error skips the rest of the block, `__exit__` runs, and because it returns True, the error is swallowed.",
+        ),
+        fill(
+            "`update` takes an optional lock. Fill the blank so a missing lock means 'no locking' and this prints `1 2`.",
+            """
+            from contextlib import nullcontext
+            import threading
+            def update(data, lock=None):
+                with lock or ____:
+                    data.append(1)
+                return len(data)
+            print(update([]), update([5], threading.Lock()))
+            """,
+            ["nullcontext()", "None", "nullcontext"], 0,
+            "`nullcontext()` is a context manager that does nothing, perfect for 'optional' cases. `None` isn't a context manager, and the class itself without brackets isn't one either.",
+            expect="1 2",
+        ),
+    ],
+    "files-text": [
+        scenario(
+            "The app saves `config.json` by opening it with `\"w\"` and writing. A power cut mid-write left a half file, and now the app won't start. What's the safer way to save?",
+            ["Write with `\"a\"` instead of `\"w\"`",
+             "Write to a temp file in the same folder, then `os.replace(tmp, target)`",
+             "Call `f.flush()` after each line",
+             "Save the file twice in a row"], 1,
+            "`os.replace` swaps the file in one step, so readers see either the old file or the new one, never half of one. Flushing doesn't help if the crash happens between flushes.",
+        ),
+        scenario(
+            "A long-running bot appends to `bot.log`. In another terminal, `tail -f bot.log` shows nothing for minutes, then a big burst. Why?",
+            ["`tail` only refreshes every few minutes",
+             "Writes are buffered in memory first. Call `f.flush()` after important lines, or open with `buffering=1` for line buffering in text mode",
+             "Appending is slower than writing",
+             "The log file needs `encoding=\"ascii\"`"], 1,
+            "Python collects small writes in a buffer and writes them in chunks. Flushing pushes them to the OS now. `os.fsync` goes further and forces them onto the disk.",
+        ),
+        predict(
+            r"""
+            import io
+            f = io.StringIO("roll,mark\n101,88\n102,91\n")
+            header = f.readline()
+            pos = f.tell()
+            rows = f.readlines()
+            f.seek(pos)
+            print(repr(header), len(rows), f.readline().strip())
+            """,
+            [r"'roll,mark\n' 2 101,88", "'roll,mark' 2 101,88", r"'roll,mark\n' 3 roll,mark", r"'roll,mark\n' 2 "], 0,
+            "`readline` keeps the newline. `tell` saves the position after the header, `readlines` reads to the end, and `seek` jumps back so the next `readline` gives the first data row again.",
+        ),
+        order(
+            "Save a config safely with an atomic replace. Arrange the lines so it prints `['config.json']` (only the final file is left in the folder).",
+            ["import os, tempfile",
+             "folder = tempfile.mkdtemp()",
+             'target = os.path.join(folder, "config.json")',
+             'tmp = target + ".tmp"',
+             'with open(tmp, "w", encoding="utf-8") as f:',
+             """    f.write('{"theme": "dark"}')""",
+             "os.replace(tmp, target)",
+             "print(sorted(os.listdir(folder)))"],
+            "Write everything to the temp file and let `with` close it, then swap it into place. `os.replace` moves the temp file, so only `config.json` remains.",
+            expect="['config.json']",
+        ),
+    ],
+    "files-pathlib": [
+        scenario(
+            "`invoice.py` reads `Path(\"templates/invoice.html\")`. It works when you run it from the project folder, but the cron job (which starts in your home folder) fails with FileNotFoundError. What's the fix?",
+            ["Tell cron to run as root",
+             "Build the path from the script's own location: `Path(__file__).resolve().parent / \"templates\" / \"invoice.html\"`",
+             "Use `os.path.join(\"templates\", \"invoice.html\")`",
+             "Copy the templates folder into your home folder"], 1,
+            "Relative paths are resolved against the working directory, which depends on how the program was started. Anchoring on `__file__` makes it point next to your code every time.",
+        ),
+        scenario(
+            "A nightly export does `Path(\"exports/2026/dec\").mkdir()`. The first night it fails with FileNotFoundError (no `exports/2026`), and after a manual fix, the next night fails with FileExistsError. What's the right call?",
+            ["`mkdir(parents=True, exist_ok=True)`",
+             "`mkdir(mode=0o777)`",
+             "`touch()` instead of `mkdir()`",
+             "Wrap it in `try/except OSError: pass`"], 0,
+            "`parents=True` creates missing parent folders and `exist_ok=True` makes a re-run harmless. Catching every OSError would also hide real problems like a full disk.",
+        ),
+        predict(
+            """
+            from pathlib import PurePosixPath as P
+            p = P("/home/asha/photos/trip.jpg")
+            print(p.parts[1], p.parents[1], p.with_stem("trip_small").name, p.anchor)
+            """,
+            ["home /home/asha trip_small.jpg /", "/ /home/asha/photos trip_small.jpg /", "home /home/asha/photos trip_small /home", "home /home trip_small.jpg /"], 0,
+            "`parts` starts with the root `/`, so index 1 is `home`. `parents[0]` is the folder holding the file, and `parents[1]` is one level up. `with_stem` swaps the name and keeps `.jpg`.",
+        ),
+        fill(
+            "Find every CSV under a reports folder, including subfolders. Fill the blank so this prints `['a.csv', 'b.csv']`.",
+            """
+            import tempfile
+            from pathlib import Path
+            root = Path(tempfile.mkdtemp())
+            (root / "2026" / "dec").mkdir(parents=True)
+            for name in ["2026/a.csv", "2026/dec/b.csv", "notes.txt"]:
+                (root / name).write_text("x", encoding="utf-8")
+            print(sorted(p.name for p in root.____("*.csv")))
+            """,
+            ["rglob", "glob", "iterdir"], 0,
+            "`rglob` searches every subfolder. `glob(\"*.csv\")` only looks at the top level, where there are no CSVs. `iterdir` takes no pattern.",
+            expect="['a.csv', 'b.csv']",
+        ),
+    ],
+    "files-json-csv": [
+        scenario(
+            "An API does `json.dumps(order)` and crashes with `TypeError: Object of type datetime is not JSON serializable`. What's a clean fix?",
+            ["Remove all dates from orders",
+             "Pass `default=` a function that turns datetimes into ISO strings, like `lambda o: o.isoformat()`",
+             "Use `pickle.dumps` instead",
+             "Wrap the dict in `str()` before dumping"], 1,
+            "JSON only knows a few types. `default=` is called for anything else, so you decide how it's written. ISO 8601 strings are the usual choice for dates.",
+        ),
+        scenario(
+            "A teammate wants users to upload their saved settings as pickle files, because 'it handles any Python object'. What's the problem?",
+            ["Pickle files are too large",
+             "Loading a pickle can run arbitrary code, so an uploaded file could take over the server. Use JSON for anything from users",
+             "Pickle doesn't support dicts",
+             "Nothing, pickle is the standard for settings"], 1,
+            "Unpickling can call any function the file asks for. Only unpickle data you created and trust. `json.loads` only builds plain data and is safe on untrusted input.",
+        ),
+        predict(
+            r"""
+            import csv, io
+            data = io.StringIO("item,qty\npen,3\nink,2\n")
+            rows = list(csv.DictReader(data))
+            print(rows[0]["qty"] * 2, sum(int(r["qty"]) for r in rows))
+            """,
+            ["33 5", "6 5", "33 32", "Error: TypeError"], 0,
+            "Every CSV field comes back as a string, so `\"3\" * 2` repeats it to `\"33\"`. Convert types yourself, like `int(r[\"qty\"])`, before doing maths.",
+        ),
+        fill(
+            "Save a Hindi city name so the JSON file stays readable. Fill the blank so this prints `{\"city\": \"पुणे\"}`.",
+            """
+            import json
+            print(json.dumps({"city": "पुणे"}, ____))
+            """,
+            ["ensure_ascii=False", "indent=0", "sort_keys=True"], 0,
+            "By default, `json.dumps` escapes every non-ASCII character as `\\uXXXX`. `ensure_ascii=False` keeps the real letters. Still write the file with `encoding=\"utf-8\"`.",
+            expect='{"city": "पुणे"}',
+        ),
+    ],
+}
+
+for _tid, _checks in _MORE.items():
+    EXTRAS.setdefault(_tid, {}).setdefault("checks", []).extend(_checks)

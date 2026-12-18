@@ -78,4 +78,8 @@ describe("searchTopics", () => {
       for (const h of searchTopics(q, { limit: 50 })) expect(whys.has(h.snippet)).toBe(false);
     }
   });
+
+  it("puts the topic named by the most telling word first", () => {
+    expect(searchTopics("pandas groupby")[0].title.toLowerCase()).toContain("groupby");
+  });
 });

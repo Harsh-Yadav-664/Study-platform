@@ -5,7 +5,7 @@ import { requireEnrolledUser } from "@/server/page-auth";
 import { PUBLIC_PATHS } from "@/server/views";
 
 export default async function SettingsPage() {
-  const { user, enrollment } = await requireEnrolledUser();
+  const { user, enrollment } = await requireEnrolledUser("/settings");
   return (
     <>
       <div className="mx-auto max-w-[860px] px-5 md:px-8 pt-6">

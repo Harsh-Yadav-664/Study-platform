@@ -335,3 +335,430 @@ EXTRAS = {
         ],
     },
 }
+
+
+# ---------------------------------------------------------------- more checks (Dec 2026)
+# Appended AFTER every existing check of each topic, so saved check ids (<topic>#c<n>) never move.
+
+_MORE = {
+    "basics-variables": [
+        scenario(
+            "A quiz script starts with `input = input(\"Your name: \")`. Later, `age = input(\"Your age: \")` crashes with `TypeError: 'str' object is not callable`. What happened?",
+            ["`input()` can only be called once per program",
+             "The first line rebound the name `input` to a string, hiding the built-in function",
+             "Python needs `import input` before using it twice",
+             "The second prompt has a typo in the quotes"], 1,
+            "Names are just labels. After the first line, `input` points to the user's name, not the function. Use a different name like `name`, and never reuse built-in names such as `input`, `list` or `sum`.",
+        ),
+        scenario(
+            "Your API has `def set_age(age: int):` and stores what it gets. A mobile app sends `\"25\"` as a string. Later `age + 1` crashes somewhere else. Why didn't the type hint stop it?",
+            ["Type hints only work after you run `pip install typing`",
+             "Python checks hints only for built-in types like int",
+             "Hints are notes for people and tools. Python doesn't check them at runtime, so validate or convert input yourself",
+             "The hint should be `age: int = 0`, then Python enforces it"], 2,
+            "Type hints are stored, not enforced. A checker like mypy can catch mistakes in your own code, but data from outside still needs `int(...)` or a validator at the edge.",
+        ),
+        predict(
+            """
+            a = b = 5
+            a += 1
+            print(a, b)
+            del a
+            print(b, a)
+            """,
+            ["6 5\nError: NameError", "6 6\nError: NameError", "6 5\n5 None", "6 6\n6 6"], 0,
+            "Both names start on the same int, but `a += 1` makes a new int and moves only `a`. `del a` removes the name, so the second print raises NameError. Python builds all the print arguments first, so nothing from that line shows.",
+        ),
+        fill(
+            "A refund flips who paid whom. Fill the blank so this prints `Ravi <- Asha`.",
+            """
+            sender, receiver = "Asha", "Ravi"
+            ____ = receiver, sender
+            print(sender, "<-", receiver)
+            """,
+            ["sender, receiver", "receiver, sender", "(sender)", "sender"], 0,
+            "The right side is built first as a tuple `(\"Ravi\", \"Asha\")`, then unpacked into the names on the left. That's the one-line swap. With `receiver, sender` on the left, nothing changes.",
+            expect="Ravi <- Asha",
+        ),
+    ],
+    "basics-numbers": [
+        scenario(
+            "A billing app shows `round(2.675, 2)` as `2.67`, and a customer says it should be `2.68`. What's really going on?",
+            ["`round` has a bug for numbers ending in 5",
+             "2.675 is stored as a float just below 2.675, so it rounds down. Use `Decimal(\"2.675\")` with ROUND_HALF_UP for money",
+             "`round` always rounds down when given 2 digits",
+             "The value must be converted to a string first"], 1,
+            "Floats are binary approximations, and the closest one to 2.675 is 2.67499999... The rounding is right for the number Python actually holds. `Decimal` built from a string keeps the exact value and lets you choose the rounding rule.",
+        ),
+        scenario(
+            "A cleaning step does `if value == float(\"nan\"): continue` to skip missing strike rates. Missing values still reach the model. Why?",
+            ["`float(\"nan\")` raises an error, so the check never runs",
+             "NaN never equals anything, not even another NaN. Use `math.isnan(value)`",
+             "You must write `value is nan` with a lowercase constant",
+             "NaN is only equal to itself inside a list"], 1,
+            "By the floating-point rules, any comparison with NaN using `==` is False. `math.isnan()` is the reliable test. `is` won't work either, because each `float(\"nan\")` call can make a new object.",
+        ),
+        predict(
+            "print(divmod(-7, 3), pow(3, 4, 5), 0x1F, abs(-2.5))",
+            ["(-2, -1) 1 31 2.5", "(-3, 2) 1 31 2.5", "(-3, 2) 81 31 2.5", "(-2, -1) 1 1F 2.5"], 1,
+            "`divmod` uses floor division, so -7 // 3 is -3 and the remainder is 2 (since -3 * 3 + 2 = -7). `pow(3, 4, 5)` is 81 % 5 = 1. `0x1F` is just 31 written in hex.",
+        ),
+        fill(
+            "An order system stores prices in integer paise to avoid float errors. Fill the blank so this prints `₹599.97`.",
+            """
+            price_paise = 19999
+            total = price_paise * 3
+            rupees, paise = ____
+            print(f"₹{rupees}.{paise:02d}")
+            """,
+            ["divmod(total, 100)", "total / 100, total % 100", "total // 100, total / 100", "divmod(total, 10)"], 0,
+            "`divmod(59997, 100)` gives `(599, 97)` in one step, both exact ints. Using `/` brings back floats, which breaks the `:02d` format or prints the wrong digits.",
+            expect="₹599.97",
+        ),
+    ],
+    "basics-bool-none": [
+        scenario(
+            "A settings API returns `{\"is_active\": \"false\"}` (a string). Your code does `if data[\"is_active\"]: send_reminders()`. Inactive users keep getting reminders. Why?",
+            ["JSON strings are always converted to booleans automatically",
+             "Any non-empty string is truthy, including \"false\". Compare it explicitly or parse it to a real bool",
+             "`if` treats the word \"false\" specially only in lowercase",
+             "The dict lookup returns None, which is truthy"], 1,
+            "Truthiness only looks at emptiness for strings. `\"false\"` has 5 characters, so it's True. Check `data[\"is_active\"] == \"true\"`, or better, fix the API to send a real JSON `false`.",
+        ),
+        scenario(
+            "A teammate writes `if scores == None:` where `scores` is sometimes a NumPy array. It crashes with 'The truth value of an array ... is ambiguous'. What should it be?",
+            ["`if scores == None == True:`",
+             "`if not scores:`",
+             "`if scores is None:`",
+             "`if bool(scores) == None:`"], 2,
+            "`==` asks the object how to compare, and an array answers with another array, not a bool. `is None` checks identity, which can't be overridden and is always a plain True or False.",
+        ),
+        predict(
+            'print(any([0, None, "0"]), all(["a", 0]), bool(" "), [] or None)',
+            ["True False True None", "False False False []", "True False False None", "False True True []"], 0,
+            "`\"0\"` is a non-empty string, so it's truthy and `any` is True. `all` hits `0` and gives False. A single space is still a character. `[] or None` returns the last value it checked, `None`.",
+        ),
+        order(
+            "An order-return report must flag orders where more than 20% of items came back. Some orders have 0 items. Arrange the lines so it prints `A1 ok` then `B2 flag` without dividing by zero.",
+            ['orders = [("A1", 0, 0), ("B2", 4, 1)]',
+             "for oid, total, returned in orders:",
+             "    if total and returned / total > 0.2:",
+             '        print(oid, "flag")',
+             "    else:",
+             '        print(oid, "ok")'],
+            "`and` stops as soon as it sees a falsy value. When `total` is 0, the division never runs. Put the zero check first, or it's too late.",
+            expect="A1 ok\nB2 flag",
+        ),
+    ],
+    "basics-operators": [
+        scenario(
+            "An uploader reads a file with `while chunk := f.read(4096) != b\"\":` and sends `chunk`. The server receives `True` again and again instead of file data. What's wrong?",
+            ["`f.read` returns booleans in binary mode",
+             "`:=` has the lowest precedence, so `chunk` gets the result of the `!=` comparison. Write `while (chunk := f.read(4096)) != b\"\":`",
+             "The walrus operator can't be used in a while loop",
+             "4096 is too large a chunk size"], 1,
+            "Python groups the comparison first, then assigns its result. Brackets around the walrus part fix it. Even simpler: `while chunk := f.read(4096):`, since an empty bytes object is falsy.",
+        ),
+        scenario(
+            "An SMS service checks `if number in blocked` for 1 lakh messages, where `blocked` is a list of 1 lakh numbers. It takes minutes. What's the fix?",
+            ["Sort the list first, `in` then becomes instant",
+             "Use `blocked.count(number) > 0` instead",
+             "Convert `blocked` to a set once, before the loop",
+             "Use `is` instead of `in`, it's faster"], 2,
+            "`in` on a list checks items one by one, so this is about 10 billion comparisons. A set uses hashing, so each check is about one step. Sorting alone doesn't change how `in` works on a list.",
+        ),
+        fill(
+            "An app stores permissions as bit flags. Fill the blank so this prints `False True` (the user can read and share, but not write).",
+            """
+            READ, WRITE, SHARE = 1, 2, 4
+            perms = READ | SHARE
+            print(bool(perms ____ WRITE), bool(perms & SHARE))
+            """,
+            ["&", "|", "^", "and"], 0,
+            "`&` keeps only the bits both numbers share. 5 & 2 is 0, so WRITE isn't set. `|` and `^` add bits, and `and` just returns 2. All three wrongly print True.",
+            expect="False True",
+        ),
+    ],
+    "basics-strings": [
+        scenario(
+            "An app lists invoices sorted by file name: `invoice_1.pdf`, `invoice_10.pdf`, `invoice_2.pdf`. The accountant wants 1, 2, ..., 10. What's going on?",
+            ["Python's sort is broken for file names",
+             "Strings compare character by character, and '1' comes before '2'. Sort with a key that pulls out the number",
+             "The files must be renamed to uppercase",
+             "`sorted` needs `reverse=True` for numbers"], 1,
+            "String comparison is by code point, one character at a time, so `\"10\"` < `\"2\"`. A key like `int(name.split(\"_\")[1].split(\".\")[0])` sorts by the real number. Zero-padded names (`invoice_02`) also work.",
+        ),
+        scenario(
+            "On Windows, `open(\"C:\\new\\test.txt\")` fails, and the error shows a strange path with a line break in it. Why?",
+            ["Windows paths can't be used in Python",
+             "`\\n` and `\\t` are escape sequences, so the string holds a newline and a tab. Use a raw string `r\"C:\\new\\test.txt\"` or forward slashes",
+             "The path needs double quotes inside single quotes",
+             "`open` only accepts relative paths"], 1,
+            "In a normal string, a backslash starts an escape. A raw string keeps backslashes as typed. Forward slashes also work on Windows, and pathlib avoids the problem completely.",
+        ),
+        predict(
+            """
+            s = "UPI-2026"
+            print(s[-4:], s[:3].lower(), repr(s[4:2]), "-" in s, ord("A"), chr(98))
+            """,
+            ["2026 upi '' True 65 b", "2026 upi '0' True 65 b", "-2026 upi '' True 65 b", "Error: IndexError"], 0,
+            "`s[-4:]` is the last four characters. A slice whose start is after its stop is just empty, never an error. `ord` gives a character's code number and `chr` goes back: 98 is `b`.",
+        ),
+        fill(
+            "An OTP arrives as a list of digit strings. Fill the blank so this prints `9876 4`.",
+            """
+            digits = ["9", "8", "7", "6"]
+            pin = ____
+            print(pin, len(pin))
+            """,
+            ['"".join(digits)', '" ".join(digits)', "str(digits)", 'digits.join("")'], 0,
+            "`sep.join(items)` glues strings together with `sep` between them, and an empty separator means nothing between. `str(digits)` gives the list's text with brackets and quotes. `join` is a string method, not a list method.",
+            expect="9876 4",
+        ),
+    ],
+    "basics-string-methods": [
+        scenario(
+            "You parse log headers like `Time: 10:30` with `key, value = line.split(\":\")`. It crashes with `ValueError: too many values to unpack`. What's the fix?",
+            ["Use `line.split(\":\", 1)` or `line.partition(\":\")` so only the first colon splits",
+             "Use `line.strip(\":\")` before splitting",
+             "Use `line.replace(\":\", \"\")` first",
+             "Wrap it in `try` and skip lines with a time"], 0,
+            "`split(\":\")` cuts at every colon, giving three parts here. `maxsplit=1` stops after the first cut, and `partition` always gives exactly three parts: before, separator, after.",
+        ),
+        scenario(
+            "An OTP form checks `code.isdigit()` and then calls `int(code)`. A user pastes `²³⁴⁵` and the server crashes with ValueError. What should the check be?",
+            ["`code.isnumeric()`",
+             "`code.isdecimal()`, which only accepts the digits `int()` can read",
+             "`code.isalnum()`",
+             "`code.isdigit() and code.isalpha()`"], 1,
+            "Superscripts count as digits for `isdigit`, but `int()` can't read them. `isdecimal` is the strict one. `isnumeric` is even looser: it accepts things like `½`.",
+        ),
+        predict(
+            'print("ab,cd,,ef".split(","), "  a  b ".split(), "x".zfill(3), f"{7:03d}")',
+            ["['ab', 'cd', '', 'ef'] ['a', 'b'] 00x 007",
+             "['ab', 'cd', 'ef'] ['a', 'b'] 00x 007",
+             "['ab', 'cd', '', 'ef'] ['', 'a', '', 'b', ''] x00 007",
+             "['ab', 'cd', 'ef'] ['a', 'b'] x00 700"], 0,
+            "With a separator, `split` keeps empty pieces between two commas. With no argument, it splits on runs of whitespace and drops empties. `zfill` pads on the left with zeros.",
+        ),
+        fill(
+            "A train booking page shows the fare with a thousands comma and two decimals. Fill the blank so this prints `Fare: ₹1,234.50`.",
+            """
+            fare = 1234.5
+            print(f"Fare: ₹{fare____}")
+            """,
+            [":,.2f", ":.2", ":,", ":2f"], 0,
+            "`,` adds the thousands separator and `.2f` means two digits after the point. `:.2` alone means 2 significant digits, giving `1.2e+03`. `:2f` is a width of 2, not a precision.",
+            expect="Fare: ₹1,234.50",
+        ),
+    ],
+    "basics-io": [
+        scenario(
+            "A coding problem gives two numbers on one line, like `3 4`. Your solution does `a = int(input())` and crashes with `ValueError: invalid literal for int() with base 10: '3 4'`. What's the fix?",
+            ["`a, b = map(int, input().split())`",
+             "`a, b = int(input()), int(input())`",
+             "`a = int(input().strip())`",
+             "`a = float(input())`"], 0,
+            "`input()` returns the whole line as one string. `split()` breaks it into pieces and `map(int, ...)` converts each. Reading twice would wait for a second line that never comes.",
+        ),
+        scenario(
+            "A long job prints progress dots with `print(\".\", end=\"\")`. Users see nothing for minutes, then all the dots at once. What's happening?",
+            ["`end=\"\"` stops print from writing anything",
+             "Output is buffered until a newline. Add `flush=True` to show each dot right away",
+             "Dots are hidden characters in most terminals",
+             "print needs `sep=\"\"` as well"], 1,
+            "The terminal output is usually flushed at each newline. With no newline, the dots wait in a buffer. `flush=True` pushes them out immediately.",
+        ),
+        predict(
+            'print(int(float(" 4.9 ")), str(4.0), int("4.5"))',
+            ["4 4.0 4", "5 4.0 4", "Error: ValueError", "4 4.0\nError: ValueError"], 2,
+            "`int(\"4.5\")` can't read a decimal string, so it raises. Python works out every argument before print runs, so nothing is printed at all. `int(float(...))` is the two-step way, and it cuts toward zero, giving 4.",
+        ),
+        order(
+            "Arrange a retry loop that keeps asking until it gets a positive whole number. (Input is simulated with an iterator.) It should print `age 21`.",
+            ['answers = iter(["abc", "-2", "21"])',
+             "while True:",
+             "    try:",
+             "        age = int(next(answers))",
+             "    except ValueError:",
+             "        continue",
+             "    if age > 0:",
+             "        break",
+             'print("age", age)'],
+            "Bad text raises ValueError, so `continue` asks again. A number that converts still has to pass the range check before `break` ends the loop. `-2` converts fine but fails the check.",
+            expect="age 21",
+        ),
+    ],
+    "basics-conditions": [
+        scenario(
+            "A refund function is five `if` levels deep: order exists, then paid, then not shipped, then within 7 days, then refund. Reviewers find it hard to read. What's the cleanest rewrite?",
+            ["Combine all five checks into one long `if` with `and`",
+             "Guard clauses: check each failing case first and `return` early, then do the refund at the end",
+             "Replace each `if` with a `while` loop",
+             "Wrap the whole thing in `try/except`"], 1,
+            "Guard clauses deal with each 'no' case up front and leave the happy path flat at the bottom. One giant `and` hides which check failed, so you can't give a clear message.",
+        ),
+        scenario(
+            "An exam portal shows 'Result pending' for a student who scored 0. The code is `if not marks: show_pending()`. What's the fix?",
+            ["`if marks == False:`",
+             "`if marks is None:` because only a missing result should be pending",
+             "`if not marks and marks != 0:`, and keep the rest",
+             "`if len(marks) == 0:`"], 1,
+            "`not marks` is True for 0, because 0 is falsy. A real score of zero isn't missing. Test exactly the case you mean: `is None`.",
+        ),
+        scenario(
+            "A chat bot handles commands like `[\"move\", x, y]`, `[\"say\", text]` and `[\"quit\"]` with a long chain of `if cmd[0] == ... and len(cmd) == ...`. Which Python 3.10+ feature fits best?",
+            ["`match cmd:` with `case [\"move\", x, y]:` patterns",
+             "A `while` loop over the command",
+             "A conditional expression on one line",
+             "`try/except IndexError` around each branch"], 0,
+            "`match/case` checks the shape and pulls out the parts in one go: `case [\"move\", x, y]` only matches a 3-item list starting with \"move\" and binds `x` and `y`.",
+        ),
+        predict(
+            """
+            x = 5
+            y = x * 2 if x > 3 else 0 + 1
+            print(y)
+            print("big" if x > 10 else "mid" if x > 3 else "small")
+            """,
+            ["10\nmid", "11\nmid", "10\nsmall", "1\nbig"], 0,
+            "The conditional expression has very low precedence, so `0 + 1` is the whole else part, not added to the result. Chained ones group from the right: `\"big\" if ... else (\"mid\" if ... else \"small\")`.",
+        ),
+        fill(
+            "A ticket counter uses a dict instead of an elif chain. Unknown coaches cost 0. Fill the blank so this prints `0`.",
+            """
+            fares = {"sleeper": 450, "3A": 1200, "2A": 1750}
+            coach = "general"
+            print(fares____)
+            """,
+            [".get(coach, 0)", "[coach]", ".get(coach)", ".get(0, coach)"], 0,
+            "`.get(key, default)` returns the default when the key is missing. Square brackets raise KeyError, and `.get` without a default gives `None`.",
+            expect="0",
+        ),
+    ],
+    "basics-loops": [
+        scenario(
+            "A teammate worries that `for i in range(1_000_000_000):` will build a list of a billion numbers and run out of memory. Are they right?",
+            ["Yes, `range` builds the full list first",
+             "No, `range` is lazy: it stores start, stop and step and makes each number when needed",
+             "Yes, unless you wrap it in `list()`",
+             "No, because Python caps range at one million"], 1,
+            "In Python 3, `range` is a small object that works out each value on demand, so its memory size is tiny. Wrapping it in `list()` is what would actually build the billion items.",
+        ),
+        scenario(
+            "A paginated API returns a list of orders for each page, and an empty list when there are no more. You don't know how many pages there are. Which loop fits?",
+            ["`for page in range(100):`, and hope it's enough",
+             "`while batch := fetch(page):` process it, then `page += 1`",
+             "`for batch in fetch(page):`",
+             "`while True:` with no exit, the API stops it"], 1,
+            "`while` is for an unknown number of rounds. The walrus fetches and tests in one line, and an empty list is falsy, so the loop ends by itself. A fixed `range` either stops early or wastes calls.",
+        ),
+        predict(
+            """
+            for i, ch in enumerate(reversed("abc")):
+                pass
+            print(i, ch)
+            """,
+            ["2 a", "2 c", "3 a", "Error: NameError"], 0,
+            "The loop variables stay alive after the loop and keep their last values. `reversed(\"abc\")` gives c, b, a, so the last pair is `(2, \"a\")`.",
+        ),
+        fill(
+            "Print players who scored a fifty. Fill the blank so this prints `Virat 82`.",
+            """
+            runs = {"Rohit": 45, "Virat": 82, "Gill": 12}
+            for name, r in ____:
+                if r >= 50:
+                    print(name, r)
+            """,
+            ["runs.items()", "runs", "runs.values()", "enumerate(runs)"], 0,
+            "`.items()` gives `(key, value)` pairs, so both names unpack. Looping over the dict itself gives only keys, and unpacking \"Rohit\" into two names fails.",
+            expect="Virat 82",
+        ),
+    ],
+    "basics-control-extras": [
+        scenario(
+            "A health check runs `for s in servers: if not ping(s): break` with `else: print(\"all healthy\")`. A config bug leaves `servers` empty, and the dashboard says 'all healthy'. Why?",
+            ["`for-else` runs the else only when the loop body runs at least once",
+             "A `for` loop's else runs whenever no `break` happened, and an empty loop never breaks",
+             "`ping` returns True for empty input",
+             "The else belongs to the `if`, not the `for`"], 1,
+            "The loop's else means 'finished without break'. Zero rounds still counts as finished. Check `if not servers:` first and treat that as an error.",
+        ),
+        scenario(
+            "A cleanup helper has `return` inside its `finally:` block. A database error inside `try` never shows up in the logs, and the function just returns normally. What's going on?",
+            ["`finally` doesn't run when an exception happens",
+             "A `return` (or `break`/`continue`) inside `finally` throws away the exception that was in flight. Move the return out of `finally`",
+             "Database errors are always silent in Python",
+             "The exception is saved and raised on the next call"], 1,
+            "When `finally` leaves with return, break or continue, the pending exception is dropped silently. Python 3.14 warns about this (PEP 765). Keep `finally` for cleanup only.",
+        ),
+        fill(
+            "A loader skips a file it can't read but must always close each file. Fill the blank so the output shows `load` for the two good files and `close` for all three.",
+            """
+            for f in ["a.csv", "bad", "c.csv"]:
+                try:
+                    if f == "bad":
+                        ____
+                    print("load", f)
+                finally:
+                    print("close", f)
+            """,
+            ["continue", "break", "pass"], 0,
+            "`continue` skips the rest of that round, but `finally` still runs on the way out. `break` would stop the whole loop after `bad`, and `pass` does nothing, so `bad` would be loaded.",
+            expect="load a.csv\nclose a.csv\nclose bad\nload c.csv\nclose c.csv",
+        ),
+    ],
+    "basics-style": [
+        scenario(
+            "You paste a function from a website into your file. Running it gives `TabError: inconsistent use of tabs and spaces in indentation`, though it looks fine. What's the fix?",
+            ["Add more spaces until it lines up",
+             "Convert the indentation to 4 spaces (your editor or a formatter like ruff can do it)",
+             "Wrap the function in `try/except TabError`",
+             "Change the file extension to `.pyw`"], 1,
+            "A tab and some spaces can look the same but mean different things to Python. PEP 8 says use spaces only. Let the editor or formatter convert everything at once.",
+        ),
+        scenario(
+            "In a timetable app you want a parameter for a school class like `10B`, and you try `def schedule(class):`. It's a SyntaxError. What does PEP 8 suggest?",
+            ["`def schedule(Class):`",
+             "`def schedule(class_):`, with a trailing underscore to dodge the keyword",
+             "`def schedule(__class__):`",
+             "`def schedule(_class):`"], 1,
+            "`class` is a keyword, so it can't be a name. PEP 8's rule is a trailing underscore. A leading underscore means 'internal', and double-underscore names belong to Python. `school_class` is also a fine choice.",
+        ),
+        scenario(
+            "A CSV reader has `next(reader)` on line 12. Which comment above it helps a future reader most?",
+            ["`# call next on reader`",
+             "`# skip the header row, the export always has one`",
+             "`# line 12`",
+             "`# TODO`"], 1,
+            "The code already says *what* it does. A good comment says *why*, which the code can't. Comments that repeat the code just get stale.",
+        ),
+        predict(
+            '''
+            def f():
+                x = 1
+                """Not a docstring."""
+                return x
+            print(f.__doc__, f())
+            ''',
+            ["None 1", "Not a docstring. 1", "Error: SyntaxError", " 1"], 0,
+            "A docstring must be the first statement in the body. A string anywhere else is just an expression that does nothing, so `__doc__` stays `None`.",
+        ),
+        fill(
+            "A greeting helper should use 'guest' only when no name was passed, and keep an empty string as given. Fill in the PEP 8 way so this prints `Hi guest 'Hi '`.",
+            """
+            def greet(name=None):
+                if name ____:
+                    name = "guest"
+                return f"Hi {name}"
+            print(greet(), repr(greet("")))
+            """,
+            ["is None", "in (None, '')", "is not None", "== False"], 0,
+            "PEP 8 says compare to `None` with `is`. It catches only the missing case, so `\"\"` stays as given. `in (None, '')` also replaces the empty string, and `== False` never matches None.",
+            expect="Hi guest 'Hi '",
+        ),
+    ],
+}
+
+for _tid, _checks in _MORE.items():
+    EXTRAS.setdefault(_tid, {}).setdefault("checks", []).extend(_checks)

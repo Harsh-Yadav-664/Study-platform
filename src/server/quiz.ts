@@ -1,11 +1,10 @@
-import { randomBytes } from "node:crypto";
 import { allTopics, checkId, hasRoadmap, stages, type TopicWithStage } from "@/content/roadmap";
 import type { CheckKind } from "@/content/roadmap/schema";
 import type { TrackId } from "@/content/tracks";
 import * as rs from "@/server/learner/roadmapStore";
 import * as store from "@/server/learner/store";
 import { recallDue } from "@/server/learner/studyPlan";
-import { shuffled, toPublicCheck, type PublicCheck } from "@/server/roadmap";
+import { newSeed, shuffled, toPublicCheck, type PublicCheck } from "@/server/roadmap";
 
 /**
  * The random quiz: a fresh mixed set of quick-check questions across a track.
@@ -221,11 +220,6 @@ export function buildQuiz(input: QuizInput, opts: Omit<QuizOptions, "track">): {
 }
 
 /* ---------------- the server entry ---------------- */
-
-/** A fresh seed for the browser's option shuffle. Same as roadmap.ts's, which isn't exported. */
-function newSeed(): string {
-  return randomBytes(6).toString("base64url");
-}
 
 /** True when the track has a stage with this number. */
 export function stageExists(track: TrackId, stageId: number): boolean {

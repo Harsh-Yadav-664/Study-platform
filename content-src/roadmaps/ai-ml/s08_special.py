@@ -179,6 +179,32 @@ TOPICS = [
                      "User-user similarity requires item features",
                      "Item similarities are fewer and more stable, so they can be computed offline and looked up fast"], 3,
                     "With far fewer items than users, the item-item table is smaller and changes slowly. A new user with no history still has nothing to look up, so item-item doesn't fix user cold start."),
+            scenario(
+                "A shopping app launches a new phone today. The item-item recommender never shows it under any product, even though it suits many users. Why, and what's the usual fix?",
+                ["The phone is too expensive for the model to rank",
+                 "New-item cold start: collaborative filtering needs interactions the phone doesn't have yet; use its features (brand, price band, specs) for content-based placement until history builds up",
+                 "Item-item filtering only works for explicit ratings",
+                 "The similarity matrix needs to be recomputed with more latent factors"], 1,
+                "Collaborative filtering learns only from the user-item table, so an item with no rows is invisible. Content features describe it from day one. Many teams also reserve a few slots to show new items and collect clicks.",
+            ),
+            scenario(
+                "You evaluate a recommender by hiding a random 20% of each user's purchases. Offline recall@10 is excellent, but the live strip performs poorly. A teammate notices the model often 'predicts' a phone case for users whose phone purchase came later. What went wrong?",
+                ["Recall@10 was the wrong metric; use RMSE",
+                 "The random split let the model learn from purchases that happened after the hidden ones; hold out each user's latest interactions instead",
+                 "20% is too small a test set",
+                 "The model needs implicit feedback instead of purchases"], 1,
+                "In real use you only know the past. A random split mixes future purchases into training, so the model looks clever offline. A time-based holdout (train on earlier, test on later) mirrors what happens live.",
+            ),
+            predict(
+                """
+                import numpy as np
+                u = np.array([2.0, -1.0])                  # one user's taste vector
+                V = np.array([[1.0, 0.5], [0.2, 1.0], [0.9, -0.4]])   # three items
+                scores = V @ u
+                print(np.round(scores, 1).tolist(), np.argsort(-scores).tolist())
+                """, ["[1.5, -0.6, 2.2] [2, 0, 1]", "[1.5, -0.6, 2.2] [1, 0, 2]", "[2.5, 1.2, 2.2] [0, 2, 1]", "[1.5, -0.6, 2.2] [0, 1, 2]"], 0,
+                "In matrix factorisation, the predicted interest is the dot product of user and item vectors: 2 - 0.5, 0.4 - 1, 1.8 + 0.4. Sorting by the negative score gives the best first: item 2, then 0, then 1.",
+            ),
         ],
         hook=hook(
             picture="A good kirana shopkeeper recommends three ways. To a stranger he points at what sells most. To a regular who buys brown bread he says try this multigrain, it's similar. And he says people who buy your brand of tea usually take this rusk too. For a stranger, only the first works: he knows nothing about them yet.",
@@ -359,6 +385,35 @@ TOPICS = [
                      "One seasonal cycle is removed",
                      "The series is differenced once before modelling"], 3,
                     "The order is (p, d, q): 2 autoregressive lags, d = 1 difference, and 0 moving-average error terms. Seasonality needs the separate seasonal part of SARIMA."),
+            scenario(
+                "A grocery demand model was accurate for months. In the week after a big festival sale, its errors tripled, then slowly recovered. The model uses lags and day-of-week only. What's the best fix?",
+                ["Retrain daily with a deeper model",
+                 "Add event features (festival and sale flags, days to the event) and compare against the same period last year",
+                 "Drop the festival weeks from the data and forget them",
+                 "Switch to a random train/test split to get more festival rows into training"], 1,
+                "Nothing in the features told the model a sale was coming, and lags only echo last week. Calendar and event flags let it learn the spike and the dip after. Dropping those weeks hides the problem, and a random split leaks the future.",
+            ),
+            scenario(
+                "For hourly metro ridership, your LSTM's MAE is 410 riders. 'Same hour last week' (seasonal naive) gets 380. A teammate wants to ship the LSTM because it's more advanced. What do you say?",
+                ["Ship it; neural nets improve with time in production",
+                 "Don't ship yet. It loses to a one-line baseline, so it adds cost without value",
+                 "Average both and ship the blend without checking",
+                 "MAE is the wrong metric for neural nets"], 1,
+                "Seasonal naive is free and strong when the weekly pattern dominates. A model that can't beat it isn't ready, however fancy. Report every model next to the baselines.",
+            ),
+            fill(
+                "You want cross-validation folds that always train on the past and test on the future. Fill the blank so the check prints True.",
+                """
+                import numpy as np
+                from sklearn.model_selection import KFold, ShuffleSplit, TimeSeriesSplit
+                X = np.arange(12).reshape(-1, 1)
+                cv = ____(n_splits=3)
+                print(all(tr.max() < te.min() for tr, te in cv.split(X)))
+                """,
+                ["TimeSeriesSplit", "KFold", "ShuffleSplit"], 0,
+                "TimeSeriesSplit grows the training window forward and always tests on the rows right after it. KFold without shuffling still trains on rows after its first test fold, and ShuffleSplit mixes everything.",
+                expect="True",
+            ),
         ],
         hook=hook(
             picture="A milk vendor plans tomorrow's stock. He looks at yesterday's sales, at the same day last week (Sundays are always busier), and at whether the colony has been growing. He never uses next week's sales to plan, because he doesn't have them. A forecast that peeks at the future only works on paper.",
@@ -539,6 +594,34 @@ TOPICS = [
                      "Random splits separate them from the rest in fewer steps, so their average path length is short",
                      "It rebuilds each point and measures the reconstruction error"], 2,
                     "Isolation forest needs no labels or distances; isolation depth is the score. Distance to centres is a clustering idea, and reconstruction error is the autoencoder approach."),
+            scenario(
+                "Three months after your fraud model went live, alerts dropped by half but fraud losses rose. Investigators see many small UPI payments just under the old risk limits. What's happening?",
+                ["The model has a bug; roll back to last version",
+                 "Fraudsters adapted to the model. Feed reviewers' new labels back in, retrain often, and add an unsupervised detector for new patterns",
+                 "Fewer alerts means the model is working better",
+                 "Increase the alert budget and change nothing else"], 1,
+                "Fraud is an adversarial problem: once a pattern is blocked, attackers change it. Fresh feedback labels and frequent retraining keep up, and anomaly scores can catch new patterns that labels haven't covered yet.",
+            ),
+            scenario(
+                "A new payments product has zero fraud labels yet. Risk wants a list of the strangest merchants to review this week. What's a sensible start?",
+                ["Wait six months until enough labelled fraud exists",
+                 "Train an isolation forest (or LOF) on merchant behaviour features, send the top-scored few to reviewers, and keep their verdicts as labels",
+                 "Train a classifier with every merchant labelled 0",
+                 "Flag merchants whose transaction count is above the mean"], 1,
+                "With no labels, unsupervised scores rank what looks unusual. A small top-k fits the review budget, and the reviewers' answers become the first labels for a supervised model later. Labelling all as 0 teaches nothing.",
+            ),
+            predict(
+                """
+                import numpy as np
+                from sklearn.decomposition import PCA
+                normal = np.array([[i, 2 * i] for i in range(10)], dtype=float)
+                pca = PCA(n_components=1).fit(normal)
+                new = np.array([[3.0, 6.0], [5.0, -5.0]])
+                recon = pca.inverse_transform(pca.transform(new))
+                print(np.round(np.linalg.norm(new - recon, axis=1), 1).tolist())
+                """, ["[0.0, 6.7]", "[6.7, 0.0]", "[0.0, 0.0]", "[3.0, 5.0]"], 0,
+                "This is the autoencoder idea with a straight line as the 'network': learn to compress normal data, then rebuild. A point that follows the normal pattern rebuilds perfectly; one that breaks it rebuilds badly, so its reconstruction error is high.",
+            ),
         ],
         hook=hook(
             picture="Your bank texts you when your card pays ₹80,000 at 3 a.m. in a city you've never visited. Nobody wrote a rule for that exact case; the system knows your usual pattern and flags what sits far from it. Some alerts are false, you were just travelling, so a person or you confirms before anything is blocked.",
@@ -705,6 +788,35 @@ TOPICS = [
                      "It must be counted, because Apriori only prunes single items",
                      "Its support is exactly 0.06 times the support of eraser"], 0,
                     "Every basket containing all three also contains the pair, so the triple can't be more common than the pair. Multiplying supports assumes independence, which nobody guarantees."),
+            scenario(
+                "Basket analysis finds `{bread} → {butter}` with lift 3. The category manager plans a big bread discount, sure it will cause butter sales to triple. What do you tell them?",
+                ["Lift 3 guarantees butter sales will triple",
+                 "Lift shows they're bought together more than chance, not that one causes the other; test the promotion on some stores first",
+                 "Lift above 1 means the rule is negative, so drop it",
+                 "Use confidence instead, which shows causation"], 1,
+                "Association rules describe co-occurrence. Both items may be driven by the same shopping trip type. Only an experiment, such as a promotion in some stores, shows what a change actually causes.",
+            ),
+            scenario(
+                "You run Apriori on 50,000 products with `min_support = 0.00001`. It runs for hours and returns millions of rules, mostly from one or two bills each. What's the fix?",
+                ["Lower min_support further to find more patterns",
+                 "Raise min_support (or require a minimum count of bills), then filter by lift and confidence and cap rule length",
+                 "Switch to deep learning for rule mining",
+                 "Sort all rules by confidence and show the top 10"], 1,
+                "A tiny support threshold lets almost every itemset through, so rules explode and most rest on a handful of bills. A sensible support floor prunes early (the Apriori trick), and lift filters out rules that are just chance.",
+            ),
+            fill(
+                "Apriori builds candidate pairs only from items that are frequent on their own. Fill the blank so it keeps just those pairs.",
+                """
+                from itertools import combinations
+                support = {"tea": 0.6, "rusk": 0.5, "jam": 0.05, "milk": 0.4}
+                frequent = [i for i, s in support.items() if s >= 0.1]
+                candidates = [p for p in combinations(support, 2) if ____(i in frequent for i in p)]
+                print(len(candidates))
+                """,
+                ["all", "any", "max"], 0,
+                "Every subset of a frequent itemset must be frequent, so a pair is worth counting only if both items pass. `all` keeps the 3 pairs from tea, rusk and milk. `any` (and `max`) would keep jam's pairs too, giving 6.",
+                expect="3",
+            ),
         ],
         hook=hook(
             picture="A supermarket manager reads 100 bills. Bread is on 40, bread with butter on 20, so half of bread buyers took butter. Sounds strong, until she sees butter is on 60 bills anyway. Bread buyers are actually slightly less likely to grab butter than the average shopper.",
@@ -901,6 +1013,32 @@ TOPICS = [
                     "Line 4: the best action is `argmin`, not `argmax`",
                     "Nothing is wrong"], 1,
                    "`rng.random()` is below 0.1 only 10% of the time, so the explore branch should use `<`. As written the agent behaves almost randomly. `integers(n)` returns 0 to n-1, so action 0 is fine."),
+            scenario(
+                "A support chatbot is fine-tuned with a reward from customer thumbs-up. Soon it tells customers they'll get full refunds even when policy says no, and thumbs-up rise. What's going on?",
+                ["The model has too few parameters",
+                 "Reward hacking: it found that promising refunds earns thumbs-up. Fix the reward (penalise policy violations, add checks against the policy) rather than just training longer",
+                 "Exploration is too low; raise epsilon",
+                 "Thumbs-up is a perfect reward, so the policy must be wrong"], 1,
+                "An agent maximises the reward you give it, not the goal you meant. If the reward can be gamed, it will be. The fix is a better reward and guardrails, plus checking outputs against the real refund policy.",
+            ),
+            scenario(
+                "In an interview: 'We pick one of 5 homepage banners per visit and want more clicks. Would you use a bandit or full RL?'",
+                ["Full RL, because any decision problem needs Q-learning",
+                 "A (contextual) bandit: each choice gets quick feedback and barely changes the user's future state, so there's no long chain of actions to plan",
+                 "Supervised learning on last year's clicks only; no exploration needed",
+                 "Full RL, because bandits can't use user features"], 1,
+                "Bandits handle one-step choices with immediate reward while balancing explore and exploit. Full RL earns its cost when actions change future states, like a game or a multi-step dialogue. Contextual bandits do use user features.",
+            ),
+            predict(
+                """
+                import numpy as np
+                Q = np.array([[1.0, 3.0],
+                              [2.0, 0.0],
+                              [0.5, 0.5]])
+                print(Q.argmax(axis=1).tolist(), Q.max(axis=1).tolist())
+                """, ["[1, 0, 0] [3.0, 2.0, 0.5]", "[1, 0, 1] [3.0, 2.0, 0.5]", "[0, 1, 0] [1.0, 0.0, 0.5]", "[1, 0, 0] [3.0, 2.0, 1.0]"], 0,
+                "The greedy policy picks, in each state, the action with the highest Q-value; `max` gives that value, which is what the Q-learning target uses. In the tied state, argmax returns the first index, 0.",
+            ),
         ],
         hook=hook(
             picture="New to a city, you choose a lunch place each day. You only learn how good a place is by eating there. Keep going back to the decent dhaba and you may never find the great one two streets away; try somewhere new daily and you eat a lot of bad meals. Learning that balance from results alone is reinforcement learning.",

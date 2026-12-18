@@ -443,3 +443,438 @@ EXTRAS = {
         ],
     },
 }
+
+
+# ---------------------------------------------------------------- more checks (Dec 2026)
+# Appended AFTER every existing check of each topic, so saved check ids (<topic>#c<n>) never move.
+from lib import concept  # noqa: E402
+
+_MORE = {
+    "ds-lists": [
+        scenario(
+            "A shopping cart helper does `cart = cart.append(item)`. Adding the first item works, but the second crashes with `AttributeError: 'NoneType' object has no attribute 'append'`. Why?",
+            ["`append` can only be called once per list",
+             "`append` changes the list in place and returns `None`, so `cart` now points to `None`",
+             "Lists can't hold more than one string",
+             "`append` returns a new list, but it's empty"], 1,
+            "Methods that change a list (`append`, `sort`, `extend`, `insert`) return `None`. Just call `cart.append(item)` on its own line, with no assignment.",
+        ),
+        scenario(
+            "A booking app frees a seat with `seats.remove(seat_no)`. When a user double-taps Cancel, the second tap crashes with `ValueError: list.remove(x): x not in list`. What's a good fix?",
+            ["Use `seats.pop(seat_no)` instead",
+             "Check `if seat_no in seats:` first (or catch ValueError) so a repeat cancel is harmless",
+             "Use `del seats[seat_no]`",
+             "Call `seats.clear()` and rebuild the list"], 1,
+            "`remove` raises when the value isn't there. Making the cancel safe to repeat is the real fix. `pop` and `del` take a position, not a value, so they'd remove the wrong seat.",
+        ),
+        predict(
+            """
+            nums = [10, 20, 30, 40]
+            x = nums.pop(1)
+            del nums[-1]
+            print(x, nums, nums.pop() + len(nums))
+            """,
+            ["20 [10, 30] 31", "20 [10] 31", "20 [10, 30] 32", "30 [10] 31"], 1,
+            "Trap: Python works out all print arguments before printing. `nums.pop()` removes 30 while the arguments are being built, so by the time the list is shown, it's `[10]`. 30 + 1 = 31.",
+        ),
+        fill(
+            "A token queue at a clinic. Fill the blank so this prints `1 2`: where `B07` first appears, and how many times.",
+            """
+            queue = ["A12", "B07", "C33", "B07"]
+            print(queue.____("B07"), queue.count("B07"))
+            """,
+            ["index", "find", "count", "search"], 0,
+            "`index` gives the position of the first match. `find` is a string method, not a list method, so it raises AttributeError. `count` would print `2 2`.",
+            expect="1 2",
+        ),
+    ],
+    "ds-sorting": [
+        scenario(
+            "A class list sorted with `sorted(names)` shows `Zoya` before `anu`. The teacher wants plain A-Z regardless of capitals. What's the fix?",
+            ["`sorted(names, reverse=True)`",
+             "`sorted(names, key=str.lower)`",
+             "`sorted(names).lower()`",
+             "`sorted(map(str.upper, names))`, and display those"], 1,
+            "Uppercase letters have smaller code points than lowercase, so 'Z' < 'a'. A key compares the lowercase version but keeps the original names. Uppercasing the output changes what users see.",
+        ),
+        scenario(
+            "Sorting a column of exam marks fails with `TypeError: '<' not supported between instances of 'NoneType' and 'int'`, because absent students have `None`. You want absentees at the end. What works?",
+            ["`sorted(marks, key=lambda m: (m is None, m))`",
+             "`sorted(marks, reverse=True)`",
+             "`sorted(str(m) for m in marks)`",
+             "`marks.sort(key=None)`"], 0,
+            "The tuple key puts `False` (real marks) before `True` (None). Two Nones then compare their second parts, and `None == None` is fine. Turning numbers into strings sorts `\"100\"` before `\"35\"`.",
+        ),
+        predict(
+            """
+            from operator import itemgetter
+            rows = [("Asha", 82), ("Ravi", 91), ("Neel", 82)]
+            by_mark = itemgetter(1)
+            print(max(rows, key=by_mark)[0], min(rows, key=by_mark)[0], sorted(rows, key=by_mark)[0][0])
+            """,
+            ["Ravi Asha Asha", "Ravi Neel Neel", "Ravi Asha Neel", "Neel Asha Asha"], 0,
+            "On a tie, `min` and `max` return the first one they meet, and `sorted` is stable, so Asha (who comes first) stays ahead of Neel.",
+        ),
+        fill(
+            "Play a playlist backwards without changing the list itself. Fill the blank so this prints `outro song intro intro`.",
+            """
+            playlist = ["intro", "song", "outro"]
+            for track in ____:
+                print(track, end=" ")
+            print(playlist[0])
+            """,
+            ["reversed(playlist)", "playlist.reverse()", "sorted(playlist)", "playlist[::1]"], 0,
+            "`reversed()` walks the list backwards without touching it, so `playlist[0]` is still `intro`. `playlist.reverse()` returns `None`, and looping over `None` raises TypeError.",
+            expect="outro song intro intro",
+        ),
+    ],
+    "ds-tuples": [
+        scenario(
+            "`def price_range(items): return min(items), max(items)`. A teammate writes `low = price_range(menu)` and then `low + 10` crashes with `TypeError: can only concatenate tuple (not \"int\") to tuple`. What's the fix?",
+            ["`low, high = price_range(menu)`",
+             "`low = int(price_range(menu))`",
+             "Change the function to `return [min(items), max(items)]`",
+             "`low = price_range(menu) + 0`"], 0,
+            "Returning two values really returns one tuple. Unpack it into two names. Switching to a list still gives one object, and `int()` can't convert a tuple.",
+        ),
+        scenario(
+            "A results function returns tuples like `(\"Asha\", 42, 88)`, and the code is full of `r[1]` and `r[2]`. Nobody remembers which is the roll number. What's the lightest fix?",
+            ["Switch to lists, which are easier to read",
+             "Use a `namedtuple` (or a small dataclass) so you write `r.roll` and `r.marks`",
+             "Add a comment above every `r[2]`",
+             "Convert each tuple to a string"], 1,
+            "A namedtuple is still a tuple (unpacking and indexing keep working), but fields get names. Lists have the same unreadable indexes and are mutable.",
+        ),
+        predict(
+            """
+            t = (1, 2, 2, 3)
+            u = t + (4,)
+            print(t.count(2), u.index(3), len(t * 2), t)
+            """,
+            ["2 3 8 (1, 2, 2, 3)", "2 3 8 (1, 2, 2, 3, 4)", "2 2 4 (1, 2, 2, 3)", "Error: AttributeError"], 0,
+            "`+` and `*` build new tuples and leave `t` alone, so `t` still has 4 items and `t * 2` has 8. Tuples have only two methods, `count` and `index`. In `u`, the 3 sits at position 3.",
+        ),
+        order(
+            "A train seat map uses `(coach, seat)` tuples as dict keys. Arrange the lines so it looks up the seat after the smallest key and prints `Ravi 2`.",
+            ['booked = {("S4", 21): "Anu", ("S4", 22): "Ravi"}',
+             "coach, seat = min(booked)",
+             "seat += 1",
+             "print(booked[(coach, seat)], len(booked))"],
+            "Tuples are hashable, so they work as keys, and they compare item by item, so `min` gives `(\"S4\", 21)`. Unpack, move to the next seat, then look it up.",
+            expect="Ravi 2",
+        ),
+    ],
+    "ds-dicts": [
+        scenario(
+            "In a food delivery app, a cart page does `menu[item_id][\"price\"]`. When a restaurant removes a dish, every cart holding it crashes with KeyError. What's the sensible fix?",
+            ["Wrap the whole page in `try/except Exception`",
+             "Use `menu.get(item_id)` and show 'no longer available' when it's `None`",
+             "Never let restaurants remove dishes",
+             "Use `menu.setdefault(item_id, {})[\"price\"]`"], 1,
+            "`.get` returns `None` for a missing key instead of crashing, so you can handle the case on purpose. `setdefault` would quietly add an empty dish to the menu, and then still crash on `\"price\"`.",
+        ),
+        scenario(
+            "A college election has 50,000 votes as a list of candidate names. You need the top 3 with their counts. What's the cleanest tool?",
+            ["`Counter(votes).most_common(3)` from `collections`",
+             "`sorted(set(votes))[:3]`",
+             "`max(votes)` called three times",
+             "`dict.fromkeys(votes, 0)` and then `sorted` on keys"], 0,
+            "`Counter` counts in one pass and `most_common(n)` returns the top n as `(name, count)` pairs. A set loses the counts, and `max` on strings just finds the alphabetically last name.",
+        ),
+        predict(
+            """
+            stock = {"pen": 5, "ink": 0}
+            names = stock.keys()
+            stock["pad"] = 2
+            del stock["ink"]
+            print(list(names), stock.pop("cap", "none"))
+            """,
+            ["['pen', 'pad'] none", "['pen', 'ink'] none", "['pen', 'pad'] Error", "Error: KeyError"], 0,
+            "`keys()` is a live view, not a copy, so it shows later changes. `pop` with a default returns the default when the key is missing, instead of raising.",
+        ),
+        fill(
+            "Group order ids by city using a plain dict. Fill the blank so this prints `{'Pune': ['A1', 'C3'], 'Delhi': ['B2']}`.",
+            """
+            orders = [("Pune", "A1"), ("Delhi", "B2"), ("Pune", "C3")]
+            by_city = {}
+            for city, oid in orders:
+                by_city.____(city, []).append(oid)
+            print(by_city)
+            """,
+            ["setdefault", "get", "update", "fromkeys"], 0,
+            "`setdefault` returns the existing list, or stores the new `[]` and returns it. `get` hands back a temporary list that's never saved, so the dict stays empty.",
+            expect="{'Pune': ['A1', 'C3'], 'Delhi': ['B2']}",
+        ),
+    ],
+    "ds-sets": [
+        scenario(
+            "You try to remove duplicate orders with `set(orders)`, where each order is a dict. It fails with `TypeError: unhashable type: 'dict'`. What's a good fix?",
+            ["Use `frozenset(orders)` instead",
+             "Dedupe on a hashable key, like a set of seen order ids, and keep the first dict for each",
+             "Convert each dict to a list first",
+             "Sort the dicts, then call `set`"], 1,
+            "Set members must be hashable, and dicts are mutable, so they aren't. Track something hashable that identifies an order, like its id. Lists aren't hashable either, and frozenset has the same rule for its members.",
+        ),
+        scenario(
+            "You have roll numbers for Monday and Tuesday attendance. The teacher wants students who came on exactly one of the two days. Which set operation is it?",
+            ["`mon & tue`", "`mon | tue`", "`mon ^ tue`", "`mon - tue`"], 2,
+            "`^` (symmetric difference) keeps items in one set or the other, but not both. `&` is both days, `|` is any day, and `-` is Monday only.",
+        ),
+        predict(
+            """
+            a = {1, 2}
+            b = {1, 2, 3}
+            print(a < b, b <= b, b < b, a.isdisjoint({3}), {1, 2} == {2, 1})
+            """,
+            ["True True False True True", "True True True True True", "True False False False True", "False True False True False"], 0,
+            "`<` means a strict subset, so a set is never `<` itself, but it is `<=` itself. `isdisjoint` is True when they share nothing. Sets have no order, so `{1, 2} == {2, 1}`.",
+        ),
+        fill(
+            "A pizza app prices topping combos no matter which order they were picked in. Fill the blank so this prints `120`.",
+            """
+            prices = {frozenset({"cheese", "olive"}): 120}
+            order = ["olive", "cheese"]
+            print(prices[____(order)])
+            """,
+            ["frozenset", "set", "tuple", "list"], 0,
+            "A frozenset ignores order and is hashable, so it matches the stored key. A plain set or list can't be a dict key, and a tuple keeps order, so `(\"olive\", \"cheese\")` isn't found.",
+            expect="120",
+        ),
+    ],
+    "ds-comprehensions": [
+        scenario(
+            "A reviewer flags `[print(row) for row in rows]` in your report script, even though it prints correctly. What's the issue?",
+            ["Comprehensions can't call functions",
+             "It builds a throwaway list of `None`s just for side effects. A plain `for` loop says what you mean",
+             "`print` inside a comprehension runs twice",
+             "It should be a set comprehension"], 1,
+            "Comprehensions are for building a collection. Here the list of `None`s is wasted and readers expect it to be used. Use a `for` loop for actions.",
+        ),
+        scenario(
+            "You want failing marks (below 40) replaced with 0 and wrote `[m for m in marks if m >= 40 else 0]`. It's a SyntaxError. What's right?",
+            ["`[m if m >= 40 else 0 for m in marks]`",
+             "`[m for m in marks if m >= 40 or 0]`",
+             "`[m for m in marks if (m >= 40 else 0)]`",
+             "`[if m >= 40: m else: 0 for m in marks]`"], 0,
+            "A trailing `if` filters items out and can't have an `else`. To change each value, put a conditional expression at the front, before `for`.",
+        ),
+        predict(
+            """
+            m = [[1, 2, 3], [4, 5, 6]]
+            t = [[row[i] for row in m] for i in range(3)]
+            print(t, sum(len(r) for r in t))
+            """,
+            ["[[1, 4], [2, 5], [3, 6]] 6", "[[1, 2, 3], [4, 5, 6]] 6", "[[1, 4, 2], [5, 3, 6]] 6", "[[1, 2], [3, 4], [5, 6]] 6"], 0,
+            "The outer comprehension picks a column number `i`, and the inner one collects that column from every row. That's a transpose: 2 rows of 3 become 3 rows of 2.",
+        ),
+        fill(
+            "Flatten a day's orders into one list of items. Fill the blank so this prints `['dosa', 'chai', 'idli', 'vada', 'chai']`.",
+            """
+            orders = [["dosa", "chai"], ["idli"], ["vada", "chai"]]
+            items = [item ____]
+            print(items)
+            """,
+            ["for order in orders for item in order",
+             "for item in order for order in orders",
+             "for order in orders"], 0,
+            "The `for` clauses go in the same order as nested loops: outer list first, then each inner list. Flipping them uses `order` before it exists, so Python raises NameError.",
+            expect="['dosa', 'chai', 'idli', 'vada', 'chai']",
+        ),
+    ],
+    "ds-looping": [
+        scenario(
+            "Payroll pairs employee ids with salaries using `zip(ids, salaries)`. Last month one list had an extra row and someone went unpaid with no error. You want a loud failure next time. What do you change?",
+            ["`zip(ids, salaries, strict=True)`",
+             "`zip_longest(ids, salaries)`",
+             "`enumerate(zip(ids, salaries))`",
+             "`zip(sorted(ids), sorted(salaries))`"], 0,
+            "With `strict=True` (3.10+), zip raises ValueError if the lengths differ. `zip_longest` silently fills gaps with `None`, which hides the problem in a different way.",
+        ),
+        scenario(
+            "To show the latest notifications first, you write `for n in reversed(fetch_notifications()):`. It fails with `TypeError: 'generator' object is not reversible`. What's going on?",
+            ["`reversed` only works on strings",
+             "`reversed` needs a sequence (or `__reversed__`). A generator can only go forward, so make a list first or ask for newest-first",
+             "Notifications must be sorted before reversing",
+             "You need `reversed(list)` with the word list"], 1,
+            "A generator makes values one at a time and doesn't know its end in advance, so it can't go backwards. `list(...)` then `reversed` works, or sort newest-first where the data comes from.",
+        ),
+        predict(
+            """
+            pairs = [("a", 1), ("b", 2), ("c", 3)]
+            names, nums = zip(*pairs)
+            print(names, sum(nums))
+            """,
+            ["('a', 'b', 'c') 6", "['a', 'b', 'c'] 6", "('a', 1) 3", "Error: ValueError"], 0,
+            "`zip(*pairs)` passes each pair as a separate argument, so zip groups all first items together and all second items together. That 'unzips' the list. zip gives tuples, not lists.",
+        ),
+        fill(
+            "Show two cricket batting line-ups side by side, with `-` when one team runs out. Fill the blank so the last line is `Virat -`.",
+            """
+            from itertools import zip_longest
+            team_a = ["Rohit", "Gill", "Virat"]
+            team_b = ["Smith", "Head"]
+            for a, b in ____(team_a, team_b, fillvalue="-"):
+                print(a, b)
+            """,
+            ["zip_longest", "zip", "enumerate", "map"], 0,
+            "`zip_longest` keeps going until the longest input ends and fills gaps with `fillvalue`. Plain `zip` has no `fillvalue` option and would stop at the shorter list anyway.",
+            expect="Rohit Smith\nGill Head\nVirat -",
+        ),
+    ],
+    "ds-mutability": [
+        scenario(
+            "`def normalise(scores): scores = [s / 100 for s in scores]`. The caller passes its list and expects it changed, but it's untouched. Why, and what's a clean fix?",
+            ["Lists are copied when passed to functions",
+             "The function rebinds its own local name to a new list. Return the new list (or assign `scores[:] = ...` if you really must change it in place)",
+             "Comprehensions can't use function parameters",
+             "You must declare `global scores` first"], 1,
+            "Arguments are passed by object reference: the function gets the same list, but `scores = ...` just points the local name elsewhere. Returning a new list is usually clearest.",
+        ),
+        scenario(
+            "`class Team: def __init__(self, players): self.players = players`. A caller builds a team from its list, then calls `players.clear()` to reuse the list. The team is now empty. What's the fix?",
+            ["Store a copy: `self.players = list(players)`",
+             "Make `players` a class attribute",
+             "Ask callers never to clear lists",
+             "Use `self.players = players[0]`"], 0,
+            "Without a copy, the team and the caller share one list. A defensive copy at the boundary means outside changes can't reach inside the object.",
+        ),
+        predict(
+            """
+            s = "ab"
+            t = s
+            s += "c"
+            nums = (1, 2)
+            m = nums
+            nums += (3,)
+            print(t, m, s is t, nums is m)
+            """,
+            ["ab (1, 2) False False", "abc (1, 2, 3) True True", "ab (1, 2, 3) False True", "abc (1, 2) True False"], 0,
+            "Strings and tuples can't change, so `+=` builds a new object and moves only the left name. The other names still point to the old values. Lists are the case where `+=` changes in place.",
+        ),
+        fill(
+            "Rank scores without changing the original list. Fill the blank so this prints `[3, 1, 2] [1, 2, 3]`.",
+            """
+            original = [3, 1, 2]
+            ranked = ____
+            ranked.sort()
+            print(original, ranked)
+            """,
+            ["original[:]", "original", "[original]"], 0,
+            "A full slice makes a new (shallow) copy, so sorting it leaves `original` alone. Plain `original` is the same list under a second name, so both would show sorted.",
+            expect="[3, 1, 2] [1, 2, 3]",
+        ),
+    ],
+    "ds-identity": [
+        scenario(
+            "A config loader checks `if type(cfg) is dict:` and rejects a teammate's `defaultdict`, even though it works as a dict. What should the check be?",
+            ["`if type(cfg) == dict:`",
+             "`if isinstance(cfg, dict):`, which accepts subclasses too",
+             "`if cfg is dict:`",
+             "`if str(type(cfg)) == \"dict\":`"], 1,
+            "`type(x) is T` matches only that exact class. `isinstance` also accepts subclasses like `defaultdict` and `OrderedDict`. `cfg is dict` compares the object with the class itself.",
+        ),
+        scenario(
+            "Interview question: 'In CPython, `a = 256; b = 256; a is b` is True, but with two separately computed 1000s, `a is b` can be False. Why?'",
+            ["Numbers above 256 are stored as floats",
+             "CPython keeps one shared object for small ints (-5 to 256). Bigger ints may be separate objects, so use `==` for values",
+             "`is` rounds numbers before comparing",
+             "It's a bug fixed in Python 3.13"], 1,
+            "The small int cache is a CPython detail. `is` checks whether two names point to the same object, and that isn't guaranteed for equal values. Compare numbers with `==`.",
+        ),
+        predict(
+            """
+            class Row:
+                def __eq__(self, other):
+                    return False
+            r = Row()
+            print(r == r, r in [r], [r] == [r])
+            """,
+            ["False True True", "False False False", "True True True", "False True False"], 0,
+            "`==` calls `__eq__`, which says False. But `in` and list equality check identity first: if it's the very same object, they count it as equal without asking `__eq__`.",
+        ),
+        fill(
+            "A settings file mixes `1`, `True` and `\"yes\"`. Fill the blank so the code finds which value is exactly the bool `True`, printing `[False, True, False]`.",
+            """
+            flags = [1, True, "yes"]
+            print([f ____ True for f in flags])
+            """,
+            ["is", "==", "and", "is not"], 0,
+            "`True` is a single object, so `is` matches only it. `==` also matches `1`, because `True == 1`. That's why `== True` is a trap.",
+            expect="[False, True, False]",
+        ),
+    ],
+    "ds-complexity": [
+        scenario(
+            "A quiz app keeps 10 lakh scores in a sorted list and must answer 'how many players scored below X?' thousands of times a second. What's the best approach?",
+            ["Loop through the list and count each time",
+             "`bisect.bisect_left(scores, x)` gives the count in O(log n)",
+             "Convert to a set and use `in`",
+             "Sort the list again before each query"], 1,
+            "On a sorted list, binary search finds the position in about 20 steps for a million items, and that position is the count of smaller scores. A set can't answer 'how many below'.",
+        ),
+        scenario(
+            "A nightly job appends 100 new rows to a sorted list of 1 million and calls `.sort()` again. A teammate says that's a full O(n log n) sort each night. Is that right?",
+            ["Yes, every sort is always O(n log n)",
+             "Not quite: Timsort spots already-sorted runs, so mostly sorted data sorts close to O(n)",
+             "No, `.sort()` is O(1) on sorted data",
+             "Yes, and it's O(n²) for lists over a million"], 1,
+            "Timsort merges existing sorted runs, so a list that's sorted except for a few new items sorts in near-linear time. O(n log n) is the worst case, not every case.",
+        ),
+        fill(
+            "A food app shows the two best ratings. Fill the blank so this prints `[4.9, 4.8]`.",
+            """
+            import heapq
+            ratings = [4.1, 3.9, 4.8, 4.5, 2.0, 4.9]
+            print(heapq.____(2, ratings))
+            """,
+            ["nlargest", "nsmallest", "heappush", "heapify"], 0,
+            "`heapq.nlargest(k, items)` finds the top k in O(n log k), without sorting everything. `nsmallest` gives the lowest, and the other two don't take a count.",
+            expect="[4.9, 4.8]",
+        ),
+        concept(
+            "Which operation is O(1) on a `collections.deque` with n items?",
+            ["`d.appendleft(x)`", "`d[len(d) // 2]`", "`d.remove(x)`", "`d.insert(len(d) // 2, x)`"], 0,
+            "A deque is fast at both ends: `append`, `appendleft`, `pop` and `popleft`. Reaching the middle means walking from an end, so indexing, inserting or removing there is O(n).",
+        ),
+    ],
+    "ds-unicode-bytes": [
+        scenario(
+            "A tiny chat server does `conn.send(\"OK\\n\")` and gets `TypeError: a bytes-like object is required, not 'str'`. What's the fix?",
+            ["`conn.send(str(\"OK\\n\"))`",
+             "`conn.send(\"OK\\n\".encode(\"utf-8\"))`",
+             "`conn.send(b\"OK\\n\".decode())`",
+             "`conn.send(list(\"OK\\n\"))`"], 1,
+            "Sockets carry bytes, not text. Encode text into bytes at the edge before sending, and decode when receiving. `decode` goes the other way, back to a str.",
+        ),
+        scenario(
+            "`open(\"names.txt\").read()` works on your Mac but crashes on a college lab's Windows PC with `UnicodeDecodeError` on a Hindi name. What's the fix?",
+            ["Remove the Hindi names from the file",
+             "Pass `encoding=\"utf-8\"` to `open` so it doesn't depend on the computer's default",
+             "Open the file in binary mode and print the bytes",
+             "Use `errors=\"ignore\"` so it never crashes"], 1,
+            "Without `encoding`, text mode uses the system's locale setting, which on many Windows PCs isn't UTF-8. Always pass it. `errors=\"ignore\"` would silently delete letters from names.",
+        ),
+        predict(
+            """
+            b = bytearray(b"cat")
+            b[0] = ord("b")
+            print(b, b[1], bytes(b).hex())
+            """,
+            ["bytearray(b'bat') 97 626174", "bytearray(b'bat') a 626174", "Error: TypeError", "b'bat' 97 bat"], 0,
+            "A bytearray is the mutable version of bytes, and each item is an int from 0 to 255, so `b[1]` is 97, not `'a'`. `.hex()` writes each byte as two hex digits.",
+        ),
+        fill(
+            "A device sends its payload as a hex string. Fill the blank so this prints `Hello`.",
+            """
+            payload = "48656c6c6f"
+            print(bytes.____(payload).decode())
+            """,
+            ["fromhex", "hex", "decode"], 0,
+            "`bytes.fromhex` turns hex text into bytes, and `.decode()` turns those bytes into a str. `hex` goes the other way, and it needs bytes, not a str.",
+            expect="Hello",
+        ),
+    ],
+}
+
+for _tid, _checks in _MORE.items():
+    EXTRAS.setdefault(_tid, {}).setdefault("checks", []).extend(_checks)

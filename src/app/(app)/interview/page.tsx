@@ -7,7 +7,7 @@ import { requireEnrolledUser } from "@/server/page-auth";
 import { getInterviewList } from "@/server/views";
 
 export default async function InterviewLobby() {
-  const { user } = await requireEnrolledUser();
+  const { user } = await requireEnrolledUser("/interview");
   const past = await getInterviewList(user.id);
   const judge = judgeMode();
   return (

@@ -346,6 +346,41 @@ TOPICS = [
                      "The model writes left to right, so an answer written first can't use reasoning that comes after it",
                      "Reasoning after the answer costs more tokens"], 2,
                     "Each token is generated from the tokens before it. Reasoning placed after the answer is just a justification of a choice already made."),
+            scenario(
+                "The product team raises temperature from 0.2 to 1.2 'so the bot knows more about our new products'. What actually happens?",
+                ["The bot gains access to more knowledge",
+                 "Answers get more random and varied, not better informed; new product facts need to be in the prompt or retrieved",
+                 "The bot becomes more accurate on facts",
+                 "Nothing; temperature only affects speed"], 1,
+                "Temperature reshapes how the next token is sampled. It doesn't add facts the model never saw. For new product details, put them in the context (for example with retrieval).",
+            ),
+            scenario(
+                "Your ticket classifier's few-shot examples are five easy, clean tickets, all about refunds. It handles refunds well but mislabels angry, multi-issue tickets. What do you change?",
+                ["Add more refund examples",
+                 "Pick varied examples, including hard and mixed cases and each label, taken from real tickets that aren't in your test set",
+                 "Remove all examples and rely on the instructions",
+                 "Raise the temperature"], 1,
+                "Examples teach by pattern. Five near-identical easy cases teach a narrow pattern. A small varied set, with the tricky cases you actually see, teaches the boundaries. Keep them out of the test set so your scores stay honest.",
+            ),
+            scenario(
+                "You edit one line of a working prompt to fix a complaint about rude tone, and ship it. Next day, date extraction is broken for half the inputs. What process would have caught this?",
+                ["Reading the new prompt carefully",
+                 "Running the same fixed set of real inputs before and after every prompt change and comparing the results",
+                 "Asking the model whether the new prompt is better",
+                 "Using a higher temperature during testing"], 1,
+                "Prompts interact in surprising ways, so one small edit can break an unrelated behaviour. A fixed test set run on every change shows what improved and what regressed before users see it.",
+            ),
+            fill(
+                "Your prompt template contains literal JSON braces. Fill the blank so the slot fills without a KeyError.",
+                """
+                from string import Template
+                t = Template('Reply as JSON like {"label": "x"}. Text: $text')
+                print(t.____(text="refund please"))
+                """,
+                ["substitute", "format", "replace"], 0,
+                "`string.Template` uses `$name` slots, so JSON braces are left alone and `substitute` fills the slot. Template objects have no `format` or `replace` method, so those raise errors. With `str.format`, you'd have to double every brace instead.",
+                expect='Reply as JSON like {"label": "x"}. Text: refund please',
+            ),
         ],
         docs="https://json-schema.org/understanding-json-schema/",
         hook=hook(
@@ -893,6 +928,38 @@ TOPICS = [
                      "Every reply must follow a strict 12-field format that a long prompt gets right only 90% of the time",
                      "The model sometimes says 'I don't know'"], 2,
                     "A consistent format the prompt can't hold is behaviour, which fine-tuning is good at. Changing prices and citations point to RAG, and 'I don't know' is often the right answer."),
+            scenario(
+                "You want to fine-tune a 7-billion-parameter model for a narrow task, but you have one GPU with 24 GB of memory. Full fine-tuning in 16-bit doesn't fit. Which approach is designed for this?",
+                ["Train the model from scratch at a smaller size",
+                 "QLoRA: load the base model in 4-bit and train small LoRA adapters on top",
+                 "Quantise to 2 bits and do full fine-tuning",
+                 "Fine-tune on CPU instead"], 1,
+                "QLoRA freezes a 4-bit copy of the base model and trains only low-rank adapters, so memory drops several times while quality stays close to full fine-tuning for many tasks.",
+            ),
+            scenario(
+                "Your support team has thousands of cases where agents picked the better of two drafted replies to the same question. You want the bot to prefer replies like the chosen ones. Which method fits this data?",
+                ["Supervised fine-tuning on only the rejected replies",
+                 "Preference tuning such as DPO, which learns directly from chosen-versus-rejected pairs",
+                 "Distillation into a smaller model",
+                 "Quantisation"], 1,
+                "Chosen and rejected pairs are exactly what DPO uses. It nudges the model towards the chosen kind of reply without training a separate reward model, which RLHF needs.",
+            ),
+            scenario(
+                "A teammate wants to fine-tune on two years of raw customer chats, including phone numbers and addresses, plus some help articles copied from a competitor's site. What concerns should you raise first?",
+                ["None; more data is always better",
+                 "Personal data in training (redact it, check consent and policy) and the licence of copied content; also dedupe and keep a held-out set",
+                 "Only that two years is too much data",
+                 "Only that chats need to be translated"], 1,
+                "A fine-tuned model can repeat what it saw, so personal data in training is a privacy risk. Content you don't have rights to is a legal risk. Clean, licensed, deduplicated data matters more than volume.",
+            ),
+            predict(
+                """
+                base_params, adapter_params, n_adapters = 7e9, 20e6, 10
+                bytes_per_param = 2                      # 16-bit weights
+                print(round(base_params * bytes_per_param / 1e9, 1), round(n_adapters * adapter_params * bytes_per_param / 1e9, 1))
+                """, ["14.0 0.4", "14.0 4.0", "7.0 0.2", "28.0 0.4"], 0,
+                "One 14 GB base model can serve ten customers' LoRA adapters that together take only 0.4 GB. That's why LoRA adapters are easy to store and swap, compared with ten full fine-tuned copies.",
+            ),
         ],
         docs="https://huggingface.co/docs/peft/index",
         hook=hook(

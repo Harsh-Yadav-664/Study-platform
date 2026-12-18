@@ -8,9 +8,13 @@ export async function requirePageUser() {
   return session.user as typeof session.user & { isAnonymous?: boolean | null };
 }
 
-export async function requireEnrolledUser() {
+/**
+ * A signed-in learner with a goal. Without a goal they go to /start; `from` (this page's path)
+ * brings them back here once they've picked one.
+ */
+export async function requireEnrolledUser(from?: string) {
   const user = await requirePageUser();
   const enrollment = await getEnrollment(user.id);
-  if (!enrollment) redirect("/start");
+  if (!enrollment) redirect(from ? `/start?next=${encodeURIComponent(from)}` : "/start");
   return { user, enrollment };
 }

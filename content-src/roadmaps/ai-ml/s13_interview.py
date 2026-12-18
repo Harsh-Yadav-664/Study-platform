@@ -194,6 +194,30 @@ TOPICS = [
             concept("Which model's results do NOT change if you rescale a feature from rupees to lakhs?",
                     ["kNN", "SVM with an RBF kernel", "L2-regularised logistic regression", "Random forest"], 3,
                     "Trees split on one feature's order, which rescaling doesn't change. kNN and RBF use distances, and the L2 penalty depends on weight sizes, which depend on units."),
+            scenario(
+                "Interview: 'A single deep decision tree overfits your data; a single shallow tree underfits. Which ensemble fits each problem?'",
+                ["Boosting for the deep tree, bagging for the shallow tree",
+                 "Bagging (like a random forest) for the deep, high-variance tree; boosting for the shallow, high-bias tree",
+                 "Bagging for both",
+                 "Neither; ensembles only help speed"], 1,
+                "Bagging trains many deep trees in parallel on bootstrap samples and averages them, which cuts variance. Boosting adds shallow trees one by one, each fixing the last one's errors, which cuts bias.",
+            ),
+            scenario(
+                "Your kNN model's saved file grows every time you add training data, while your logistic regression file stays the same size. An interviewer asks why.",
+                ["kNN stores more hyperparameters",
+                 "kNN is non-parametric: it keeps the training data to compare against; logistic regression is parametric and keeps a fixed set of weights",
+                 "Logistic regression compresses the data",
+                 "kNN saves predictions for every row"], 1,
+                "A parametric model's size is fixed by its design, whatever the data size. A non-parametric model's capacity grows with the data, and kNN literally stores it. That also makes kNN slower to predict as data grows.",
+            ),
+            predict(
+                """
+                import math
+                n = 1000
+                print(1, n, math.ceil(n / 32))
+                """, ["1 1000 32", "1000 1 32", "1 1000 31", "1 32 1000"], 0,
+                "Updates per epoch on 1,000 rows: batch gradient descent makes 1 (all rows at once), stochastic makes 1,000 (one row each), and mini-batches of 32 make 32 (the last batch holds only 8 rows).",
+            ),
         ],
         docs="https://scikit-learn.org/stable/supervised_learning.html",
         hook=hook(
@@ -361,6 +385,37 @@ TOPICS = [
                     ["Recall@10 on next-viewed products", "Purchases starting from the widget per session",
                      "95th-percentile page load time", "Training loss of the ranker"], 2,
                     "Guardrails are things that must not get worse while you chase the main goal, like latency or complaints. Recall@10 is the model metric and purchases are the business metric."),
+            scenario(
+                "Interviewer: 'Design fraud detection for UPI payments.' What are the most useful first questions?",
+                ["Which deep learning framework should I use?",
+                 "How fast must we decide per payment, how many payments a day, how quickly fraud labels arrive, and what a missed fraud costs compared with blocking a genuine payment",
+                 "What colour is the app?",
+                 "Can I use the test set for tuning?"], 1,
+                "Latency, scale, label delay and error costs shape everything after: model size, features, threshold and monitoring. Asking them first shows you design for the problem, not for a favourite model.",
+            ),
+            scenario(
+                "In a design round on a news-feed recommender, the interviewer asks what happens when the model is trained only on clicks from items it chose to show. What's the risk and a fix?",
+                ["No risk; clicks are perfect labels",
+                 "A feedback loop: the model only learns about what it already shows, so popular items get more popular. Add some exploration and log what was shown, not just clicked",
+                 "The model will train faster, which is good",
+                 "The only fix is to stop using clicks"], 1,
+                "Items never shown never get clicks, so the model never learns they might be good. A small amount of exploration and logging impressions keep the data from narrowing over time.",
+            ),
+            scenario(
+                "Thirty minutes into a 45-minute design round, you're still comparing model architectures. What should you do?",
+                ["Keep going; the model is the most important part",
+                 "Summarise the model choice in a sentence, then cover offline and online evaluation, serving and monitoring in the time left",
+                 "Ask the interviewer to extend the time",
+                 "Stop and write code instead"], 1,
+                "Interviewers score the whole system. Running out of time before evaluation, serving and monitoring leaves big gaps. Pacing yourself is part of the skill.",
+            ),
+            predict(
+                """
+                items, seconds_per_item = 5_000_000, 0.001   # heavy ranker: 1 ms per item
+                print(items * seconds_per_item, 500 * seconds_per_item)
+                """, ["5000.0 0.5", "5000.0 500.0", "0.5 5000.0", "5.0 0.5"], 0,
+                "Scoring all 5 million items with a heavy ranker takes 5,000 seconds per request. Retrieving 500 candidates cheaply first and ranking only those takes half a second. That's why real systems use candidate generation, then ranking.",
+            ),
         ],
         docs="https://developers.google.com/machine-learning/guides/rules-of-ml",
         hook=hook(
@@ -526,6 +581,31 @@ TOPICS = [
                      "An AI assistant wrote my plotting code",
                      "The data comes from a single source"], 1,
                     "Fitting the scaler on all rows leaks test statistics into training, so every reported number is suspect. A small honest gain, a stated limit or AI-written plotting code are not red flags."),
+            scenario(
+                "You say your new model beats the baseline: F1 0.81 against 0.79 on one test split. The interviewer asks, 'How do you know that's not luck?' What's the strongest answer?",
+                ["Because 0.81 is higher than 0.79",
+                 "I compared both on the same cross-validation folds: the new model won on every fold and the mean gain was larger than the spread across folds",
+                 "Because I trained the new model longer",
+                 "Because I tested it once on the test set"], 1,
+                "A 0.02 gain on one split can be noise. Comparing on the same folds, with the spread, shows whether the gain holds up. That's what interviewers want to hear.",
+            ),
+            scenario(
+                "The interviewer asks, 'What would break if this went live tomorrow?' Your data came from one college's 2025 records. What's a strong answer?",
+                ["Nothing; the model is accurate",
+                 "Name concrete limits: one college and one year, so other colleges and later years may differ; labels may be noisy; then say what you'd do, like test on another college's data and monitor drift",
+                 "I would retrain it with more epochs",
+                 "Say you'd need to ask your team"], 1,
+                "Honest, specific limits show you understand your model. Pairing each with a next step shows you'd handle it in a real job. Claiming nothing would break is a red flag.",
+            ),
+            predict(
+                """
+                import numpy as np
+                a = np.array([0.80, 0.78, 0.83, 0.79, 0.81])   # baseline, per fold
+                b = np.array([0.82, 0.79, 0.85, 0.80, 0.83])   # new model, same folds
+                print(round(float((b - a).mean()), 3), int((b > a).sum()))
+                """, ["0.016 5", "0.016 3", "0.08 5", "0.81 5"], 0,
+                "Comparing fold by fold on the same splits, the new model wins all 5 folds with an average gain of 0.016. That's stronger evidence than two overall means, because each fold is a fair head-to-head.",
+            ),
         ],
         docs="https://scikit-learn.org/stable/common_pitfalls.html",
         hook=hook(

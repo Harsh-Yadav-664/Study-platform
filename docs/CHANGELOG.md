@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-18 (v7, more questions, sharper search, setup explains itself)
+
+- **916 more checks.** Every Python and AI/ML topic now has 11 or 12 checks (Python 1,251, AI and ML 1,076), so the 5-question mix repeats far less. Most new ones are real-world scenarios, then predict, fill the blank, put in order and concept. Existing check ids are unchanged, so saved progress still lines up.
+- **AI coach on Gemini Flash-Lite** uses the cheapest thinking level (`minimal`); other Gemini 3 models use `low`. Prices for `gemini-3.5-flash-lite` and `gemini-3.1-flash-lite` added to the cost log.
+- **Search ranks by the rarer word.** In "pandas groupby", the topic titled with groupby now comes first instead of a general pandas topic.
+- **Setup explains itself.** A guest who opened the full roadmap and then taps Today, Review, Progress, Interview, Proof, Settings, Mistakes or Map sees why a goal is needed, with a way back to the roadmap, and returns to that tab after saving the goal.
+- The setup page and the 5-minute check are now fully in Hindi, with the language and theme switches on the setup page.
+- The header search box reads "Search" so it fits on phones.
+- Checked in headless Chrome at 1440px and 390/360px, English and Hindi, light and dark: 32 pages plus the full guest flow (goal, 5-minute check, topic check, quiz, job-ad plan). Screens in docs/screens/v7.
+- No payments or plan limits were added.
+
 ## 2026-12-18 (v6, launch-ready: complete tracks, new question types, dark mode, Hindi, search, quiz, profile, deploy)
 
 - **Python track** now 15 stages, 112 topics, 573 interview questions, 764 checks. New topics: operators, control-flow extras, the four OOP pillars, OOP design, system tools (os, sys, subprocess, argparse), Tkinter GUIs, coding-round data structures, sorting and searching, recursion and DP, and rapid-fire theory.

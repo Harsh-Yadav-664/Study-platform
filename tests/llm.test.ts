@@ -92,8 +92,14 @@ describe("buildRequest", () => {
     expect(gc.thinkingConfig).toEqual({ thinkingBudget: 0 });
   });
 
-  it("gemini 3+: no temperature, low thinking level", () => {
+  it("gemini 3+ flash-lite: no temperature, minimal thinking level", () => {
     const gc = body(buildRequest(cfg("gemini", "gemini-3.5-flash-lite"), args).body).generationConfig as Body;
+    expect(gc.temperature).toBeUndefined();
+    expect(gc.thinkingConfig).toEqual({ thinkingLevel: "minimal" });
+  });
+
+  it("gemini 3+ other models: low thinking level", () => {
+    const gc = body(buildRequest(cfg("gemini", "gemini-3.8-flash"), args).body).generationConfig as Body;
     expect(gc.temperature).toBeUndefined();
     expect(gc.thinkingConfig).toEqual({ thinkingLevel: "low" });
   });

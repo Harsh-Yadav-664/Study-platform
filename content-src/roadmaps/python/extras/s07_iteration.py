@@ -219,3 +219,322 @@ EXTRAS = {
         ],
     },
 }
+
+
+# ---------------------------------------------------------------- more checks
+# Appended so every topic has 11-12 checks. They go AFTER the checks above, so
+# existing check ids (<topic>#c<n>) never move. Only ever add to the end.
+
+_MORE = {
+    "it-iterators": [
+        scenario(
+            "You upload a 2 GB video to cloud storage in 4 KB chunks. The code is `while True: chunk = f.read(4096)` then `if not chunk: break` then `send(chunk)`. A reviewer says this can be one clean `for` loop. Which one?",
+            ["`for chunk in iter(lambda: f.read(4096), b\"\"): send(chunk)`",
+             "`for chunk in f.read(4096): send(chunk)`",
+             "`for chunk in iter(f.read(4096)): send(chunk)`",
+             "`for chunk in f: send(chunk[:4096])`"], 0,
+            """
+            `iter(callable, sentinel)` keeps calling the function and stops when it returns the sentinel, here the empty bytes `b""` that means end of file. `f.read(4096)` without the lambda reads once, and looping over those bytes gives single numbers, not chunks. Looping over `f` splits on newlines, which a video doesn't have.
+            """,
+        ),
+        scenario(
+            "A cricket app has a class `Innings` with `__iter__` returning `self` and `__next__` walking through the balls bowled. The page first loops over the innings to draw the ball-by-ball list, then loops again to work out the strike rate. The strike rate always shows 0. Why?",
+            ["`__next__` must return a tuple, not a ball object",
+             "`Innings` is an iterator, not an iterable: `__iter__` returns the same used-up object, so the second loop gets nothing. Make `__iter__` return a fresh iterator (for example `return iter(self.balls)`)",
+             "Python caches the first loop's result and the second loop reads the cache",
+             "The second loop needs `reversed()` to start again from the first ball"], 1,
+            """
+            An iterator remembers where it stopped, and returning `self` from `__iter__` hands that same worn-out position to every loop. A container should give out a new iterator each time, which is exactly what a list does. There's no caching and no rewinding in Python's `for`.
+            """,
+        ),
+        predict(
+            """
+            it = iter([1, 2, 3, 4, 5])
+            print(list(zip(it, it)))
+            """,
+            ["[(1, 2), (3, 4)]", "[(1, 1), (2, 2), (3, 3), (4, 4), (5, 5)]", "[(1, 2), (3, 4), (5, None)]", "Error: ValueError"], 0,
+            """
+            Both arguments are the same iterator, so `zip` takes one item for the left, then the next item for the right. That pairs neighbours: (1, 2), then (3, 4). For the third pair the left gets 5, the right finds nothing, and `zip` stops quietly, dropping the 5. It's a well-known trick for chunking, and a well-known interview trap.
+            """,
+        ),
+        fill(
+            "A ticket counter reads token numbers until it sees `END`. Fill the blank so this prints `T1` and `T2` only.",
+            """
+            tokens = iter(["T1", "T2", "END", "T3"])
+            for t in iter(lambda: next(tokens), ____):
+                print(t)
+            """,
+            ['"END"', "None", '"T3"', "StopIteration"], 0,
+            """
+            The two-argument `iter` calls the lambda again and again and stops the moment it returns the sentinel, `"END"`. With `None` as the sentinel nothing ever matches, so it prints all four tokens, END included, until the list runs out.
+            """,
+            expect="T1\nT2",
+        ),
+    ],
+    "it-generators": [
+        scenario(
+            "A report generator does `with db.connect() as conn:` and then `yield`s rows from a query. The caller only needs the first 10 rows, so it `break`s out of the `for` loop. A teammate worries the connection stays open. What actually happens?",
+            ["The connection stays open until the script ends, because generators can't run cleanup code",
+             "When the paused generator is closed (CPython does it as soon as nothing refers to it, or you call `.close()`), `GeneratorExit` is raised at the `yield`, so the `with` block exits and closes the connection",
+             "`break` raises an error inside the generator and the report crashes",
+             "The connection closes only after the generator reads every remaining row"], 1,
+            """
+            Closing a paused generator throws `GeneratorExit` in at the `yield`, so `finally` blocks and `with` exits run. CPython closes it when the last reference goes away, which is right after the loop. On other Pythons that can be later, so code that must be prompt calls `.close()` or wraps it in `contextlib.closing`.
+            """,
+        ),
+        scenario(
+            "To 'save memory', an AI turned `get_orders(user)` from returning a list into a generator. The user usually has under 50 orders. Now the orders page crashes with `TypeError: object of type 'generator' has no len()` where it shows the count, and `orders[0]` fails for the latest order. What's the best fix?",
+            ["Change it back to return a list: the data is small and the page needs `len`, indexing and more than one pass",
+             "Keep the generator and call `len(list(orders))`, then use `orders[0]`",
+             "Wrap the generator in `iter()` so it supports `len`",
+             "Use `sys.getsizeof` to get the count instead"], 0,
+            """
+            Generators shine for big or endless streams read once. Here the list is tiny and the page needs its length, its first item and a second pass, which a generator can't give. Calling `list()` just to count also uses up the generator, so `orders[0]` would still fail.
+            """,
+        ),
+        predict(
+            """
+            def g():
+                try:
+                    yield 1
+                    yield 2
+                finally:
+                    print("cleanup")
+
+            for x in g():
+                print(x)
+                break
+            print("after")
+            """,
+            ["1\ncleanup\nafter", "1\nafter", "1\nafter\ncleanup", "1\n2\ncleanup\nafter"], 0,
+            """
+            After `break`, the loop drops the only reference to the generator. CPython closes it straight away, which raises `GeneratorExit` at the paused `yield`, so `finally` runs before `after` prints. `yield 2` never runs.
+            """,
+        ),
+        order(
+            "Arrange the lines to make an endless Fibonacci generator and take the first 7 numbers. It should print `[0, 1, 1, 2, 3, 5, 8]`.",
+            ["def fib():",
+             "    a, b = 0, 1",
+             "    while True:",
+             "        yield a",
+             "        a, b = b, a + b",
+             "g = fib()",
+             "print([next(g) for _ in range(7)])"],
+            """
+            The `while True` loop never ends on its own, which is fine because the generator only does work when `next` asks. Yield first, then move forward; the other way round skips the opening 0. Calling `list(fib())` here would run forever.
+            """,
+            expect="[0, 1, 1, 2, 3, 5, 8]",
+        ),
+    ],
+    "it-generators-advanced": [
+        predict(
+            """
+            def g():
+                try:
+                    yield 1
+                except GeneratorExit:
+                    yield 2
+
+            gen = g()
+            next(gen)
+            gen.close()
+            """,
+            ["Error: RuntimeError", "Error: GeneratorExit", "Nothing is printed", "2"], 0,
+            """
+            `close()` throws `GeneratorExit` in and expects the generator to finish. Yielding again instead means it ignored the request, so Python raises `RuntimeError: generator ignored GeneratorExit`. Catch it only to clean up, then let it end.
+            """,
+        ),
+        predict(
+            """
+            import inspect
+
+            def g():
+                yield 1
+
+            x = g()
+            a = inspect.getgeneratorstate(x)
+            next(x)
+            b = inspect.getgeneratorstate(x)
+            list(x)
+            print(a, b, inspect.getgeneratorstate(x))
+            """,
+            ["GEN_CREATED GEN_SUSPENDED GEN_CLOSED", "GEN_RUNNING GEN_SUSPENDED GEN_CLOSED", "GEN_CREATED GEN_RUNNING GEN_CLOSED", "GEN_CREATED GEN_SUSPENDED GEN_SUSPENDED"], 0,
+            """
+            A new generator hasn't started, so it's CREATED. After one `next` it's paused at the `yield`: SUSPENDED. `list` runs it to the end: CLOSED. RUNNING only shows if you check from inside the generator while it's executing.
+            """,
+        ),
+        scenario(
+            "A seat-booking helper uses `@contextmanager` with `lock(seat)`, then `yield`, then `unlock(seat)`. When payment fails inside the `with` block, the seat stays locked forever and nobody else can book it. What's the fix?",
+            ["Put `yield` inside `try:` and `unlock(seat)` inside `finally:`, so the unlock runs even when the block raises",
+             "Add `return` after `unlock(seat)`",
+             "Replace `yield` with `yield from`",
+             "Call `unlock(seat)` before `yield`"], 0,
+            """
+            `@contextmanager` runs your function as a generator. If the `with` body raises, the error is thrown in at the `yield`, and without `try`/`finally` the line after `yield` is simply skipped. Unlocking before `yield` would release the seat before the booking even happens.
+            """,
+        ),
+        scenario(
+            "Your UPI payment worker is a generator. A scheduler resumes it with `send()`, and on a bank timeout calls `step = worker.throw(TimeoutError)`. Inside, the worker catches `TimeoutError` and does `yield \"retry\"`. What is `step`?",
+            ["`None`, because `throw` never returns anything",
+             "`\"retry\"`: `throw` raises the error at the paused `yield`, the generator handles it and runs to its next `yield`, and that value comes back from `throw`",
+             "The `TimeoutError` object",
+             "It raises `TimeoutError` in the scheduler, because errors can't go into a generator"], 1,
+            """
+            `throw` works like `send`, except that instead of handing in a value it raises an error at the paused point. If the generator catches it and yields again, that yielded value is what `throw` returns. Only if the generator doesn't catch it does the error come back out to the caller.
+            """,
+        ),
+        fill(
+            "An order can hold items and boxes of items, nested any depth. Fill the blank so this prints `[1, 2, 3, 4, 5]`.",
+            """
+            def flat(xs):
+                for x in xs:
+                    if isinstance(x, list):
+                        ____ flat(x)
+                    else:
+                        yield x
+
+            print(list(flat([1, [2, [3, 4]], 5])))
+            """,
+            ["yield from", "yield", "return", "await"], 0,
+            """
+            `yield from flat(x)` passes along every item of the inner generator. Plain `yield` hands out the generator object itself, so the list would hold a generator instead of 2, 3, 4. `return` stops at the first box.
+            """,
+            expect="[1, 2, 3, 4, 5]",
+        ),
+    ],
+    "it-itertools": [
+        predict(
+            """
+            from itertools import accumulate
+            print(list(accumulate([3, 1, 4, 1, 5], max)))
+            """,
+            ["[3, 3, 4, 4, 5]", "[3, 4, 8, 9, 14]", "[5]", "[3, 1, 4, 1, 5]"], 0,
+            """
+            `accumulate` with `max` keeps a running best: each step is the max of the best so far and the next number. That's the 'highest score so far' line on a game chart. Without a function it would add, giving running totals.
+            """,
+        ),
+        predict(
+            """
+            from itertools import groupby
+            groups = [(k, g) for k, g in groupby("aabb")]
+            print([list(g) for k, g in groups])
+            """,
+            ["[[], []]", "[['a', 'a'], ['b', 'b']]", "[['a'], ['b']]", "Error: RuntimeError"], 0,
+            """
+            Each group shares the one underlying iterator with `groupby`. Moving to the next key uses up the previous group, and finishing the loop uses up the last one. Saving groups for later gives empty lists; turn each group into a list inside the loop.
+            """,
+        ),
+        scenario(
+            "You pair a list of 120 roll numbers with a list of marks from another sheet using `zip(rolls, marks)`. The marks sheet has only 118 rows because two were deleted by mistake. The results upload says it worked. What should the code have used?",
+            ["`zip(rolls, marks, strict=True)`, which raises `ValueError` when the lengths differ, so the missing rows can't slip through",
+             "`zip_longest(rolls, marks)`, so missing marks become 0",
+             "`dict(zip(rolls, marks))`, which checks the lengths",
+             "Plain `zip` is fine; it raises when lengths differ"], 0,
+            """
+            Plain `zip` stops at the shorter input without a word, so two students silently got no result. `strict=True` (3.10+) turns that into a loud error. `zip_longest` fills with `None`, not 0, and would hide the problem in a different way.
+            """,
+        ),
+        scenario(
+            "An orders API returns pages, each a list of up to 500 orders, and a big seller has 4,000 pages. A script flattens them with `all_orders = sum(pages, [])` and it gets slower and slower. What's a better way to get one stream of orders?",
+            ["`itertools.chain.from_iterable(pages)`: it walks through each page in turn without building new lists",
+             "`itertools.chain(pages)`",
+             "`itertools.product(*pages)`",
+             "`sum(pages)` without the empty list"], 0,
+            """
+            `sum(pages, [])` builds a brand new, longer list at every step, so the copying grows with each page. `chain.from_iterable` just moves from one page to the next lazily. `chain(pages)` without `from_iterable` yields whole pages, not orders.
+            """,
+        ),
+        fill(
+            "A bus has rows A and B with seats 1 and 2. Fill the blank so this prints every seat code: `['A1', 'A2', 'B1', 'B2']`.",
+            """
+            from itertools import combinations, permutations, product
+            print([f"{r}{n}" for r, n in ____("AB", range(1, 3))])
+            """,
+            ["product", "zip", "combinations", "permutations"], 0,
+            """
+            `product` gives every pairing of a row with a seat, like nested `for` loops. `zip` only pairs A with 1 and B with 2. `combinations` and `permutations` pick items from ONE collection, and their second argument must be a count.
+            """,
+            expect="['A1', 'A2', 'B1', 'B2']",
+        ),
+    ],
+    "it-functools": [
+        predict(
+            """
+            from functools import partial
+            parse_bin = partial(int, base=2)
+            print(parse_bin("101"), parse_bin("11", base=10))
+            """,
+            ["5 11", "5 3", "Error: TypeError", "101 11"], 0,
+            """
+            `partial` remembers `base=2`, so `parse_bin("101")` is `int("101", base=2)`, which is 5. Keyword arguments stored in a partial are only defaults: passing `base=10` at call time wins, giving 11.
+            """,
+        ),
+        predict(
+            """
+            from functools import cached_property
+
+            class Order:
+                def __init__(self):
+                    self.items = [100, 250]
+
+                @cached_property
+                def total(self):
+                    print("summing")
+                    return sum(self.items)
+
+            o = Order()
+            print(o.total)
+            o.items.append(50)
+            print(o.total)
+            """,
+            ["summing\n350\n350", "summing\n350\nsumming\n400", "summing\n350\n400", "Error: AttributeError"], 0,
+            """
+            `cached_property` runs once and saves the result on the object. Adding an item later doesn't clear it, so the total stays 350. That's a real bug when the data can change; delete the attribute (`del o.total`) to recompute, or use a normal `@property`.
+            """,
+        ),
+        scenario(
+            "A food app adds `@lru_cache` to `delivery_fee(cart)` where `cart` is a list of item IDs. The first call crashes with `TypeError: unhashable type: 'list'`. What's the right fix?",
+            ["Pass the cart as a tuple (or `frozenset` if order doesn't matter), because the cache uses the arguments as dict keys",
+             "Use `@lru_cache(maxsize=None)` so it accepts lists",
+             "Use `@cache` instead, which handles lists",
+             "Convert the list to a string with `str(cart)` inside the function"], 0,
+            """
+            The cache stores results in a dict keyed by the arguments, and dict keys must be hashable. Lists can change, so they aren't. `maxsize` and `@cache` don't change that. Converting inside the function is too late; the key is built before the function runs.
+            """,
+        ),
+        scenario(
+            "You write a `@timed` decorator and put it on two Flask routes, `home` and `menu`. The app crashes at startup: 'View function mapping is overwriting an existing endpoint function: wrapper'. What's missing?",
+            ["`@functools.wraps(func)` on the inner `wrapper`, so each wrapped route keeps its own name",
+             "A `return wrapper` at the end of the decorator",
+             "`@staticmethod` on the decorator",
+             "Flask doesn't allow decorators on routes"], 0,
+            """
+            Without `wraps`, every decorated function is called `wrapper`, and Flask uses the function name as the route's endpoint, so the two clash. `functools.wraps` copies the name, docstring and other details from the original function.
+            """,
+        ),
+        fill(
+            "Interview question: arrange numbers to form the largest number. Fill the blank so this prints `9534330`.",
+            """
+            from functools import cmp_to_key
+
+            def by_concat(a, b):
+                if a + b > b + a:
+                    return -1
+                if a + b < b + a:
+                    return 1
+                return 0
+
+            nums = ["3", "30", "34", "5", "9"]
+            print("".join(sorted(nums, key=____)))
+            """,
+            ["cmp_to_key(by_concat)", "by_concat", "int", "len"], 0,
+            """
+            `by_concat` compares two items at once, but `key=` wants a function of ONE item. `cmp_to_key` turns an old-style compare function into a key. Passing `by_concat` directly fails because it gets one argument. Sorting by `int` puts small numbers first.
+            """,
+            expect="9534330",
+        ),
+    ],
+}
+
+for _tid, _checks in _MORE.items():
+    EXTRAS.setdefault(_tid, {}).setdefault("checks", []).extend(_checks)
