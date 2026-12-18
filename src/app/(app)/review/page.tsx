@@ -4,7 +4,7 @@ import { requireEnrolledUser } from "@/server/page-auth";
 import { getReviewView } from "@/server/views";
 
 export default async function ReviewPage() {
-  const { user } = await requireEnrolledUser();
+  const { user } = await requireEnrolledUser("/review");
   return (
     <>
       <div className="mx-auto max-w-[860px] px-5 md:px-8 pt-6">

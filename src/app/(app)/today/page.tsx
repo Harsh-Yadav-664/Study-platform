@@ -16,7 +16,7 @@ function greeting(): string {
 }
 
 export default async function TodayPage() {
-  const { user } = await requireEnrolledUser();
+  const { user } = await requireEnrolledUser("/today");
   const [v, studies] = await Promise.all([
     getTodayView(user.id).then((x) => x!),
     focusTrack(user.id).then((focus) => getActiveStudyViews(user.id, focus)),

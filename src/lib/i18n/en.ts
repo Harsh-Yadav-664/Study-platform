@@ -402,6 +402,10 @@ export const en = {
   "check.notQuite": "Not quite",
   "check.nextQuestion": "Next question",
   "check.seeStart": "See my starting point",
+  "start.next.go": "Save and continue",
+  "start.goalFirstTitle": "This page needs one goal from you first.",
+  "start.goalFirstBody": "Today's plan, practice and progress are built around a goal. Pick one below, it takes 20 seconds. Just browsing?",
+  "start.goalFirstBack": "Back to the full roadmap",
 } as const;
 
 export type DictKey = keyof typeof en;

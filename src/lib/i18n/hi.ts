@@ -404,4 +404,8 @@ export const hi: Record<DictKey, string> = {
   "check.notQuite": "पूरी तरह नहीं",
   "check.nextQuestion": "अगला सवाल",
   "check.seeStart": "मेरा शुरुआती पॉइंट देखें",
+  "start.next.go": "सेव करें और आगे बढ़ें",
+  "start.goalFirstTitle": "इस पेज के लिए पहले एक goal चुनना होगा।",
+  "start.goalFirstBody": "आज का प्लान, practice और progress एक goal के हिसाब से बनते हैं। नीचे एक चुनें, बस 20 सेकंड लगेंगे। बस देख रहे हैं?",
+  "start.goalFirstBack": "पूरे रोडमैप पर वापस जाएँ",
 };

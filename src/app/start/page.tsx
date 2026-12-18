@@ -11,7 +11,10 @@ import { PUBLIC_PATHS } from "@/server/views";
 export const dynamic = "force-dynamic";
 
 /** Where a new learner goes after setup. Only these pages are allowed, so the link can't send anyone elsewhere. */
-const NEXT = ["/check", "/plan/job", "/plan", "/roadmap"] as const;
+const NEXT = [
+  "/check", "/plan/job", "/plan", "/roadmap",
+  "/today", "/review", "/progress", "/interview", "/proof", "/settings", "/mistakes", "/map",
+] as const;
 type Next = (typeof NEXT)[number];
 
 export default async function StartPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {

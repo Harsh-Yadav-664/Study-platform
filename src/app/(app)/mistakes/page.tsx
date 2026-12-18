@@ -10,7 +10,7 @@ function ago(iso: string): string {
 }
 
 export default async function MistakesPage() {
-  const { user } = await requireEnrolledUser();
+  const { user } = await requireEnrolledUser("/mistakes");
   const v = await getMistakeNotebook(user.id);
   return (
     <div className="mx-auto max-w-[900px] px-5 md:px-8 py-10">

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { authClient } from "@/lib/auth-client";
@@ -10,7 +11,7 @@ import { tf } from "@/lib/i18n";
 import { useLang, useT } from "@/lib/i18n/client";
 import type { DictKey } from "@/lib/i18n";
 
-const NEXT_LABEL: Record<"/check" | "/plan/job" | "/plan" | "/roadmap", DictKey> = {
+const NEXT_LABEL: Partial<Record<string, DictKey>> = {
   "/check": "start.next.check",
   "/plan/job": "start.next.job",
   "/plan": "start.next.plan",
@@ -31,8 +32,8 @@ export function StartFlow({
 }: {
   paths: { id: PathId; title: string; blurb: string; skills: number }[];
   hasSession: boolean;
-  /** Where to go after setup: the check by default, or the job-ad planner, plans or roadmap. */
-  next?: "/check" | "/plan/job" | "/plan" | "/roadmap";
+  /** Where to go after setup: the check by default, or the page that sent them here (checked by the page). */
+  next?: string;
 }) {
   const router = useRouter();
   const t = useT();
@@ -76,6 +77,17 @@ export function StartFlow({
           <OpenRoadmap signedIn={hasSession} className="btn btn-paper text-[16.5px] px-5 py-2.5 whitespace-nowrap">
             {t("start.lookButton")}
           </OpenRoadmap>
+        </div>
+      )}
+      {hasSession && next !== "/plan/job" && (
+        <div className="mb-10 dashed px-4 py-3 text-[15.5px] max-w-[70ch]">
+          <p className="font-semibold">{t("start.goalFirstTitle")}</p>
+          <p className="mt-1 text-ink-2">
+            {t("start.goalFirstBody")}{" "}
+            <Link href="/roadmap?view=all" className="link-quiet font-semibold">
+              {t("start.goalFirstBack")}
+            </Link>
+          </p>
         </div>
       )}
       <p className="kicker">{t("start.step1")}</p>
@@ -130,7 +142,7 @@ export function StartFlow({
         </label>
         <div className="mt-10 flex flex-wrap items-center gap-4">
           <button type="button" className="btn text-[17px] px-6 py-3" disabled={!pathId || pending} onClick={go}>
-            {pending ? t("start.settingUp") : t(NEXT_LABEL[next])}
+            {pending ? t("start.settingUp") : t(NEXT_LABEL[next] ?? "start.next.go")}
           </button>
           {!hasSession && <span className="text-[14px] text-ink-3">{t("start.guestNote")}</span>}
         </div>

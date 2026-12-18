@@ -5,7 +5,7 @@ import { requireEnrolledUser } from "@/server/page-auth";
 import { getProofView } from "@/server/views";
 
 export default async function ProofPage() {
-  const { user } = await requireEnrolledUser();
+  const { user } = await requireEnrolledUser("/proof");
   const v = (await getProofView(user.id))!;
   const pct = Math.round(v.solo.rate * 100);
   return (

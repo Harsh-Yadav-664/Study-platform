@@ -5,7 +5,7 @@ import { requireEnrolledUser } from "@/server/page-auth";
 import { getTodayView } from "@/server/views";
 
 export default async function ProgressPage() {
-  const { user } = await requireEnrolledUser();
+  const { user } = await requireEnrolledUser("/progress");
   const v = (await getTodayView(user.id))!;
 
   return (

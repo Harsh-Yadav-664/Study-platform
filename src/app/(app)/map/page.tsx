@@ -13,7 +13,7 @@ function dueLabel(iso: string | null): string | null {
 }
 
 export default async function MapPage() {
-  const { user } = await requireEnrolledUser();
+  const { user } = await requireEnrolledUser("/map");
   const v = (await getMapView(user.id))!;
   const offsets = v.groups.map((_, gi) => v.groups.slice(0, gi).reduce((sum, g) => sum + g.skills.length, 0));
   return (
