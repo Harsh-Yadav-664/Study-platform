@@ -4,6 +4,7 @@ import { Rating, type Grade } from "ts-fsrs";
 import { z } from "zod";
 import { checkId as makeCheckId, getCard, getCheck, getTopic, hasRoadmap } from "@/content/roadmap";
 import { TRACK_IDS } from "@/content/tracks";
+import { gradeOrder, orderIndices, verifyCheckSet } from "@/server/roadmap";
 import * as rs from "@/server/learner/roadmapStore";
 import * as store from "@/server/learner/store";
 import { ActionError, requireUser, run, type ActionResult } from "./guard";
@@ -58,14 +59,19 @@ export async function markTopicRead(input: z.infer<typeof readSchema>): Promise<
 
 const answerSchema = z.object({
   checkId: z.string().max(100),
-  /** null = "I don't know, show me". Counts as wrong, which is honest and still teaches. */
+  /** Multiple choice: the ORIGINAL option index (the browser maps its shuffle back). null = "I don't know, show me". */
   choice: z.number().int().min(0).max(4).nullable(),
+  /** Order checks: the line ids in the learner's order. */
+  lineIds: z.array(z.string().max(40)).min(3).max(9).optional(),
   timeMs: z.number().int().min(0).max(3_600_000),
 });
 
 export interface CheckFeedback {
   correct: boolean;
+  /** The right option's index (multiple choice). Always 0 for order checks. */
   answer: number;
+  /** Order checks: the lines in the right order, shown after answering. */
+  order?: string[];
   why: string;
   attemptId: string;
 }
@@ -77,24 +83,55 @@ export async function answerTopicCheck(input: z.infer<typeof answerSchema>): Pro
     const found = getCheck(data.checkId);
     if (!found) throw new ActionError("Unknown question.", "invalid");
     const { check } = found;
-    if (data.choice !== null && data.choice >= check.options.length) throw new ActionError("Unknown option.", "invalid");
-    const correct = data.choice === check.answer;
+    let correct: boolean;
+    let code: string;
+    let skipped = false;
+    if (check.kind === "order") {
+      if (data.lineIds === undefined) {
+        if (data.choice !== null) throw new ActionError("Put the lines in order first.", "invalid");
+        correct = false;
+        skipped = true;
+        code = "skip";
+      } else {
+        const idx = orderIndices(data.checkId, check.options.length, data.lineIds);
+        if (!idx) throw new ActionError("Those aren't this question's lines.", "invalid");
+        correct = gradeOrder(check.options, idx);
+        code = idx.join(",");
+      }
+    } else {
+      if (data.lineIds !== undefined) throw new ActionError("Unknown answer.", "invalid");
+      if (data.choice !== null && data.choice >= check.options.length) throw new ActionError("Unknown option.", "invalid");
+      correct = data.choice === check.answer;
+      skipped = data.choice === null;
+      code = skipped ? "skip" : String(data.choice);
+    }
     const attemptId = await store.recordAttempt({
       userId: user.id,
       itemId: data.checkId,
       mode: "topic",
-      code: data.choice === null ? "skip" : String(data.choice),
+      code,
       passed: correct,
       timeMs: data.timeMs,
       hintsUsed: 0,
-      solutionSeen: data.choice === null,
+      solutionSeen: skipped,
       errorTags: [],
     });
-    return { correct, answer: check.answer, why: check.why, attemptId };
+    return {
+      correct,
+      answer: check.answer,
+      ...(check.kind === "order" ? { order: [...check.options] } : {}),
+      why: check.why,
+      attemptId,
+    };
   });
 }
 
-const finishSchema = z.object({ topicId: z.string().max(80), attemptIds: z.array(z.string().uuid()).min(1).max(20) });
+const finishSchema = z.object({
+  topicId: z.string().max(80),
+  attemptIds: z.array(z.string().uuid()).min(1).max(20),
+  /** The question set this visit drew, as signed by the server */
+  checkSet: z.object({ ids: z.array(z.string().max(100)).min(1).max(20), sig: z.string().max(100) }),
+});
 
 export interface TopicCheckResult {
   right: number;
@@ -104,8 +141,8 @@ export interface TopicCheckResult {
 }
 
 /**
- * Score a finished quick check from the server's own attempt rows. The browser names the
- * attempts of this run; each must be the learner's, on this topic, one per question.
+ * Score a finished quick check from the server's own attempt rows. Each visit draws a random
+ * subset of the topic's questions and signs it; finishing needs one answer to each drawn question.
  */
 export async function finishTopicCheck(input: z.infer<typeof finishSchema>): Promise<ActionResult<TopicCheckResult>> {
   return run(async () => {
@@ -113,15 +150,22 @@ export async function finishTopicCheck(input: z.infer<typeof finishSchema>): Pro
     const data = finishSchema.parse(input);
     const topic = getTopic(data.topicId);
     if (!topic) throw new ActionError("Unknown topic.", "invalid");
-    const ids = new Set(topic.checks.map((_, i) => makeCheckId(topic.id, i)));
+    const all = new Set(topic.checks.map((_, i) => makeCheckId(topic.id, i)));
+    const drawn = new Set(data.checkSet.ids);
+    if (
+      drawn.size !== data.checkSet.ids.length ||
+      ![...drawn].every((id) => all.has(id)) ||
+      !verifyCheckSet(user.id, topic.id, data.checkSet.ids, data.checkSet.sig)
+    )
+      throw new ActionError("This question set has expired. Reload the page.", "invalid");
     const rows = await rs.topicAttempts(user.id, data.attemptIds);
     const byCheck = new Map<string, boolean>();
-    for (const r of rows) if (r.mode === "topic" && ids.has(r.itemId)) byCheck.set(r.itemId, r.passed);
-    if (byCheck.size < ids.size || rows.length !== data.attemptIds.length) throw new ActionError("Answer every question first.", "invalid");
+    for (const r of rows) if (r.mode === "topic" && drawn.has(r.itemId)) byCheck.set(r.itemId, r.passed);
+    if (byCheck.size < drawn.size || rows.length !== data.attemptIds.length) throw new ActionError("Answer every question first.", "invalid");
     const right = [...byCheck.values()].filter(Boolean).length;
     const progress = (await rs.getTopicProgress(user.id)).get(topic.id);
-    const res = await rs.recordTopicCheck(user.id, topic.id, right, ids.size, progress);
-    return { right, total: ids.size, ...res };
+    const res = await rs.recordTopicCheck(user.id, topic.id, right, drawn.size, progress);
+    return { right, total: drawn.size, ...res };
   });
 }
 

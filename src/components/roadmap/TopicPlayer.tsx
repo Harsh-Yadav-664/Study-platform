@@ -86,6 +86,19 @@ export function TopicPlayer({ t }: { t: TopicView }) {
             {t.planDepth && <> · your plan: {DEPTH_LABEL[t.planDepth].toLowerCase()}</>}
           </p>
 
+          {t.hook && (
+            <div className="sheet p-4 mt-6 grid gap-3 sm:grid-cols-2" aria-label="Memory hook">
+              <div>
+                <p className="kicker">Picture it</p>
+                <p className="mt-1 text-[15.5px] text-ink-2">{t.hook.picture}</p>
+              </div>
+              <div>
+                <p className="kicker text-red">Remember</p>
+                <p className="mt-1 text-[15.5px] font-semibold">{t.hook.remember}</p>
+              </div>
+            </div>
+          )}
+
           <div className="mt-6">
             <Tabs
               label="How deep"
@@ -108,11 +121,11 @@ export function TopicPlayer({ t }: { t: TopicView }) {
 
           <div ref={checkRef} className="mt-10 scroll-mt-6">
             {checking ? (
-              <CheckRunner checks={t.checks} topicId={t.id} doneLabel="See my score" />
+              <CheckRunner checks={t.checks} topicId={t.id} checkSet={t.checkSet} seed={t.seed} doneLabel="See my score" />
             ) : (
               <div className="dashed p-5 flex flex-wrap items-center gap-4">
                 <p className="flex-1 min-w-[220px] text-[15.5px]">
-                  {t.checks.length} quick questions. Recalling it now is what makes it stay.
+                  {t.checks.length} quick questions, drawn from {t.checkTotal}. Each visit asks a different mix, so recalling it is what makes it stay.
                 </p>
                 <button type="button" className="btn btn-sm" onClick={openCheck}>
                   {t.state === "done" ? "Check again" : "Quick check"}

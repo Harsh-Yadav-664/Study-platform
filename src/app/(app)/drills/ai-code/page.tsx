@@ -16,7 +16,7 @@ export default async function AiCodeDrillPage() {
         {v.total}, mixed across topics, the ones you&apos;ve studied first.
       </p>
       <div className="mt-8">
-        <AiReviewRunner checks={v.checks} />
+        <AiReviewRunner checks={v.checks} seed={v.seed} />
       </div>
     </div>
   );

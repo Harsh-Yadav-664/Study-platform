@@ -1,33 +1,48 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import { answerTopicCheck, finishTopicCheck, type CheckFeedback, type TopicCheckResult } from "@/server/actions/roadmap";
 import type { PublicCheck } from "@/server/roadmap";
 import { CodeBlock, Markdown } from "../Markdown";
+import { optionOrder } from "./shuffle";
 
 const KIND: Record<PublicCheck["kind"], string> = {
   predict: "Predict the output",
   concept: "Concept",
   review: "AI code review",
+  scenario: "Real-world scenario",
+  fill: "Fill the blank",
+  order: "Put the lines in order",
 };
+
+const BLANK = "____";
 
 /**
  * One question at a time, graded on the server, with the reason shown right after.
+ * Options are shuffled on every visit; the server only ever sees original indices.
  * "Not sure, show me" is always there: it counts as a miss and teaches anyway.
  */
 export function CheckRunner({
   checks,
   topicId,
+  checkSet,
+  seed = "",
   onFinished,
   doneLabel = "Done",
 }: {
   checks: PublicCheck[];
   /** When set, the run is scored as this topic's quick check */
   topicId?: string;
-  onFinished?: (r: TopicCheckResult | { right: number; total: number }) => void;
+  /** The signed question set for a topic check */
+  checkSet?: { ids: string[]; sig: string };
+  /** Seeds the option shuffle */
+  seed?: string;
+  onFinished?: (r: TopicCheckResult | { right: number; total: number; missed: string[] }) => void;
   doneLabel?: string;
 }) {
   const attemptIds = useRef<string[]>([]);
+  const missed = useRef<string[]>([]);
   const shownAt = useRef(0);
   const [i, setI] = useState(0);
   useEffect(() => {
@@ -36,17 +51,23 @@ export function CheckRunner({
   const [picked, setPicked] = useState<number | null | undefined>(undefined);
   const [fb, setFb] = useState<CheckFeedback | null>(null);
   const [right, setRight] = useState(0);
-  const [result, setResult] = useState<TopicCheckResult | { right: number; total: number } | null>(null);
+  const [result, setResult] = useState<TopicCheckResult | { right: number; total: number; missed: string[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const check = checks[i];
+  const [lines, setLines] = useState<{ id: string; text: string }[]>(check?.kind === "order" ? check.lines : []);
 
-  function answer(choice: number | null) {
+  const perm = useMemo(
+    () => (check && check.kind !== "order" ? optionOrder(check.options.length, `${seed}:${check.id}`) : []),
+    [check, seed]
+  );
+
+  function send(choice: number | null, lineIds?: string[]) {
     if (fb || pending) return;
     setPicked(choice);
     setError(null);
     start(async () => {
-      const r = await answerTopicCheck({ checkId: check.id, choice, timeMs: Date.now() - shownAt.current });
+      const r = await answerTopicCheck({ checkId: check.id, choice, lineIds, timeMs: Date.now() - shownAt.current });
       if (!r.ok) {
         setError(r.error);
         setPicked(undefined);
@@ -55,19 +76,30 @@ export function CheckRunner({
       attemptIds.current.push(r.data.attemptId);
       setFb(r.data);
       if (r.data.correct) setRight((n) => n + 1);
+      else if (check.topic && !missed.current.includes(check.topic.id)) missed.current.push(check.topic.id);
     });
+  }
+
+  function move(from: number, to: number) {
+    if (fb || to < 0 || to >= lines.length) return;
+    const nextLines = [...lines];
+    const [l] = nextLines.splice(from, 1);
+    nextLines.splice(to, 0, l);
+    setLines(nextLines);
   }
 
   function next() {
     if (i + 1 < checks.length) {
+      const n = checks[i + 1];
       setI(i + 1);
       setPicked(undefined);
       setFb(null);
+      setLines(n.kind === "order" ? n.lines : []);
       return;
     }
     start(async () => {
-      if (topicId) {
-        const r = await finishTopicCheck({ topicId, attemptIds: attemptIds.current });
+      if (topicId && checkSet) {
+        const r = await finishTopicCheck({ topicId, attemptIds: attemptIds.current, checkSet });
         if (!r.ok) {
           setError(r.error);
           return;
@@ -75,7 +107,7 @@ export function CheckRunner({
         setResult(r.data);
         onFinished?.(r.data);
       } else {
-        const r = { right, total: checks.length };
+        const r = { right, total: checks.length, missed: missed.current };
         setResult(r);
         onFinished?.(r);
       }
@@ -92,13 +124,19 @@ export function CheckRunner({
         {topicId && (
           <p className="mt-3 text-[15.5px] text-ink-2">
             {good
-              ? "This comes back for a short recall before you'd forget it."
-              : "Re-read the parts you missed. It comes back sooner, which is where it sticks."}
+              ? "This comes back for a short recall before you'd forget it. Next time you'll get different questions."
+              : "Re-read the parts you missed. It comes back sooner, with different questions, which is where it sticks."}
           </p>
         )}
       </div>
     );
   }
+
+  if (!check) return null;
+
+  const fillWith = check.kind === "fill" && fb ? check.options[fb.answer] : null;
+  const code = check.code ? (fillWith !== null ? check.code.replace(BLANK, fillWith) : check.code) : null;
+  const orderShown = check.kind === "order" ? (fb?.order ? fb.order.map((text, j) => ({ id: `ans-${j}`, text })) : lines) : [];
 
   return (
     <div className="sheet p-5 md:p-6">
@@ -108,44 +146,95 @@ export function CheckRunner({
           {checks.map((c, j) => (
             <span
               key={c.id}
-              className={`h-[6px] w-5 border border-ink transition-colors duration-300 ${j < i || (j === i && fb) ? "bg-ink" : j === i ? "bg-red" : "bg-white"}`}
+              className={`h-[6px] w-5 border border-ink transition-colors duration-300 ${j < i || (j === i && fb) ? "bg-ink" : j === i ? "bg-red" : "bg-paper"}`}
             />
           ))}
         </span>
       </div>
       <div key={check.id} className="enter">
+        {check.topic && <p className="mt-2 text-[13.5px] text-ink-3">From: {check.topic.title}</p>}
         <div className="mt-3 text-[17px]">
           <Markdown text={check.prompt} />
         </div>
-        {check.code && <CodeBlock code={check.code} className="mt-3 text-[14.5px]" />}
-        <div className="mt-4 grid gap-2.5">
-          {check.options.map((o, j) => {
-            const state = fb ? (j === fb.answer ? "right" : j === picked ? "wrong" : undefined) : undefined;
-            return (
-              <button
-                key={j}
-                type="button"
-                className="choice"
-                data-selected={picked === j}
-                data-state={state}
-                disabled={Boolean(fb) || pending}
-                onClick={() => answer(j)}
-              >
-                <span className="letter">{String.fromCharCode(65 + j)}</span>
-                <span>{o}</span>
+        {code && <CodeBlock code={code} className="mt-3 text-[14.5px]" />}
+        {check.kind === "fill" && !fb && <p className="mt-2 text-[14px] text-ink-3">Pick what goes in the blank ({BLANK}).</p>}
+
+        {check.kind === "order" ? (
+          <>
+            {!fb && <p className="mt-2 text-[14px] text-ink-3">Use the arrows to move each line, then check.</p>}
+            <ol className="mt-3 grid gap-2" aria-label="Lines to put in order">
+              {orderShown.map((l, j) => (
+                <li key={l.id} className="flex items-stretch gap-2">
+                  <span className="w-6 shrink-0 pt-2 text-right font-mono text-[13px] text-ink-3">{j + 1}</span>
+                  <pre className="codeblock flex-1 !my-0 !py-2 whitespace-pre overflow-x-auto text-[14px]">{l.text}</pre>
+                  {!fb && (
+                    <span className="flex flex-col gap-1">
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-paper !px-2 !py-1"
+                        onClick={() => move(j, j - 1)}
+                        disabled={j === 0 || pending}
+                        aria-label={`Move line ${j + 1} up`}
+                      >
+                        <ArrowUp size={14} aria-hidden />
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-paper !px-2 !py-1"
+                        onClick={() => move(j, j + 1)}
+                        disabled={j === orderShown.length - 1 || pending}
+                        aria-label={`Move line ${j + 1} down`}
+                      >
+                        <ArrowDown size={14} aria-hidden />
+                      </button>
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ol>
+            {!fb && (
+              <button type="button" className="btn btn-sm mt-4" onClick={() => send(0, lines.map((l) => l.id))} disabled={pending}>
+                Check my order
               </button>
-            );
-          })}
-        </div>
+            )}
+          </>
+        ) : (
+          <div className="mt-4 grid gap-2.5">
+            {perm.map((orig, pos) => {
+              const state = fb ? (orig === fb.answer ? "right" : orig === picked ? "wrong" : undefined) : undefined;
+              return (
+                <button
+                  key={orig}
+                  type="button"
+                  className="choice"
+                  data-selected={picked === orig}
+                  data-state={state}
+                  disabled={Boolean(fb) || pending}
+                  onClick={() => send(orig)}
+                >
+                  <span className="letter">{String.fromCharCode(65 + pos)}</span>
+                  <span className={check.kind === "fill" ? "font-mono text-[14.5px]" : undefined}>{check.options[orig]}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         {!fb && (
-          <button type="button" className="link-quiet text-[14px] mt-4" onClick={() => answer(null)} disabled={pending}>
+          <button type="button" className="link-quiet text-[14px] mt-4 block" onClick={() => send(null)} disabled={pending}>
             Not sure, show me
           </button>
         )}
         {fb && (
           <div className="mt-5 enter">
             <p className={`font-semibold ${fb.correct ? "text-moss" : "text-red"}`}>
-              {fb.correct ? "Right." : picked === null ? "Here's the answer." : `It's ${String.fromCharCode(65 + fb.answer)}.`}
+              {fb.correct
+                ? "Right."
+                : picked === null
+                  ? "Here's the answer."
+                  : check.kind === "order"
+                    ? "Not quite. That's the right order above."
+                    : `It's ${String.fromCharCode(65 + perm.indexOf(fb.answer))}.`}
             </p>
             <Markdown text={fb.why} className="mt-1 text-[15.5px] text-ink-2" />
             <button type="button" className="btn btn-sm mt-4" onClick={next} disabled={pending}>
