@@ -18,6 +18,5 @@ Things only you can do, in order. Details for each are in `docs/DEPLOY.md`.
 14. Move rate limiting to a shared store (Upstash Redis) before real traffic on Vercel.
 15. Fill the placeholders in `/privacy` and `/terms` (company name, contact email, address, providers, retention periods).
 16. Have a lawyer review the privacy policy and terms (India's DPDP Act 2023, plus any country you sell to).
-17. Add links to `/privacy` and `/terms` in the site footer (`src/components/home/SiteHeader.tsx`, `SiteFooter`).
-18. Watch the browser console for Content-Security-Policy reports for a week, then switch it to enforced.
-19. Payments (later): pick a provider (Razorpay for India), set it up with Claude, and add pricing and refund terms to `/terms`.
+17. Watch the browser console for Content-Security-Policy reports for a week, then switch it to enforced.
+18. Payments (later): pick a provider (Razorpay for India), set it up with Claude, and add pricing and refund terms to `/terms`.
