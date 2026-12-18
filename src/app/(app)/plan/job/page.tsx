@@ -1,3 +1,4 @@
+import { PageIntro } from "@/components/PageIntro";
 import { JobPlanner } from "@/components/roadmap/JobPlanner";
 import { PlanDays } from "@/components/roadmap/PlanDays";
 import { JOB_TAB, TrackSwitch } from "@/components/roadmap/TrackSwitch";
@@ -19,6 +20,7 @@ export default async function JobPlanPage() {
         We match the ad against what this site teaches, show what you already cover, and say plainly what it asks for that
         we don&apos;t teach yet. Then build a plan for the rest, in the days you have.
       </p>
+      <PageIntro page="planJob" className="mt-5" />
       <TrackSwitch base="/plan" tabs={roadmapTrackTabs()} current="jd" extra={[JOB_TAB]} />
 
       <div className="mt-8">

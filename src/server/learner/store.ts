@@ -462,6 +462,7 @@ export async function logCoachMessage(input: {
   model: string;
   tokensIn?: number;
   tokensOut?: number;
+  costUsd?: number;
 }) {
   const db = await getDb();
   await db.insert(coachMessages).values({
@@ -472,6 +473,7 @@ export async function logCoachMessage(input: {
     model: input.model,
     tokensIn: input.tokensIn ?? 0,
     tokensOut: input.tokensOut ?? 0,
+    costUsd: input.costUsd ?? 0,
   });
 }
 

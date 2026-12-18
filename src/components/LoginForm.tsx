@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { authClient } from "@/lib/auth-client";
 
-export function LoginForm({ google }: { google: boolean }) {
+export function LoginForm({ google, canReset = false }: { google: boolean; canReset?: boolean }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -30,9 +30,16 @@ export function LoginForm({ google }: { google: boolean }) {
       >
         <input className="field" type="email" required placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="Email" />
         <input className="field" type="password" required placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} aria-label="Password" />
-        <button className="btn justify-self-start mt-2" disabled={pending}>
-          {pending ? "Signing in…" : "Sign in"}
-        </button>
+        <div className="flex flex-wrap items-center gap-4 mt-2">
+          <button className="btn" disabled={pending}>
+            {pending ? "Signing in…" : "Sign in"}
+          </button>
+          {canReset && (
+            <Link href="/forgot-password" className="link-quiet text-[15px]">
+              Forgot password?
+            </Link>
+          )}
+        </div>
       </form>
       {google && (
         <button

@@ -97,7 +97,7 @@ export default async function Landing() {
       <section className="border-y-[1.5px] border-ink bg-ink text-paper">
         <div className="mx-auto max-w-[1200px] px-5 md:px-8 py-10 md:py-12">
           <h2 className="display text-[30px] md:text-[38px]">
-            What you get. <em className="!text-[#f2a65a]">All of it, one click away.</em>
+            What you get. <em className="!text-ember">All of it, one click away.</em>
           </h2>
           <div className="mt-7 grid grid-cols-2 lg:grid-cols-4 gap-3">
             {FEATURES.map((f, k) => (
@@ -106,7 +106,7 @@ export default async function Landing() {
                 href={`#${f.id}`}
                 className="group block border-[1.5px] border-paper/40 p-4 md:p-5 hover:bg-paper hover:text-ink transition-colors"
               >
-                <span className="font-display italic text-[#f2a65a] group-hover:text-red text-[22px] leading-none">
+                <span className="font-display italic text-ember group-hover:text-red text-[22px] leading-none">
                   {String(k + 1).padStart(2, "0")}
                 </span>
                 <span className="block mt-2 font-semibold text-[17px] md:text-[19px] leading-snug">{f.title}</span>
@@ -366,7 +366,7 @@ export default async function Landing() {
               <b className="text-ink">Names point at objects.</b> <code className="font-mono text-[14.5px]">b = a</code> doesn&apos;t copy the list.
               It adds a second name for the same one.
             </p>
-            <svg viewBox="0 0 320 110" className="mt-4 w-full max-w-[360px]" role="img" aria-label="Two names, a and b, pointing at one list">
+            <svg viewBox="0 0 320 110" fill="var(--color-ink)" className="mt-4 w-full max-w-[360px]" role="img" aria-label="Two names, a and b, pointing at one list">
               <rect x="8" y="14" width="44" height="30" fill="var(--color-paper-2)" stroke="var(--color-ink)" strokeWidth="1.5" />
               <text x="30" y="34" textAnchor="middle" fontFamily="var(--font-mono)" fontSize="15">a</text>
               <rect x="8" y="66" width="44" height="30" fill="var(--color-paper-2)" stroke="var(--color-ink)" strokeWidth="1.5" />

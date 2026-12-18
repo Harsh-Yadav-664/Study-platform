@@ -15,7 +15,8 @@
     "roadmap:build": "python3 -I content-src/roadmaps/build.py",
     "demo": "node scripts/run-local.mjs demo",
     "dev:next": "next dev",
-    "e2e": "python3 scripts/e2e/smoke.py http://localhost:3000"
+    "e2e": "python3 scripts/e2e/smoke.py http://localhost:3000",
+    "ai:check": "tsx --env-file-if-exists=.env.local --env-file-if-exists=.env scripts/ai-check.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",

@@ -1,6 +1,7 @@
 import { Logo } from "@/components/Logo";
 import { LoginForm } from "@/components/LoginForm";
 import { isGoogleOAuthConfigured } from "@/server/auth";
+import { isEmailConfigured } from "@/server/email";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +13,7 @@ export default function LoginPage() {
           <Logo />
         </div>
       </header>
-      <LoginForm google={isGoogleOAuthConfigured()} />
+      <LoginForm google={isGoogleOAuthConfigured()} canReset={isEmailConfigured()} />
     </div>
   );
 }

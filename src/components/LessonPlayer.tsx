@@ -8,6 +8,7 @@ import type { PublicItem } from "@/server/content/public";
 import type { SubmitResult } from "@/server/actions";
 import { ItemRunner } from "./ItemRunner";
 import { Markdown } from "./Markdown";
+import { ReadAloud } from "./ReadAloud";
 import { TraceStepper } from "./TraceStepper";
 import { JudgeNotice, STATUS_LABEL, Swatch } from "./bits";
 import { Diagram } from "./media/Diagram";
@@ -240,7 +241,7 @@ export function LessonPlayer({ view: initial }: { view: LessonView }) {
                 >
                   <span
                     className={`w-6 h-6 rounded-full border-[1.5px] flex items-center justify-center font-mono text-[12.5px] flex-none transition-colors duration-300 ${
-                      now ? "bg-red border-red text-white" : d ? "bg-ink border-ink text-paper" : "border-ink"
+                      now ? "bg-red border-red text-on-red" : d ? "bg-ink border-ink text-paper" : "border-ink"
                     }`}
                   >
                     {d && !now ? "✓" : i + 1}
@@ -306,7 +307,10 @@ export function LessonPlayer({ view: initial }: { view: LessonView }) {
                 {view.skill.title}. <em>In three minutes.</em>
               </h2>
               <p className="mt-3 text-[16px] text-ink-3">{view.skill.why}</p>
-              <Markdown text={view.skill.idea} className="mt-6 text-[17.5px] leading-relaxed" />
+              <div className="mt-5">
+                <ReadAloud text={`${view.skill.idea}\n\nThink of it like this. ${view.skill.analogy}`} lang="en" />
+              </div>
+              <Markdown text={view.skill.idea} className="mt-4 text-[17.5px] leading-relaxed" />
               {ownMedia
                 .filter((m) => m.kind === "diagram")
                 .slice(0, 1)

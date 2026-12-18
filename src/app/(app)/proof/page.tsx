@@ -1,3 +1,4 @@
+import { PageIntro } from "@/components/PageIntro";
 import Link from "next/link";
 import { MapMeter } from "@/components/bits";
 import { requireEnrolledUser } from "@/server/page-auth";
@@ -13,6 +14,7 @@ export default async function ProofPage() {
       <h1 className="display text-[40px] md:text-[48px] mt-2">
         Not hours watched. <em>Problems solved alone.</em>
       </h1>
+      <PageIntro page="proof" className="mt-5" />
 
       <div className="mt-8 grid md:grid-cols-3 gap-5">
         <div className="sheet p-6">

@@ -5,12 +5,14 @@ import { useRef, useState, useTransition } from "react";
 import { markTopicRead } from "@/server/actions/roadmap";
 import type { TopicView } from "@/server/roadmap";
 import { Markdown, headings } from "../Markdown";
+import { ReadAloud } from "../ReadAloud";
 import { Diagram } from "../media/Diagram";
 import { VideoClip } from "../media/VideoClip";
 import { CheckRunner } from "./CheckRunner";
 import { DEPTH_LABEL, TIER_LABEL } from "./labels";
 import { QuestionCard } from "./QuestionCard";
 import { Tabs } from "./Tabs";
+import { TopicTranslate } from "./TopicTranslate";
 
 type Tab = "brief" | "deep";
 
@@ -109,6 +111,12 @@ export function TopicPlayer({ t }: { t: TopicView }) {
                 { id: "deep", label: "In depth", note: `${t.deepMin} min` },
               ]}
             />
+          </div>
+          <div className="mt-4 flex flex-wrap items-start gap-x-5 gap-y-2">
+            <div className="min-w-0 flex-1">
+              <ReadAloud text={tab === "brief" ? t.brief : t.deep} lang="en" />
+            </div>
+            <TopicTranslate topicId={t.id} depth={tab} />
           </div>
           <div key={tab} className="enter mt-6">
             {diagrams.map((d) => (

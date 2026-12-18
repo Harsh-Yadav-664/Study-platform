@@ -1,12 +1,25 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { currentTheme, THEME_EVENT } from "./ThemeToggle";
 
 const Monaco = dynamic(() => import("@monaco-editor/react").then((m) => m.default), { ssr: false });
 
+/** Follows html[data-theme]: the toggle's event, plus any other change to the attribute. */
+function subscribeTheme(onChange: () => void) {
+  window.addEventListener(THEME_EVENT, onChange);
+  const obs = new MutationObserver(onChange);
+  obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  return () => {
+    window.removeEventListener(THEME_EVENT, onChange);
+    obs.disconnect();
+  };
+}
+const serverTheme = () => "light" as const;
+
 /**
- * Monaco with a paper theme. If the editor can't load (offline, blocked CDN),
+ * Monaco with a paper theme (and a night one for dark mode). If the editor can't load (offline, blocked CDN),
  * a plain textarea takes over after a few seconds so the learner is never stuck.
  */
 export function CodeEditor({
@@ -24,6 +37,7 @@ export function CodeEditor({
 }) {
   const [mounted, setMounted] = useState(false);
   const [fallback, setFallback] = useState(false);
+  const theme = useSyncExternalStore(subscribeTheme, currentTheme, serverTheme);
 
   useEffect(() => {
     if (mounted) return;
@@ -56,7 +70,7 @@ export function CodeEditor({
   }
 
   return (
-    <div className="border-[1.5px] border-ink bg-white" style={{ height }}>
+    <div className="border-[1.5px] border-ink bg-card" style={{ height }}>
       <Monaco
         height={height - 3}
         defaultLanguage="python"
@@ -79,9 +93,34 @@ export function CodeEditor({
               "editorCursor.foreground": "#C2410C",
             },
           });
+          // Night notebook: same roles as globals.css [data-theme="dark"] (card, ink, red, moss, mustard).
+          monaco.editor.defineTheme("lf-night", {
+            base: "vs-dark",
+            inherit: true,
+            rules: [
+              { token: "", foreground: "ECE5D6" },
+              { token: "keyword", foreground: "F0804D" },
+              { token: "string", foreground: "86B996" },
+              { token: "number", foreground: "E3B65C" },
+              { token: "comment", foreground: "9A9282", fontStyle: "italic" },
+            ],
+            colors: {
+              "editor.background": "#2D2A24",
+              "editor.foreground": "#ECE5D6",
+              "editor.lineHighlightBackground": "#36322B",
+              "editor.selectionBackground": "#5A4A26",
+              "editor.inactiveSelectionBackground": "#43392A",
+              "editorLineNumber.foreground": "#77705F",
+              "editorLineNumber.activeForeground": "#CDC5B4",
+              "editorCursor.foreground": "#F0804D",
+              "editorIndentGuide.background1": "#3A362F",
+              "editorWidget.background": "#23201B",
+              "editorWidget.border": "#4A443A",
+            },
+          });
         }}
         onMount={() => setMounted(true)}
-        theme="lf-paper"
+        theme={theme === "dark" ? "lf-night" : "lf-paper"}
         options={{
           readOnly,
           fontFamily: "IBM Plex Mono, monospace",

@@ -1,3 +1,4 @@
+import { PageIntro } from "@/components/PageIntro";
 import Link from "next/link";
 import { FocusButton } from "@/components/tracks/FocusButton";
 import { requirePageUser } from "@/server/page-auth";
@@ -17,6 +18,7 @@ export default async function TracksPage() {
         Your focus is the track that Roadmap and Plan open on. Today still shows every plan you&apos;ve made, and your
         progress on each track stays put when you switch.
       </p>
+      <PageIntro page="tracks" className="mt-5" />
 
       <ul className="mt-8 grid md:grid-cols-2 gap-4 stagger">
         {v.tracks.map((t) => (

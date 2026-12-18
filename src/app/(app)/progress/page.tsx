@@ -1,3 +1,4 @@
+import { PageIntro } from "@/components/PageIntro";
 import Link from "next/link";
 import { MapMeter } from "@/components/bits";
 import { requireEnrolledUser } from "@/server/page-auth";
@@ -13,6 +14,7 @@ export default async function ProgressPage() {
       <h1 className="display text-[38px] md:text-[46px] mt-2">
         What you know, <em>and the proof.</em>
       </h1>
+      <PageIntro page="progress" className="mt-5" />
       <div className="mt-8 grid md:grid-cols-2 gap-4 stagger">
         <Link href="/map" className="sheet p-5 flex flex-col gap-3 lift">
           <span className="display text-[24px]">Skill map</span>

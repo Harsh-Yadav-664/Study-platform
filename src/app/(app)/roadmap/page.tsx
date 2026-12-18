@@ -1,3 +1,4 @@
+import { PageIntro } from "@/components/PageIntro";
 import Link from "next/link";
 import { DEPTH_LABEL, TIER_LABEL } from "@/components/roadmap/labels";
 import { RoadmapSwitch } from "@/components/FeatureLinks";
@@ -40,6 +41,7 @@ export default async function RoadmapPage({ searchParams }: { searchParams: Prom
         {v.totals.topics} topics in {v.totals.stages} stages, {v.totals.cards} interview questions with{" "}
         {v.totals.twists} other wordings, and {v.totals.checks} quick checks, {v.totals.reviews} of them on code an AI wrote.
       </p>
+      <PageIntro page="roadmap" className="mt-5" />
       <TrackSwitch base="/roadmap" tabs={roadmapTrackTabs()} current={track} />
 
       <div className="mt-7 max-w-[760px]">

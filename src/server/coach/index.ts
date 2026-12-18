@@ -1,7 +1,11 @@
+import { and, eq, gte, ne, sql } from "drizzle-orm";
 import type { Item } from "@/content/schema";
 import { askFor, mistakeLabelFor } from "@/lib/diagnosis";
 import { ERROR_MEANINGS } from "@/lib/errors";
+import { getDb } from "@/server/db";
+import { coachMessages } from "@/server/db/schema";
 import { SOCRATIC_SYSTEM_PROMPT } from "./prompts";
+import { estimateCostUsd, isLlmConfigured as llmConfigured, llmComplete, type LlmArgs, type LlmResult } from "./llm";
 
 export interface CoachInput {
   item: Item;
@@ -13,6 +17,8 @@ export interface CoachInput {
   diagnosis?: { tag: string; line: number | null; detail: string }[];
   mistakeTags: string[];
   hintsSeen: number;
+  /** Who asks. Needed for the daily AI limit; without it the built-in coach answers. */
+  userId?: string;
 }
 
 export interface CoachReply {
@@ -21,14 +27,41 @@ export interface CoachReply {
   model: string;
   tokensIn?: number;
   tokensOut?: number;
+  /** Estimated USD for this reply (0 for the built-in coach or an unknown price). */
+  costUsd?: number;
 }
 
+/** True when an AI model answers (AI_PROVIDER and its key are set). Otherwise the built-in coach does. */
 export function isLlmConfigured(): boolean {
-  const p = process.env.AI_PROVIDER;
-  if (p === "gemini") return Boolean(process.env.GEMINI_API_KEY);
-  if (p === "openai") return Boolean(process.env.OPENAI_API_KEY);
-  if (p === "groq") return Boolean(process.env.GROQ_API_KEY);
-  return false;
+  return llmConfigured();
+}
+
+export const DEFAULT_AI_DAILY_LIMIT = 40;
+
+/** AI_DAILY_LIMIT: AI coach replies per learner per day (UTC). 0 turns the AI off. Bad values fall back to 40. */
+export function aiDailyLimit(env: Record<string, string | undefined> = process.env): number {
+  const raw = env.AI_DAILY_LIMIT?.trim();
+  if (!raw) return DEFAULT_AI_DAILY_LIMIT;
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= 0 ? n : DEFAULT_AI_DAILY_LIMIT;
+}
+
+/** AI replies this learner got since midnight UTC, counted from the coach log. */
+export async function aiRepliesToday(userId: string, now = new Date()): Promise<number> {
+  const since = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const db = await getDb();
+  const [row] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(coachMessages)
+    .where(
+      and(
+        eq(coachMessages.userId, userId),
+        eq(coachMessages.role, "assistant"),
+        ne(coachMessages.model, "built-in"),
+        gte(coachMessages.createdAt, since)
+      )
+    );
+  return Number(row?.n ?? 0);
 }
 
 /** The built-in coach: no AI key needed. Socratic, never gives the answer. */
@@ -92,72 +125,52 @@ export function scrubCode(text: string): string {
   });
 }
 
-export async function askCoach(input: CoachInput): Promise<CoachReply> {
-  if (!isLlmConfigured()) return builtInCoach(input);
-  const provider = process.env.AI_PROVIDER!;
-  const context = buildContext(input);
+export interface CoachDeps {
+  complete?: (args: LlmArgs) => Promise<LlmResult | null>;
+  repliesToday?: (userId: string) => Promise<number>;
+  configured?: () => boolean;
+  limit?: number;
+}
+
+const LIMIT_NOTE = "You've used today's AI coach replies, so the built-in coach is answering. More tomorrow.";
+
+/**
+ * The coach. Uses the configured AI model when there is one, the learner is under the daily limit
+ * and the call works; otherwise the built-in coach answers. Never returns a full solution.
+ */
+export async function askCoach(input: CoachInput, deps: CoachDeps = {}): Promise<CoachReply> {
+  const configured = deps.configured ?? isLlmConfigured;
+  if (!configured() || !input.userId) return builtInCoach(input);
+
+  const limit = deps.limit ?? aiDailyLimit();
+  if (limit === 0) return builtInCoach(input);
+  let used: number;
   try {
-    if (provider === "gemini") {
-      const model = process.env.AI_MODEL || "gemini-2.5-flash";
-      const resp = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY! },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: SOCRATIC_SYSTEM_PROMPT }] },
-            contents: [{ role: "user", parts: [{ text: context }] }],
-            generationConfig: { temperature: 0.4, maxOutputTokens: 350 },
-          }),
-          signal: AbortSignal.timeout(20_000),
-        }
-      );
-      if (!resp.ok) return builtInCoach(input);
-      const data = await resp.json();
-      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text as string | undefined;
-      if (!text) return builtInCoach(input);
-      return {
-        text: scrubCode(text),
-        source: "llm",
-        model,
-        tokensIn: Number(data?.usageMetadata?.promptTokenCount ?? 0),
-        tokensOut: Number(data?.usageMetadata?.candidatesTokenCount ?? 0),
-      };
-    }
-    const isGroq = provider === "groq";
-    const model = process.env.AI_MODEL || (isGroq ? "llama-3.3-70b-versatile" : "gpt-4o-mini");
-    const resp = await fetch(
-      isGroq ? "https://api.groq.com/openai/v1/chat/completions" : "https://api.openai.com/v1/chat/completions",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${isGroq ? process.env.GROQ_API_KEY : process.env.OPENAI_API_KEY}`,
-        },
-        body: JSON.stringify({
-          model,
-          temperature: 0.4,
-          max_tokens: 350,
-          messages: [
-            { role: "system", content: SOCRATIC_SYSTEM_PROMPT },
-            { role: "user", content: context },
-          ],
-        }),
-        signal: AbortSignal.timeout(20_000),
-      }
-    );
-    if (!resp.ok) return builtInCoach(input);
-    const data = await resp.json();
-    const text = data?.choices?.[0]?.message?.content as string | undefined;
-    if (!text) return builtInCoach(input);
-    return {
-      text: scrubCode(text),
-      source: "llm",
-      model,
-      tokensIn: Number(data?.usage?.prompt_tokens ?? 0),
-      tokensOut: Number(data?.usage?.completion_tokens ?? 0),
-    };
+    used = await (deps.repliesToday ?? aiRepliesToday)(input.userId);
   } catch {
+    // Can't count, so don't spend.
     return builtInCoach(input);
   }
+  if (used >= limit) {
+    const fallback = builtInCoach(input);
+    return { ...fallback, text: `${LIMIT_NOTE}\n\n${fallback.text}` };
+  }
+
+  const reply = await (deps.complete ?? llmComplete)({
+    system: SOCRATIC_SYSTEM_PROMPT,
+    prompt: buildContext(input),
+    maxTokens: 350,
+    temperature: 0.4,
+  });
+  if (!reply) return builtInCoach(input);
+  const tokensIn = reply.tokensIn ?? 0;
+  const tokensOut = reply.tokensOut ?? 0;
+  return {
+    text: scrubCode(reply.text),
+    source: "llm",
+    model: reply.model,
+    tokensIn,
+    tokensOut,
+    costUsd: estimateCostUsd(reply.model, tokensIn, tokensOut),
+  };
 }

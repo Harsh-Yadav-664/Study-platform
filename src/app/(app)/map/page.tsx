@@ -1,3 +1,4 @@
+import { PageIntro } from "@/components/PageIntro";
 import Link from "next/link";
 import { STATUS_LABEL, Swatch } from "@/components/bits";
 import { requireEnrolledUser } from "@/server/page-auth";
@@ -21,6 +22,7 @@ export default async function MapPage() {
       <h1 className="display text-[38px] md:text-[46px] mt-2">
         What you know, <em>not what you&apos;ve watched.</em>
       </h1>
+      <PageIntro page="map" className="mt-5" />
       <div className="mt-4 flex flex-wrap gap-5 text-[14.5px] text-ink-2">
         <span className="flex items-center gap-2">
           <Swatch status="known" /> proven by a solo check
