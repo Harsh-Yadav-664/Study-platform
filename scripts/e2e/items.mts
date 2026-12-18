@@ -15,7 +15,7 @@ console.log(
     code: { id: code.id, solution: code.solution, starter: code.starter, hints: code.hints?.length ?? 0, approaches: code.approaches?.length ?? 0 },
     topic: {
       id: topic.id,
-      checks: topic.checks.map((c, i) => ({ id: checkId(topic.id, i), answer: c.answer, options: c.options.length, why: c.why })),
+      checks: topic.checks.map((c, i) => ({ id: checkId(topic.id, i), kind: c.kind, answer: c.answer, options: c.options.length, why: c.why })),
       card: cardId(topic.id, 0),
     },
   })

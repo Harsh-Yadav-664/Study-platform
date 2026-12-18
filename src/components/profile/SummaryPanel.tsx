@@ -7,7 +7,7 @@ export function SummaryPanel({ data, lang }: PanelProps<SummaryData>) {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <p className="display text-[26px]">{data.name || t(lang, "profile.summary.guest")}</p>
+        <p className="display text-[26px]">{data.name || t(lang, "profile.summary.guestName")}</p>
         {data.isGuest && <span className="tag">{t(lang, "profile.summary.guest")}</span>}
         <span className="text-[15px] text-ink-3">
           {data.memberSince && <>{tf(lang, "profile.summary.since", { date: shortDay(lang, data.memberSince) })} · </>}

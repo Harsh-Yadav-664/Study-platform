@@ -227,7 +227,7 @@ export const PANELS = [
       ]);
       const created = ctx.user.createdAt ? new Date(ctx.user.createdAt) : null;
       return {
-        name: ctx.user.name,
+        name: ctx.user.isAnonymous ? "" : ctx.user.name,
         isGuest: Boolean(ctx.user.isAnonymous),
         memberSince: created && !Number.isNaN(created.getTime()) ? dayKey(created) : null,
         focusTrack: { id: focus, title: getTrack(focus).title },

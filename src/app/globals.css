@@ -148,6 +148,14 @@ body {
   text-transform: uppercase;
   color: var(--color-ink-3);
 }
+/* Devanagari breaks apart with wide letter-spacing and a mono font. */
+html[lang^="hi"] .kicker,
+html[lang^="hi"] .hi-plain {
+  font-family: var(--font-sans);
+  letter-spacing: 0.01em;
+  text-transform: none;
+  font-size: 13.5px;
+}
 .tag {
   display: inline-block;
   font-family: var(--font-mono);

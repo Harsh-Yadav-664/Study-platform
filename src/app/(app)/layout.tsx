@@ -27,7 +27,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <SearchBox />
             <Link
               href="/proof"
-              className="hidden xl:flex items-baseline gap-2 font-mono text-[13px] tracking-wide uppercase"
+              className="hi-plain hidden xl:flex items-baseline gap-2 font-mono text-[13px] tracking-wide uppercase"
               title={t(lang, "header.solvedAloneTitle")}
             >
               {t(lang, "header.solvedAlone")} <b className="font-display text-[20px]">{shell.solvedAlone}</b>

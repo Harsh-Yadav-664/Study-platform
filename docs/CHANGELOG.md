@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-18 (v6, launch-ready: complete tracks, new question types, dark mode, Hindi, search, quiz, profile, deploy)
+
+- **Python track** now 15 stages, 112 topics, 573 interview questions, 764 checks. New topics: operators, control-flow extras, the four OOP pillars, OOP design, system tools (os, sys, subprocess, argparse), Tkinter GUIs, coding-round data structures, sorting and searching, recursion and DP, and rapid-fire theory.
+- **AI and ML track** now 14 stages, 97 topics, 457 interview questions, 644 checks. Starts with "AI, ML, deep learning and generative AI: what's the difference". Added hypothesis testing, special problems (recommenders, time series, anomaly detection, association rules, reinforcement learning), frameworks, vision tasks, generative models, text preprocessing, prompting, fine-tuning and an interview stage (rapid fire, ML system design, explaining your project).
+- **Memory hooks.** Every topic has "Picture it" (an everyday image) and "Remember" (one line).
+- **New question kinds:** real-world scenario, fill the blank and put the lines in order, next to predict, concept and AI-code review. Fill and order checks are executed at build time like predict checks.
+- **Randomness.** Each topic check asks a fresh mix of 5 of its questions, signed by the server so the score can't be faked; options are shuffled per visit. New `/quiz`: a random mix by track and scope (everything, one stage, what you studied, your weak spots), 10 or 20 questions, with the topics to revisit at the end.
+- **Profile** at `/profile`: record, next steps, what to revise, last 14 days, strong and weak spots, habits to fix, account. Panels come from a registry in `src/server/profile/panels.ts`, so a new panel is one entry and one component.
+- **Search**: Ctrl/⌘K or "/" in the header, typo tolerant, and `/search`.
+- **Dark mode** (system, light, dark), including the code editor and diagrams, with no flash on load.
+- **Hindi**: the interface (menus, buttons, page guides) in Hindi via the EN / हिं switch; any topic can be AI-translated to Hindi on demand (needs an AI key).
+- **Read aloud** on topics and lessons with the device's own voices, reading like a person: code, tables, links and symbols are skipped or said naturally.
+- **Page guides**: every tab opens with a short "On this page" box, which can be hidden.
+- **AI coach**: one client for Gemini, OpenAI, Groq, Anthropic and any OpenAI-compatible API (`AI_PROVIDER`, `AI_API_KEY`, `AI_MODEL`), a per-learner daily limit, cost logged per reply, falls back to the built-in coach. `npm run ai:check` tests the key.
+- **Production**: env checks at startup, `/api/health`, robots and sitemap, error and 404 pages, security headers, draft privacy and terms pages, password reset by email when Resend is set up. See docs/DEPLOY.md and docs/LAUNCH-CHECKLIST.md.
+- No payments or plan limits were added.
+
 ## 2026-12-16 (v5, see the roadmap without the check, features shown big)
 
 - **Full roadmap in one click.** "Open the Python roadmap" on the home page, the syllabus and `/start` makes the visitor a guest on the spot and opens `/roadmap?view=all`. No check and no setup questions. Topic pages work for these guests too. The check's intro also offers "Open the full roadmap instead".

@@ -215,6 +215,7 @@ export const hi: Record<DictKey, string> = {
   "profile.summary.title": "आपका रिकॉर्ड",
   "profile.summary.description": "अब तक आपने जो किया, नंबरों में।",
   "profile.summary.guest": "Guest",
+  "profile.summary.guestName": "आप (guest)",
   "profile.summary.since": "{date} से सीख रहे हैं",
   "profile.summary.focus": "फोकस: {track}",
   "profile.summary.focusTag": "फोकस",

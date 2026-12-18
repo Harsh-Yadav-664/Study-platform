@@ -141,12 +141,12 @@ export function CheckRunner({
   return (
     <div className="sheet p-5 md:p-6">
       <div className="flex items-center justify-between gap-4">
-        <span className="kicker">{KIND[check.kind]}</span>
-        <span className="flex gap-1.5" aria-label={`Question ${i + 1} of ${checks.length}`}>
+        <span className="kicker shrink-0">{KIND[check.kind]}</span>
+        <span className="flex flex-wrap justify-end gap-1.5" aria-label={`Question ${i + 1} of ${checks.length}`}>
           {checks.map((c, j) => (
             <span
               key={c.id}
-              className={`h-[6px] w-5 border border-ink transition-colors duration-300 ${j < i || (j === i && fb) ? "bg-ink" : j === i ? "bg-red" : "bg-paper"}`}
+              className={`h-[6px] ${checks.length > 6 ? "w-2.5 md:w-4" : "w-5"} border border-ink transition-colors duration-300 ${j < i || (j === i && fb) ? "bg-ink" : j === i ? "bg-red" : "bg-paper"}`}
             />
           ))}
         </span>
@@ -164,9 +164,9 @@ export function CheckRunner({
             {!fb && <p className="mt-2 text-[14px] text-ink-3">Use the arrows to move each line, then check.</p>}
             <ol className="mt-3 grid gap-2" aria-label="Lines to put in order">
               {orderShown.map((l, j) => (
-                <li key={l.id} className="flex items-stretch gap-2">
+                <li key={l.id} className="flex items-stretch gap-2 min-w-0">
                   <span className="w-6 shrink-0 pt-2 text-right font-mono text-[13px] text-ink-3">{j + 1}</span>
-                  <pre className="codeblock flex-1 !my-0 !py-2 whitespace-pre overflow-x-auto text-[14px]">{l.text}</pre>
+                  <pre className="codeblock flex-1 min-w-0 !my-0 !py-2 whitespace-pre overflow-x-auto text-[14px]">{l.text}</pre>
                   {!fb && (
                     <span className="flex flex-col gap-1">
                       <button
@@ -206,14 +206,14 @@ export function CheckRunner({
                 <button
                   key={orig}
                   type="button"
-                  className="choice"
+                  className={`choice ${check.kind === "predict" || check.kind === "fill" ? "" : "!font-sans !text-[16px]"}`}
                   data-selected={picked === orig}
                   data-state={state}
                   disabled={Boolean(fb) || pending}
                   onClick={() => send(orig)}
                 >
                   <span className="letter">{String.fromCharCode(65 + pos)}</span>
-                  <span className={check.kind === "fill" ? "font-mono text-[14.5px]" : undefined}>{check.options[orig]}</span>
+                  <span>{check.options[orig]}</span>
                 </button>
               );
             })}

@@ -213,6 +213,7 @@ export const en = {
   "profile.summary.title": "Your record",
   "profile.summary.description": "Everything you've done so far, in numbers.",
   "profile.summary.guest": "Guest",
+  "profile.summary.guestName": "You, as a guest",
   "profile.summary.since": "Learning since {date}",
   "profile.summary.focus": "Focus: {track}",
   "profile.summary.focusTag": "Focus",
