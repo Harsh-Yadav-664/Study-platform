@@ -1,4 +1,4 @@
-from lib import fill, hook, order, predict, review, scenario
+from lib import concept, fill, hook, order, predict, review, scenario
 
 EXTRAS = {
     # ------------------------------------------------------------------ neurons and activations
@@ -41,6 +41,41 @@ EXTRAS = {
             """, ["11.0", "2.0", "1.0", "-8.0"], 1,
                 "Hidden pre-activations are `[0.5, -3.0]`; ReLU makes them `[0.5, 0.0]`, so the output is `2 * 0.5 + 1 = 2.0`. Forgetting the ReLU lets the -3 through and gives 11.0.",
                 prompt="A tiny 2-2-1 network with ReLU. What does this forward pass print?"),
+            scenario(
+                "Your churn model's last layer is `Linear(64, 1)` followed by ReLU, trained with binary cross-entropy. Many customers get an output of exactly 0 and the loss stops improving. What's the fix?",
+                ["Add more hidden layers before the output",
+                 "Use sigmoid on the output (or output a raw logit and use BCEWithLogitsLoss); ReLU outputs aren't probabilities and are stuck at 0 for negative inputs",
+                 "Switch the output to tanh so it can go negative",
+                 "Raise the learning rate so ReLU wakes up"], 1,
+                "A binary output should be a probability between 0 and 1, which is what sigmoid gives. ReLU cuts every negative value to 0 and passes no gradient there, so those examples stop teaching the model. Tanh gives -1 to 1, which isn't a probability either.",
+            ),
+            scenario(
+                "After training with a large learning rate, you find 40% of the hidden ReLU units output 0 for every input in the dataset. Training has stalled. What's happening and what helps?",
+                ["Overfitting; add dropout",
+                 "Dying ReLU: big updates pushed those units' inputs negative everywhere, so they get no gradient. Lower the learning rate, use better initialisation, or try Leaky ReLU",
+                 "Vanishing gradients from sigmoid; remove sigmoid",
+                 "The units are fine; zeros mean they are confident"], 1,
+                "ReLU's gradient is 0 for negative inputs. If a unit's input is negative for every example, nothing can push it back, so it's dead. Leaky ReLU keeps a small slope there, and gentler steps stop units dying in the first place.",
+            ),
+            predict(
+                """
+                import numpy as np
+                z = 0.0
+                s = 1 / (1 + np.exp(-z))
+                print(s, s * (1 - s), np.tanh(z))
+                """, ["0.5 0.25 0.0", "0.5 0.5 0.5", "0.0 0.25 0.0", "0.5 1.0 0.0"], 0,
+                "Sigmoid of 0 is 0.5, and its slope s(1 - s) peaks right there at 0.25. That's why stacking sigmoids shrinks gradients: each layer passes on at most a quarter. Tanh is centred on zero, so tanh(0) is 0.",
+            ),
+            fill(
+                "Count the learnable numbers in one dense layer from 20 inputs to 8 outputs. Fill the blank.",
+                """
+                in_f, out_f = 20, 8
+                print(in_f * out_f + ____)
+                """,
+                ["out_f", "in_f", "1"], 0,
+                "Each of the 8 outputs has 20 weights and one bias, so it's 20 x 8 weights plus 8 biases = 168. The bias belongs to each output neuron, not each input.",
+                expect="168",
+            ),
         ],
     },
 
@@ -81,6 +116,47 @@ EXTRAS = {
             """, ["0.24", "2.167", "1.667", "3.095"], 2,
                 "Row 0 puts 0.787 on its true class (loss 0.240); row 1 puts only 0.045 on class 1 (loss 3.095). The mean is 1.667. `logp[np.arange(2), y]` picks one entry per row; `logp[:, y]` would pick a 2x2 block and give 2.167.",
                 prompt="A batch of two examples with integer labels, the way `CrossEntropyLoss` takes them. What is the mean loss?"),
+            scenario(
+                "Your untrained 10-class image model reports a first-batch cross-entropy of 9.8. What does that suggest?",
+                ["All normal; the first loss is always high",
+                 "Something's off. A fresh model guessing evenly should start near ln(10), about 2.3. Check for huge initial logits, wrong labels, or softmax applied twice",
+                 "The model has already overfit",
+                 "The learning rate is too low"], 1,
+                "With equal logits, each class gets 1/10 and the loss is -ln(0.1) = 2.3. A much higher start means the model is confidently wrong from the beginning, which usually points to a setup bug. It's a quick sanity check interviewers like.",
+            ),
+            scenario(
+                "A support ticket can be tagged with several labels at once, such as 'refund' and 'late delivery'. A teammate uses softmax with CrossEntropyLoss over the 6 labels. What's the problem?",
+                ["Nothing; softmax handles any number of labels",
+                 "Softmax forces the labels to compete and sum to 1. For multi-label, use one sigmoid per label with BCEWithLogitsLoss",
+                 "Use MSE instead, because labels are 0 or 1",
+                 "Use 6 separate softmax layers, one per label"], 1,
+                "Softmax suits 'exactly one of K'. When several can be true at once, each label is its own yes/no question, so each gets a sigmoid and binary cross-entropy. BCEWithLogitsLoss does both stably on raw logits.",
+            ),
+            predict(
+                """
+                import numpy as np
+                z = np.array([1000.0, 1001.0])
+                with np.errstate(all="ignore"):
+                    naive = np.exp(z) / np.exp(z).sum()
+                stable = np.exp(z - z.max()) / np.exp(z - z.max()).sum()
+                print(naive.tolist())
+                print(np.round(stable, 3).tolist())
+                """, ["[nan, nan]\n[0.269, 0.731]", "[0.269, 0.731]\n[0.269, 0.731]", "[0.0, 1.0]\n[0.269, 0.731]", "Error: OverflowError"], 0,
+                "exp(1000) overflows to infinity in float64, and infinity divided by infinity is nan. Subtracting the max first gives exp(-1) and exp(0), which are safe. Softmax doesn't change when you shift all logits by the same amount, so the answer is the same.",
+            ),
+            fill(
+                "Complete binary cross-entropy for labels `y` and predicted probabilities `p`. Fill the blank.",
+                """
+                import numpy as np
+                y = np.array([1, 0])
+                p = np.array([0.8, 0.3])
+                loss = -(y * np.log(p) + ____ * np.log(1 - p)).mean()
+                print(round(float(loss), 3))
+                """,
+                ["(1 - y)", "y", "(1 - p)"], 0,
+                "For a positive example only the first term counts; for a negative only the second. `(1 - y)` switches the second term on exactly when the label is 0. Here that's -ln(0.8) and -ln(0.7), averaging to 0.29.",
+                expect="0.29",
+            ),
         ],
     },
 
@@ -123,6 +199,44 @@ EXTRAS = {
             """, ["[2.5, 2.5] [0.3, 0.4]", "[1.5, 2.0] [1.875, 2.5]", "[0.6, 0.8] [0.3, 0.4]", "[1.5, 2.0] [0.3, 0.4]"], 3,
                 "The first gradient has norm 10, so it is scaled by 0.25 and keeps its direction. The second has norm 0.5, already under the limit, so it is untouched. Clipping never scales small gradients up and never clips each value separately.",
                 prompt="This is what `clip_grad_norm_` does to a gradient vector. What does it print?"),
+            scenario(
+                "Interview: 'A plain 100-layer network barely trains, but a 100-layer ResNet trains fine. Why?'",
+                ["ResNets have fewer parameters",
+                 "Skip connections add the input back (x + f(x)), so the gradient has a direct path through each block and doesn't shrink to nothing over 100 layers",
+                 "ResNets use sigmoid, which has bigger gradients",
+                 "ResNets don't use backprop"], 1,
+                "The derivative of x + f(x) is 1 + f'(x). That 1 lets gradients flow back almost untouched, so early layers still learn. In a plain deep net the gradient is a long product of small factors and can vanish.",
+            ),
+            scenario(
+                "You hand-wrote the backward pass for a custom loss layer. Training runs without errors but the loss never improves. What's the quickest reliable check?",
+                ["Train for more epochs",
+                 "Compare your gradient with a numerical one, (f(w + h) - f(w - h)) / 2h, on a tiny input in float64",
+                 "Switch from SGD to Adam",
+                 "Print the loss more often"], 1,
+                "A gradient check compares your formula with a finite-difference estimate. If they disagree beyond a tiny tolerance, the backward pass is wrong. Use float64 and small inputs so rounding doesn't hide the answer.",
+            ),
+            predict(
+                """
+                import math
+                z = 0.0
+                s = 1 / (1 + math.exp(-z))
+                loss = (s - 1) ** 2
+                grad_z = 2 * (s - 1) * s * (1 - s)
+                print(s, round(grad_z, 3))
+                """, ["0.5 -0.25", "0.5 -1.0", "0.5 0.25", "0.0 -0.25"], 0,
+                "Chain rule: dloss/ds = 2(s - 1) = -1, and ds/dz = s(1 - s) = 0.25. Multiply them to get -0.25. The sigmoid step cuts the gradient to a quarter even at its steepest point.",
+            ),
+            order(
+                "Arrange a forward pass that caches `z`, then a backward pass that reuses it. It prints `2.0 1.0 -4.0 -2.0`.",
+                ["x, w, b, t = 2.0, 0.5, 1.0, 3.0",
+                 "z = w * x + b",
+                 "loss = (z - t) ** 2",
+                 "dz = 2 * (z - t)",
+                 "dw, db = dz * x, dz",
+                 "print(z, loss, dw, db)"],
+                "Forward first: z = 2.0, loss = 1.0. Backward starts at the loss: dloss/dz = -2.0, then dz/dw = x and dz/db = 1. The backward pass reuses z and x saved from the forward pass instead of recomputing them.",
+                expect="2.0 1.0 -4.0 -2.0",
+            ),
         ],
     },
 
@@ -164,6 +278,40 @@ EXTRAS = {
             """, ["5.0 5.0 0.0001", "5.0 50.0 0.001", "50.0 50.0 0.05", "5.0 50.0 0.05"], 1,
                 "Raw averages start near zero (`m = 5`), so Adam divides by `1 - beta^t` to undo that bias. The first step is then about `lr` in size whatever the gradient's scale, because `m_hat / sqrt(v_hat)` is about 1.",
                 prompt="Adam's very first update for one weight with gradient 50. What does it print?"),
+            scenario(
+                "In the first 20 steps your loss goes 2.3, 4.1, 9.7, 31.0, then nan. What's the most likely cause and fix?",
+                ["Learning rate too low; raise it",
+                 "Learning rate too high, so updates overshoot and blow up; lower it (and consider warmup)",
+                 "Batch size too large; use 1",
+                 "The data has too many classes"], 1,
+                "A loss that grows step after step means each update jumps past the minimum by more than the last. A smaller learning rate, or warming it up from small to full, keeps early steps stable.",
+            ),
+            scenario(
+                "After 50 epochs your loss has moved from 2.30 to 2.27, smoothly and slowly. Gradients look healthy. What do you try first?",
+                ["Lower the learning rate further",
+                 "Raise the learning rate, ideally by trying a range on a log scale (1e-4, 1e-3, 1e-2) for a few hundred steps each",
+                 "Add more layers",
+                 "Remove momentum"], 1,
+                "A smooth but tiny decrease is the signature of a learning rate that's too low: every step points the right way but moves too little. A quick sweep on a log scale finds a better value.",
+            ),
+            predict(
+                """
+                n, batch_size, epochs = 10_000, 100, 5
+                steps_per_epoch = n // batch_size
+                print(steps_per_epoch, steps_per_epoch * epochs)
+                """, ["100 500", "5 500", "100 50000", "500 100"], 0,
+                "An epoch is one pass over all 10,000 rows. With batches of 100 that's 100 iterations (optimizer steps) per epoch, and 500 over 5 epochs. Schedules counted in steps need this number.",
+            ),
+            fill(
+                "A step-decay schedule halves the learning rate every few epochs. Fill the blank so it prints `[0.1, 0.1, 0.05, 0.025]`.",
+                """
+                lrs = [0.1 * 0.5 ** (epoch // ____) for epoch in [0, 9, 10, 25]]
+                print(lrs)
+                """,
+                ["10", "5", "25"], 0,
+                "With a step of 10, epochs 0-9 use 0.1, 10-19 use 0.05 and 20-29 use 0.025. A step of 5 halves too early (epoch 9 would already be 0.05).",
+                expect="[0.1, 0.1, 0.05, 0.025]",
+            ),
         ],
     },
 
@@ -217,6 +365,38 @@ EXTRAS = {
                  "Nothing is wrong"], 1,
                 "Accumulation relies on `.grad` adding up across `backward()` calls. Zeroing at the top of each batch means each step only uses the last batch, scaled down by 4. Dividing by `accum` is correct: it turns the sum into an average.",
             ),
+            scenario(
+                "Your training CSV is sorted by class: all 'cat' rows, then all 'dog' rows. With `DataLoader(train_ds, batch_size=64)`, the loss swings wildly and the model ends up predicting mostly 'dog'. What's the fix?",
+                ["Lower the learning rate",
+                 "Set `shuffle=True` on the training DataLoader so each batch mixes classes (keep validation unshuffled)",
+                 "Use a bigger batch size so the swings average out",
+                 "Train for fewer epochs"], 1,
+                "Without shuffling, the model sees hundreds of cat batches, then hundreds of dog batches, and keeps chasing whichever came last. Shuffling the training set each epoch gives batches that look like the whole dataset.",
+            ),
+            scenario(
+                "GPU memory grows every batch until training crashes out of memory. The loop logs with `running += loss` (no `.item()`). What's going on?",
+                ["The batch size is too large",
+                 "Adding the loss tensor keeps every batch's computation graph alive; use `running += loss.item()` to keep just a Python number",
+                 "`loss.backward()` should be called twice",
+                 "The optimizer needs `zero_grad()` before the forward pass"], 1,
+                "A loss tensor carries its graph. Summing tensors builds one ever-growing graph that holds activations from every batch. `.item()` turns it into a plain float, so the graph can be freed.",
+            ),
+            fill(
+                "A FastAPI endpoint serves a trained model. Fill the blank so predictions don't build autograd graphs.",
+                """
+                model.eval()
+                with torch.____():
+                    probs = torch.softmax(model(x), dim=1)
+                """,
+                ["inference_mode", "enable_grad", "autograd"], 0,
+                "`torch.inference_mode()` (or `no_grad()`) turns off gradient tracking, saving memory and time at serving. `enable_grad` does the opposite, and `torch.autograd` is a module, not a context manager. `eval()` is still needed for dropout and batch norm.",
+            ),
+            concept("Why should you call `model(x)` instead of `model.forward(x)`?",
+                    ["They're identical in every way",
+                     "`model(x)` runs `__call__`, which also runs registered hooks (and other wrappers) around `forward`; calling `forward` directly skips them",
+                     "`model.forward(x)` doesn't compute gradients",
+                     "`model(x)` moves the input to the GPU automatically"], 1,
+                    "`nn.Module.__call__` wraps `forward` with extra machinery such as hooks. Calling `forward` directly works in simple cases but silently skips that machinery. Neither call moves data between devices for you."),
         ],
     },
 
@@ -255,6 +435,44 @@ EXTRAS = {
             """, ["[[0, 27, 27]]", "[[0, 9, 9]]", "[[27, 27, 0]]", "[[0, 0, 27]]"], 0,
                 "Each output position multiplies a 3x3 patch by the kernel and sums it. Over the flat dark area the left and right columns cancel (0); where the patch straddles the dark-to-bright change, each row adds 9, so 27. The filter lights up at the vertical edge.",
                 prompt="A 3x5 image (dark left, bright right) and a vertical-edge filter, slid CNN-style. What does it print?"),
+            scenario(
+                "A PCB defect detector misses large scratches that span about 60 pixels, but catches small ones. The network is three 3x3 conv layers, stride 1, no pooling. What's the likely reason?",
+                ["Too few filters per layer",
+                 "The receptive field is only 7x7 pixels, so no unit sees a whole large scratch; add pooling or strides, or more layers, to grow it",
+                 "Convolution can't detect lines",
+                 "The images should be converted to grayscale"], 1,
+                "Each 3x3 stride-1 layer grows the receptive field by 2: 3, 5, 7. A 60-pixel pattern is far bigger than any unit can see. Downsampling (pooling, stride) makes later layers cover much more of the image.",
+            ),
+            scenario(
+                "You load images with PIL into a NumPy array of shape (32, 224, 224, 3) and feed it to `nn.Conv2d(3, 16, 3)`. PyTorch errors that it expected 3 input channels but got 224. What's the fix?",
+                ["Change the conv to `nn.Conv2d(224, 16, 3)`",
+                 "Reorder to (N, C, H, W), for example `x.permute(0, 3, 1, 2)`",
+                 "Reshape to (32, 3, 224, 224) with `x.reshape`",
+                 "Convert the images to grayscale"], 1,
+                "PyTorch convolutions expect channels before height and width. `permute` moves the axes correctly. `reshape` would keep the memory order and scramble pixels into the wrong channels without any error.",
+            ),
+            predict(
+                """
+                rf, jump = 1, 1
+                for k, s in [(3, 1), (2, 2), (3, 1)]:   # conv 3x3, maxpool 2x2, conv 3x3
+                    rf += (k - 1) * jump
+                    jump *= s
+                print(rf)
+                """, ["8", "7", "6", "12"], 0,
+                "Each layer adds (k - 1) times the current jump to the receptive field: conv gives 3, pooling 4, then the second conv adds 2 x 2 because pooling doubled the step between units. Pooling is why later layers see much more of the image.",
+            ),
+            fill(
+                "Fill the blank to run 2x2 max pooling with stride 2 on a 4x4 feature map.",
+                """
+                import numpy as np
+                x = np.arange(16).reshape(4, 4)
+                pooled = x.reshape(2, 2, 2, 2).____(axis=(1, 3))
+                print(pooled.tolist())
+                """,
+                ["max", "mean", "sum"], 0,
+                "The reshape groups each 2x2 block, and taking `max` over the two inner axes keeps the strongest value per block: 5, 7, 13, 15. `mean` would be average pooling and gives fractions.",
+                expect="[[5, 7], [13, 15]]",
+            ),
         ],
     },
 
@@ -296,6 +514,54 @@ EXTRAS = {
             """, ["[0.1, 0.9]", "[0.9, 0.1]", "[0.271, 0.999]", "[0.729, 0.001]"], 3,
                 "A GRU-style unit blends old state and a new candidate. With nothing new coming in, the unit that keeps 90% still holds `0.9 ** 3 = 0.729` after three steps; the one that keeps 10% has almost forgotten. Gates let each unit choose its own memory length.",
                 prompt="A GRU-style update with a learned keep gate per unit. What does it print after three empty steps?"),
+            scenario(
+                "Interview: 'Why did transformers replace LSTMs for machine translation?'",
+                ["LSTMs can't learn from text",
+                 "Transformers process all positions in parallel during training and connect any two words directly through attention, instead of passing information step by step",
+                 "Transformers need less memory for long inputs",
+                 "LSTMs have no learnable weights"], 1,
+                "An LSTM must run step 1 before step 2, which is slow on GPUs, and distant words connect only through many steps. Attention links every pair directly and trains in parallel. The cost is memory that grows with sequence length squared.",
+            ),
+            scenario(
+                "A plain RNN classifies long customer complaints. It does well when the key complaint is in the last sentence but ignores it when it's at the start. What's going on?",
+                ["The vocabulary is too small",
+                 "Vanishing gradients through time: signal from early words fades over many steps. Use an LSTM or GRU, whose gates keep information longer, or a transformer",
+                 "The RNN needs a larger batch size",
+                 "The text should be reversed every time"], 1,
+                "Backpropagation through time multiplies many small factors, so early steps barely affect the loss. LSTM and GRU gates let the cell state carry information across long gaps.",
+            ),
+            scenario(
+                "Training an LSTM on long sensor sequences, the loss is fine for a while, then suddenly jumps to nan. Logged gradient norms spike to 1e7 just before. What helps most?",
+                ["Remove the LSTM's gates",
+                 "Clip the gradient norm (for example to 1.0) before each optimizer step, and maybe lower the learning rate",
+                 "Use a sigmoid output",
+                 "Shuffle the time steps inside each sequence"], 1,
+                "Gradients through many time steps can also explode. Clipping rescales them to a maximum norm so one bad batch can't throw the weights far away. Shuffling time steps would destroy the sequence itself.",
+            ),
+            predict(
+                """
+                inp, hidden = 10, 20
+                per_block = hidden * inp + hidden * hidden + 2 * hidden
+                print(3 * per_block, 4 * per_block)
+                """, ["1920 2560", "2560 1920", "640 2560", "1920 1920"], 0,
+                "A GRU has 3 gate blocks (reset, update, candidate) and an LSTM has 4 (input, forget, cell, output), each with the same shape here. So a GRU is about 25% smaller for the same hidden size.",
+            ),
+            fill(
+                "Complete the LSTM cell-state update. Fill the blank.",
+                """
+                import numpy as np
+                c_prev = np.array([1.0, 2.0])
+                f = np.array([0.5, 0.5])   # forget gate
+                i = np.array([1.0, 0.0])   # input gate
+                o = np.array([0.2, 0.2])   # output gate
+                g = np.array([3.0, 3.0])   # candidate values
+                c = f * c_prev + ____ * g
+                print(c.tolist())
+                """,
+                ["i", "o", "f"], 0,
+                "The forget gate decides how much old memory stays; the input gate decides how much new candidate goes in. The output gate only affects what's read out as the hidden state, not what's stored.",
+                expect="[3.5, 1.0]",
+            ),
         ],
     },
 
@@ -347,6 +613,48 @@ EXTRAS = {
                  "Nothing is wrong"], 0,
                 "`model.eval()` only flips the `training` flag on registered modules. The functional call doesn't read it, so dropout stays on at evaluation. An `nn.Dropout(0.5)` attribute follows `train()`/`eval()` automatically.",
             ),
+            scenario(
+                "A plant-disease classifier is trained on 800 phone photos. Training accuracy hits 99%, validation sits at 72%. More photos will take a month. What do you do now?",
+                ["Train longer to push validation up",
+                 "Add training-only augmentation (flips, crops, brightness changes), dropout or weight decay, and keep the best checkpoint by validation score",
+                 "Augment the validation set too so it matches",
+                 "Remove all regularisation to fit the data better"], 1,
+                "A big train-validation gap on a small dataset is overfitting. Augmentation makes the 800 photos look like many more; dropout and weight decay limit memorising. Validation data must stay un-augmented so it reflects real photos.",
+            ),
+            scenario(
+                "Interview: 'Why do transformers use LayerNorm instead of BatchNorm?'",
+                ["LayerNorm is faster to write",
+                 "LayerNorm normalises each example on its own, so it works with tiny or variable batches and padded sequences, and behaves the same in training and inference",
+                 "BatchNorm can't be used with attention at all",
+                 "LayerNorm has no learnable parameters"], 1,
+                "BatchNorm depends on other examples in the batch and switches to running statistics at eval, which is awkward for variable-length text and small batches. LayerNorm uses only the current example's features. It does have learnable scale and shift.",
+            ),
+            predict(
+                """
+                import numpy as np
+                X = np.array([[1.0, 2.0, 3.0],
+                              [10.0, 20.0, 30.0]])
+                ln = (X - X.mean(axis=1, keepdims=True)) / X.std(axis=1, keepdims=True)
+                bn = (X - X.mean(axis=0)) / X.std(axis=0)
+                print(np.round(ln[1], 3).tolist(), bn[0].tolist())
+                """, ["[-1.225, 0.0, 1.225] [-1.0, -1.0, -1.0]", "[-1.0, -1.0, -1.0] [-1.225, 0.0, 1.225]", "[-1.225, 0.0, 1.225] [-1.225, 0.0, 1.225]", "[1.0, 1.0, 1.0] [-1.0, -1.0, -1.0]"], 0,
+                "Layer norm works across the features of one row, so both rows become the same pattern. Batch norm works down each feature across the batch, so row 0 is below the mean in every column. Same formula, different axis.",
+            ),
+            fill(
+                "Inverted dropout scales during training. Fill the blank for what it returns at evaluation time.",
+                """
+                import numpy as np
+                def dropout(x, p, training, rng=np.random.default_rng(0)):
+                    if not training:
+                        return ____
+                    mask = rng.random(x.shape) > p
+                    return x * mask / (1 - p)
+                print(dropout(np.array([2.0, 4.0]), 0.5, training=False).tolist())
+                """,
+                ["x", "x * (1 - p)", "x / (1 - p)"], 0,
+                "Inverted dropout divides by (1 - p) during training so the expected value already matches. At eval it does nothing at all. Scaling again at eval (either way) shifts every activation.",
+                expect="[2.0, 4.0]",
+            ),
         ],
     },
 
@@ -387,6 +695,47 @@ EXTRAS = {
             """, ["[2.25, 2.43, 2.64] 1111", "[1.0, 1.0, 1.0] 255", "[2.25, 2.43, 2.64] 2", "[0.52, 0.54, 0.59] 1111"], 0,
                 "ImageNet models expect pixels scaled to 0-1, then normalised per channel, so a white pixel becomes about 2.2-2.6. Skipping the `/ 255` gives values over 1,000, far outside anything the backbone saw in training.",
                 prompt="A white pixel through ImageNet normalisation, done right and with the `/ 255` forgotten. What does it print?"),
+            scenario(
+                "You have 500 labelled photos of 4 kinds of packaged snacks. They look a lot like everyday ImageNet photos. What's the best starting strategy?",
+                ["Train a CNN from scratch",
+                 "Freeze a pretrained backbone and train only a new 4-class head (feature extraction)",
+                 "Fine-tune every layer with a high learning rate",
+                 "Use the pretrained model's 1000-class output as is"], 1,
+                "Little data and a similar domain is the easy case: the pretrained features already describe these images well, and a small head learns fast without overfitting. Full fine-tuning with a high rate risks wrecking those features.",
+            ),
+            scenario(
+                "You fine-tune a multilingual support model on 50,000 Hindi tickets. Hindi accuracy jumps, but English tickets, which it handled well before, now come out worse. What's this and what helps?",
+                ["Data leakage; reshuffle the split",
+                 "Catastrophic forgetting. Mix some English examples into fine-tuning, use a lower learning rate, or freeze more layers",
+                 "The tokenizer broke; retrain it",
+                 "English needs its own separate model"], 1,
+                "Training hard on new data overwrites what the weights knew. Mixing in old-task data, smaller updates and freezing early layers all limit the damage.",
+            ),
+            scenario(
+                "You have 2,000 labelled satellite images of crop fields. Your only pretrained backbone was trained on everyday photos. Which plan is most reasonable?",
+                ["Freeze everything and train only the head; domain doesn't matter",
+                 "Fine-tune the later blocks and the new head with a low learning rate, use strong augmentation, and compare against a satellite-pretrained backbone if one is available",
+                 "Train from scratch, since pretrained weights can't help here",
+                 "Fine-tune all layers at the same high learning rate as the head"], 1,
+                "With a different domain, the generic early features (edges, textures) still help, but later features need adapting. A low learning rate keeps that adaptation gentle on a small dataset. A backbone pretrained on similar images would fit even better.",
+            ),
+            concept("Why do the early layers of a pretrained CNN usually transfer better to a new task than the last layers?",
+                    ["Early layers have more parameters",
+                     "Early layers learn general patterns like edges and textures; later layers learn features specific to the original classes",
+                     "Early layers are trained with a higher learning rate",
+                     "Later layers are randomly initialised"], 1,
+                    "Lines, edges and textures appear in almost any image, so those filters are useful everywhere. Deeper layers combine them into parts of the original classes, which matter less for a new task. That's why we often freeze early layers and fine-tune later ones."),
+            fill(
+                "You fine-tune only the last block and the new head. Fill the blank so only those layers count as trainable.",
+                """
+                layers = {"conv1": 9408, "layer1": 147456, "layer4": 8388608, "fc": 2565}
+                trainable = {name: name ____ ("layer4", "fc") for name in layers}
+                print(sum(n for name, n in layers.items() if trainable[name]))
+                """,
+                ["in", "not in", "=="], 0,
+                "`in` marks layer4 and fc as trainable, giving 8,391,173 parameters. `not in` would train the early layers instead, the opposite of the usual plan. `==` compares a string with a tuple and is always False.",
+                expect="8391173",
+            ),
         ],
     },
 }

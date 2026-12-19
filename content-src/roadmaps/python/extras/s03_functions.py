@@ -401,3 +401,406 @@ EXTRAS = {
         ],
     },
 }
+
+
+# ---------------------------------------------------------------- more checks (Dec 2026)
+# Appended AFTER every existing check of each topic, so saved check ids (<topic>#c<n>) never move.
+
+_MORE = {
+    "fn-basics": [
+        scenario(
+            "A billing helper is `def gst(amount): print(amount * 0.18)`. The invoice code `total = amount + gst(amount)` shows the tax on screen, then crashes with `TypeError: unsupported operand type(s) for +: 'int' and 'NoneType'`. What's wrong?",
+            ["`gst` must be called with a keyword argument",
+             "`gst` prints the tax but returns nothing, so the call gives `None`. It should `return amount * 0.18`",
+             "Floats and ints can't be added",
+             "`print` inside a function returns the printed text"], 1,
+            "`print` shows a value to a person. `return` hands it back to the code that called you. A function without `return` gives `None`.",
+        ),
+        scenario(
+            "A script calls `main()` on line 3, but `def main():` is on line 20. Running it gives `NameError: name 'main' is not defined`. Why?",
+            ["Functions must be defined in a separate file",
+             "`def` is a statement that runs top to bottom. On line 3, it hasn't run yet, so the name doesn't exist. Call `main()` at the bottom",
+             "`main` is a reserved name in Python",
+             "Python reads functions only after the first call"], 1,
+            "`def` creates the function object when Python reaches that line. Put calls after the definitions, usually at the end under `if __name__ == \"__main__\":`.",
+        ),
+        predict(
+            """
+            def check(n):
+                if n < 0:
+                    return
+                return n * 2
+                print("never")
+            print(check(-1), check(3))
+            """,
+            ["None 6", "0 6", "never\nNone 6", "Error: SyntaxError"], 0,
+            "A bare `return` ends the call and gives `None`. Code after a `return` never runs, but it isn't an error. Linters just warn that it's unreachable.",
+        ),
+        fill(
+            "Read the first word of a function's docstring. Fill the blank so this prints `Return 60`.",
+            '''
+            def fare(km):
+                """Return the auto fare for a trip of km kilometres."""
+                return 30 + 15 * km
+            print(fare.____.split()[0], fare(2))
+            ''',
+            ["__doc__", "__name__", "doc", "help"], 0,
+            "The first string in a function body becomes its `__doc__`, which `help()` shows. `__name__` is `fare`, and plain `doc` or `help` aren't attributes of a function.",
+            expect="Return 60",
+        ),
+    ],
+    "fn-arguments": [
+        scenario(
+            "Calls like `send_report(data, True, False)` keep getting the two flags swapped. How do you make every caller write the flag names?",
+            ["Add a docstring that explains the order",
+             "Make them keyword-only: `def send_report(data, *, email=False, archive=False)`",
+             "Put the flags before `data`",
+             "Use `/` after the flags"], 1,
+            "Everything after a bare `*` must be passed by name, so `send_report(data, email=True)` is the only way in. Mixed-up positional booleans become a TypeError instead of a silent bug.",
+        ),
+        scenario(
+            "You write `def book(seat=None, passenger):` and get `SyntaxError: parameter without a default follows parameter with a default`. What's the fix?",
+            ["Put required parameters first: `def book(passenger, seat=None):`",
+             "Give `passenger` the default `None` too, and change nothing else",
+             "Call it only with keywords, the error goes away",
+             "Swap `=None` for `:None`"], 0,
+            "Positional arguments fill from the left, so Python can't skip a defaulted one and fill a required one after it. Required parameters go first. Giving `passenger` a default would hide a missing value.",
+        ),
+        predict(
+            """
+            def ticket(name, age, coach="SL"):
+                return f"{name}/{age}/{coach}"
+            print(ticket("Anu", coach="3A", age=20))
+            print(ticket("Anu", 20, "2A", "x"))
+            """,
+            ["Anu/20/3A\nError: TypeError", "Anu/3A/20\nError: TypeError", "Anu/20/3A\nAnu/20/2A", "Error: SyntaxError"], 0,
+            "Keyword arguments match by name, in any order, after the positional ones. The second call passes four values to a function that takes at most three, so it raises TypeError.",
+        ),
+        fill(
+            "`area` takes positional-only parameters. Fill the blank so this prints `12`.",
+            """
+            def area(w, h, /):
+                return w * h
+            print(area(____))
+            """,
+            ["3, 4", "w=3, h=4", "3, h=4"], 0,
+            "Parameters before `/` can only be passed by position. Passing them by name raises TypeError. That rule lets the author rename `w` and `h` later without breaking anyone.",
+            expect="12",
+        ),
+    ],
+    "fn-varargs": [
+        scenario(
+            "A logging wrapper is `def wrapper(*args, **kwargs): return fn(args, kwargs)`. Calling the wrapped `price(100, gst=0.18)` crashes with a TypeError. What's wrong?",
+            ["`**kwargs` can't be used with `*args`",
+             "It passes the tuple and the dict as two plain arguments. It must unpack them again: `fn(*args, **kwargs)`",
+             "Wrappers can only take keyword arguments",
+             "`args` must be converted to a list first"], 1,
+            "In the signature, the stars pack. In a call, the stars unpack. Without them, `price` gets `((100,), {'gst': 0.18})` as two positional values.",
+        ),
+        scenario(
+            "`def log(*parts, sep):` is called as `log(\"a\", \"b\", \"-\")` and fails with `missing 1 required keyword-only argument: 'sep'`. Why?",
+            ["`sep` is a reserved word",
+             "Every parameter after `*parts` is keyword-only, so `\"-\"` was swallowed into `parts`. Call `log(\"a\", \"b\", sep=\"-\")` or give `sep` a default",
+             "`*parts` only accepts numbers",
+             "There must be a `/` before `*parts`"], 1,
+            "`*parts` collects all remaining positional arguments, so nothing positional can reach `sep`. That's why `print(*objects, sep=...)` needs `sep=` written out.",
+        ),
+        predict(
+            """
+            def total(*nums, tax=0):
+                return sum(nums) + tax
+            a, b = [100, 200], (50,)
+            print(total(*a, *b, tax=10), [*a, *b, *"hi"])
+            """,
+            ["360 [100, 200, 50, 'h', 'i']", "350 [100, 200, 50, 'hi']", "360 [[100, 200], (50,), 'hi']", "Error: TypeError"], 0,
+            "You can unpack several iterables in one call or literal, and they're joined in order. `*\"hi\"` unpacks a string into its characters.",
+        ),
+        fill(
+            "Settings live in a dict. Fill the blank so this prints `ravi@db:5432`.",
+            """
+            def connect(host, port, user):
+                return f"{user}@{host}:{port}"
+            cfg = {"host": "db", "port": 5432}
+            print(connect(____, user="ravi"))
+            """,
+            ["**cfg", "*cfg", "cfg"], 0,
+            "`**cfg` passes each key as a keyword argument. `*cfg` unpacks only the keys as positional values, so you'd get `host` and `port` as text. Plain `cfg` is one argument and leaves `port` missing.",
+            expect="ravi@db:5432",
+        ),
+    ],
+    "fn-mutable-default": [
+        scenario(
+            "Every new `Cart()` already holds items from other users' carts. The class is `class Cart: items = []` with `def add(self, x): self.items.append(x)`. What's the fix?",
+            ["Call `self.items.clear()` before each add",
+             "Create the list per object in `__init__`: `self.items = []`",
+             "Rename `items` to `_items`",
+             "Make `add` a static method"], 1,
+            "Same root cause as a mutable default: the list is made once, when the class body runs, and every object shares it. Making it in `__init__` gives each cart its own.",
+        ),
+        scenario(
+            "Ruff flags B006 on `def notify(users, sent=set()):`. What is it warning about?",
+            ["Sets can't be default values at all",
+             "The default set is created once and shared by every call that doesn't pass `sent`. Use `sent=None` and make a new set inside",
+             "The parameter name `sent` shadows a built-in",
+             "Default values must be written in capitals"], 1,
+            "B006 catches mutable defaults. Anything added to `sent` in one call is still there in the next. The `None` default plus `if sent is None: sent = set()` fixes it.",
+        ),
+        predict(
+            """
+            def add(item, bag=[]):
+                bag.append(item)
+                return bag
+            add("pen")
+            add("ink")
+            print(add.__defaults__, len(add("cap", [])))
+            """,
+            ["(['pen', 'ink'],) 1", "([],) 1", "(['pen', 'ink'],) 3", "(['pen', 'ink', 'cap'],) 1"], 0,
+            "The default list lives in `add.__defaults__`, and the first two calls grew it. Passing your own `[]` uses that list instead, so the default isn't touched.",
+        ),
+        fill(
+            "Fix the tag helper so each call gets a fresh list. Fill the blank so this prints `['a'] ['b']`.",
+            """
+            def add_tag(tag, tags=None):
+                if tags is None:
+                    tags = ____
+                tags.append(tag)
+                return tags
+            print(add_tag("a"), add_tag("b"))
+            """,
+            ["[]", "tags", "()"], 0,
+            "`[]` inside the body runs on every call, so each call gets a brand-new list. Leaving `tags` as `None`, or using a tuple, fails because neither has `append`.",
+            expect="['a'] ['b']",
+        ),
+    ],
+    "fn-scope": [
+        scenario(
+            "`app.py` does `from config import DEBUG`, and a function there runs `global DEBUG; DEBUG = True`. Code in `report.py` that reads `config.DEBUG` still sees False. Why?",
+            ["`global` only works inside classes",
+             "'Global' means this module's own names. It rebound `app.DEBUG`, not `config.DEBUG`. Set `config.DEBUG = True` instead",
+             "Booleans can't be changed after import",
+             "`report.py` needs its own `global DEBUG`"], 1,
+            "Each module has its own global namespace. `from config import DEBUG` copied the reference into `app`. To change the shared setting, assign to the attribute on the `config` module.",
+        ),
+        scenario(
+            "Why does `cache[key] = value` work inside a function without `global cache`, while `cache = {}` inside the same function creates a new local?",
+            ["Dicts are always global",
+             "`cache[key] = value` only reads the name `cache` and changes the object. `cache = {}` assigns to the name, which makes it local",
+             "Python adds `global` automatically for dicts",
+             "It doesn't work, it raises UnboundLocalError"], 1,
+            "Scope rules are about names, not objects. Changing an object through a name you only read needs no declaration. Assigning to the name is what makes it local.",
+        ),
+        predict(
+            """
+            for i in range(3):
+                pass
+            squares = [j * j for j in range(3)]
+            print(i, "j" in dir())
+            """,
+            ["2 False", "2 True", "3 False", "Error: NameError"], 0,
+            "A `for` loop variable stays after the loop with its last value, 2. A comprehension's variable lives in its own scope, so `j` never reaches the module.",
+        ),
+        fill(
+            "A page counter must update the module-level total. Fill the blank so this prints `2`.",
+            """
+            visits = 0
+            def visit():
+                ____
+                visits += 1
+            visit()
+            visit()
+            print(visits)
+            """,
+            ["global visits", "nonlocal visits", "visits = visits", "pass"], 0,
+            "`+=` assigns, so without a declaration `visits` would be local and unbound. `global` points it at the module's name. `nonlocal` only works for an enclosing function's variable.",
+            expect="2",
+        ),
+    ],
+    "fn-closures": [
+        scenario(
+            "A closure-based rate limiter started with one `nonlocal` counter. Now it also needs reset, a history and a way to read the current state from tests. What's the sensible move?",
+            ["Add more `nonlocal` variables and nested functions",
+             "Switch to a small class: state as attributes, one method per action",
+             "Store the state in global variables instead",
+             "Use a lambda for each action"], 1,
+            "Closures are great for one function with a little private state. When you need several operations on the same state, a class names things and is easier to test.",
+        ),
+        scenario(
+            "In a notebook, a top-level cell does `for k in keys: funcs.append(lambda: k)`. Later, another cell sets `k = \"x\"`, and every function now returns `\"x\"`. Why?",
+            ["Lambdas copy the value when they're created",
+             "At module level there's no closure: the lambdas read the global `k` when called. Bind it now with `lambda k=k: k`",
+             "Notebooks reset closures between cells",
+             "`funcs` was overwritten by the new cell"], 1,
+            "A lambda made at the top level looks up `k` in the module's globals each time it runs. A default argument captures the value at creation time.",
+        ),
+        predict(
+            """
+            def make(n):
+                step = 2
+                def f():
+                    return n + step
+                return f
+            g = make(5)
+            print(g.__code__.co_freevars, [c.cell_contents for c in g.__closure__])
+            """,
+            ["('n', 'step') [5, 2]", "() []", "('n',) [5]", "Error: TypeError"], 0,
+            "The inner function uses `n` and `step` from the enclosing call, so they're kept in cells. `co_freevars` lists their names and `__closure__` holds the cells with the current values.",
+        ),
+        fill(
+            "Pre-fill the GST rate for food orders. Fill the blank so this prints `210 1050`.",
+            """
+            from functools import partial
+            def price(base, gst):
+                return round(base * (1 + gst))
+            food = ____(price, gst=0.05)
+            print(food(200), food(1000))
+            """,
+            ["partial", "map", "filter"], 0,
+            "`partial` returns a new callable with some arguments already filled in, and it captures the value now, not later. `map` and `filter` don't take keyword arguments like that.",
+            expect="210 1050",
+        ),
+    ],
+    "fn-lambda-hof": [
+        scenario(
+            "A teammate writes `square = lambda x: x * x` at the top of a module. A reviewer asks for a change. Why?",
+            ["Lambdas are slower than `def` functions",
+             "PEP 8 says: if you give it a name, use `def`. A `def` has a real name in tracebacks and can have a docstring",
+             "Lambdas can't take parameters",
+             "`square` is a reserved name"], 1,
+            "A lambda's name is always `<lambda>`, which makes errors harder to trace. Lambdas are best used inline, like a short `key=` function.",
+        ),
+        scenario(
+            "Daily totals are computed with `reduce(lambda a, b: a + b, amounts)`. On a day with no orders it crashes with `TypeError: reduce() of empty iterable with no initial value`. What's the cleaner fix?",
+            ["Wrap it in `try/except` and return None",
+             "Use `sum(amounts)`, which returns 0 for an empty list",
+             "Add a dummy 0 to every list",
+             "Use `map` instead of `reduce`"], 1,
+            "`sum` says what you mean and handles empty input. `reduce` needs an explicit start value for that. For products, `math.prod` plays the same role.",
+        ),
+        predict(
+            """
+            def shout(s):
+                return s.upper() + "!"
+            actions = {"loud": shout, "quiet": str.lower}
+            f = actions["loud"]
+            print(f("hi"), actions["quiet"]("OK"), callable(f), callable(f("x")), (lambda: 0).__name__)
+            """,
+            ["HI! ok True False <lambda>", "HI! OK True True lambda", "hi! ok True False <lambda>", "Error: TypeError"], 0,
+            "Functions are objects, so a dict can hold them and you call them later. `callable` is True for the function, but False for the string it returns. Every lambda is named `<lambda>`.",
+        ),
+        fill(
+            "Find the top scorer. Fill the blank so this prints `Rohit`.",
+            """
+            players = [("Virat", 45), ("Rohit", 82), ("Gill", 12)]
+            best = max(players, key=____)
+            print(best[0])
+            """,
+            ["lambda p: p[1]", "lambda p: p[0]", "len"], 0,
+            "`key` tells `max` what to compare, here the runs. `p[0]` compares names, and `Virat` is last alphabetically. Every tuple has length 2, so `len` just returns the first one.",
+            expect="Rohit",
+        ),
+    ],
+    "fn-recursion": [
+        scenario(
+            "To parse very deep JSON, someone added `sys.setrecursionlimit(10**6)`. Now the process sometimes dies with a segmentation fault and no Python traceback. What's going on?",
+            ["The JSON file is corrupted",
+             "The limit protects the real C stack. Raising it lets recursion overflow that stack and crash the interpreter. Rewrite with an explicit stack",
+             "`setrecursionlimit` only accepts values up to 5000",
+             "It's a memory leak in the json module"], 1,
+            "The recursion limit is a safety net. Past it, a RecursionError is a clean failure, but a C stack overflow kills the process. For unknown depth, loop with your own list as a stack.",
+        ),
+        scenario(
+            "`Report.compute(self)` is decorated with `@lru_cache`. The service creates thousands of reports a day, and memory keeps growing even after reports are discarded. Why?",
+            ["`lru_cache` copies the whole class",
+             "The cache key includes `self`, so the cache holds a reference to every report and none can be freed",
+             "Methods can't be cached at all",
+             "`lru_cache` stores results on disk"], 1,
+            "A cache on a method keeps every `self` it has seen alive. Use `cached_property` for per-object caching, or cache a module-level function keyed on plain values.",
+        ),
+        predict(
+            """
+            from functools import lru_cache
+            @lru_cache(maxsize=None)
+            def sq(n):
+                return n * n
+            for n in [2, 3, 2, 2]:
+                sq(n)
+            info = sq.cache_info()
+            print(info.hits, info.misses)
+            """,
+            ["2 2", "3 1", "1 3", "0 4"], 0,
+            "The first 2 and the first 3 are misses, so they compute and get stored. The two later calls with 2 are hits. `cache_info()` counts both.",
+        ),
+        fill(
+            "Find the depth of a comment tree (a comment with no replies has depth 1). Fill the blank so this prints `3`.",
+            """
+            def depth(node):
+                if not node["kids"]:
+                    return 1
+                return 1 + ____(depth(k) for k in node["kids"])
+            tree = {"kids": [{"kids": []}, {"kids": [{"kids": []}]}]}
+            print(depth(tree))
+            """,
+            ["max", "sum", "min"], 0,
+            "Depth follows the deepest branch, so take the `max` over the children. `sum` adds branches together (gives 4), and `min` follows the shallowest one (gives 2).",
+            expect="3",
+        ),
+    ],
+    "fn-decorators": [
+        scenario(
+            "`retry` is a factory: `def retry(times=3): def deco(fn): ...`. Someone wrote `@retry` without brackets on `charge(order)`. Now `charge(order)` returns a function object and nothing gets charged. Why?",
+            ["`retry` only works on methods",
+             "Without brackets, `retry` received `charge` as `times` and returned `deco`. So calling `charge(order)` just builds a wrapper. Use `@retry()`",
+             "Decorators can't take default arguments",
+             "The function needs `return` added"], 1,
+            "A decorator with arguments has three levels. `@retry()` calls the factory first and gets the real decorator. `@retry` skips that step, so every layer is off by one.",
+        ),
+        scenario(
+            "A plugin system uses `def register(fn): HANDLERS[fn.__name__] = fn` as a decorator. Registration works, but calling `export_csv(data)` directly gives `TypeError: 'NoneType' object is not callable`. What's missing?",
+            ["`register` must `return fn` so the name keeps pointing to the function",
+             "`HANDLERS` must be a list",
+             "Use `@functools.wraps(fn)` inside `register`",
+             "Decorated functions can only be called through `HANDLERS`"], 0,
+            "`@register` means `export_csv = register(export_csv)`. A function without `return` gives `None`, so the name now holds `None`. Registration decorators return the original function unchanged.",
+        ),
+        predict(
+            """
+            import functools
+            def counted(fn):
+                @functools.wraps(fn)
+                def wrapper(*args):
+                    wrapper.calls += 1
+                    return fn(*args)
+                wrapper.calls = 0
+                return wrapper
+            @counted
+            def ping():
+                return "pong"
+            ping()
+            ping()
+            print(ping.calls, ping.__name__, ping.__wrapped__())
+            """,
+            ["2 ping pong", "2 wrapper pong", "0 ping pong", "3 ping pong"], 0,
+            "Functions can carry attributes, so the wrapper keeps its own count. `wraps` copies the name and sets `__wrapped__` to the original. Calling the original directly doesn't touch the counter.",
+        ),
+        fill(
+            "A logging decorator must keep the function's result. Fill the blank so this prints `call add` then `5`.",
+            """
+            def logged(fn):
+                def wrapper(*args, **kwargs):
+                    print("call", fn.__name__)
+                    ____ fn(*args, **kwargs)
+                return wrapper
+            @logged
+            def add(a, b):
+                return a + b
+            print(add(2, 3))
+            """,
+            ["return", "yield", "assert"], 0,
+            "The wrapper replaces the function, so it must return the result itself. Without `return`, every call gives `None`. `yield` turns the wrapper into a generator, so the body doesn't even run.",
+            expect="call add\n5",
+        ),
+    ],
+}
+
+for _tid, _checks in _MORE.items():
+    EXTRAS.setdefault(_tid, {}).setdefault("checks", []).extend(_checks)

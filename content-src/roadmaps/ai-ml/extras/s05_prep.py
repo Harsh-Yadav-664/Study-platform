@@ -340,3 +340,308 @@ EXTRAS = {
         ],
     },
 }
+
+
+# ---------------------------------------------------------------- more checks (Dec 2026)
+# Appended AFTER every existing check of each topic, so saved check ids ("<topic>#c<n>") never move.
+from lib import concept  # noqa: E402
+
+_MORE_CHECKS = {
+    "ai-prep-splits": [
+        predict(
+            """
+            from sklearn.model_selection import train_test_split
+            X = list(range(20))
+            a, _ = train_test_split(X, test_size=0.25, random_state=7)
+            b, _ = train_test_split(X, test_size=0.25, random_state=7)
+            c, _ = train_test_split(X, test_size=0.25, random_state=8)
+            print(len(a), a == b, a == c)
+            """,
+            ["15 True False", "15 True True", "15 False False", "5 True False"], 0,
+            "`test_size=0.25` leaves 15 of 20 rows for training. The same `random_state` gives exactly the same split every time, so results can be reproduced; a different seed gives a different shuffle."),
+        scenario("You have only 600 labelled patient records. With a 60/20/20 split, the validation score jumps by ±5% depending on the seed, so you can't tell which model is better. What do you do?",
+                 ["Keep the 60/20/20 split and pick the best seed",
+                  "Keep a test set aside, and use cross-validation on the rest to compare models",
+                  "Drop the test set and use all data for training",
+                  "Use a 95/5 split for a bigger training set"], 1,
+                 "With small data, one validation set of 120 rows is too noisy. Cross-validation averages over several splits, and the untouched test set still gives one honest final number."),
+        scenario("A crop-disease photo dataset has a rare 'rust' class at 2% of images. After a random 80/20 split, the test set has zero rust photos. What should the split have used?",
+                 ["A bigger test_size",
+                  "`stratify=y`, so each split keeps the 2% rust share",
+                  "`shuffle=False`",
+                  "A different `random_state` until rust appears"], 1,
+                 "Stratifying keeps each class's share the same in train and test, so a rare class can't vanish by chance. Re-rolling seeds until it looks right is just luck, and you still can't trust the proportions."),
+        fill("Rows from the same user must never be on both sides. Users 3 and 9 go to test; fill the mask that selects the training rows.",
+             r"""
+             import numpy as np
+             users = np.array([7, 7, 3, 9, 3, 5, 9, 2])
+             test_users = [3, 9]
+             in_test = np.isin(users, test_users)
+             train_users = set(users[____].tolist())
+             print(int(in_test.sum()), train_users & set(test_users))
+             """,
+             ["~in_test", "in_test", ":", "users > 5"], 0,
+             "Assign whole users to a side, then take every row that is not in test. The overlap between train users and test users is empty, which is what a group split guarantees.",
+             expect="4 set()"),
+    ],
+    "ai-prep-cross-validation": [
+        predict(
+            """
+            import numpy as np
+            from sklearn.model_selection import StratifiedKFold
+            y = np.array([0] * 6 + [1] * 3)
+            print([int(y[va].sum()) for _, va in StratifiedKFold(n_splits=3).split(np.zeros(9), y)])
+            """,
+            ["[1, 1, 1]", "[0, 0, 3]", "[0, 1, 2]", "[3, 0, 0]"], 0,
+            "StratifiedKFold puts the same share of each class in every fold, so each fold gets one of the three positives. Plain KFold on sorted labels would put all three in the last fold."),
+        scenario("5-fold CV picks the best of 30 model settings with 0.86 ± 0.02. A teammate sends 0.86 to the client as the final score. What's the issue?",
+                 ["Nothing; CV is the most honest number",
+                  "Picking the best of 30 makes that CV score optimistic. Refit the chosen model on all training data and report one score on the untouched test set",
+                  "They should report the worst fold",
+                  "The ± means the score is useless"], 1,
+                 "CV is for choosing. Once you've chosen the winner by its CV score, that score has been selected and is biased upward, so the held-out test set gives the number to report."),
+        scenario("To choose a model for forecasting daily sales, a teammate runs `KFold(n_splits=5, shuffle=True)` on two years of data. What's wrong?",
+                 ["Nothing; shuffling reduces variance",
+                  "Folds train on future days and validate on past ones, which a real forecast can't do. Use `TimeSeriesSplit`",
+                  "5 folds is too few",
+                  "Sales data can't be cross-validated"], 1,
+                 "A forecast always predicts forward. TimeSeriesSplit keeps every training window before its validation window, so the score reflects how the model will really be used."),
+        fill("Rows from the same patient must never be split between train and validation. Fill the splitter so the check prints `True`.",
+             r"""
+             import numpy as np
+             from sklearn.model_selection import GroupKFold, KFold, TimeSeriesSplit
+             groups = np.array([1, 2, 3, 1, 2, 3])
+             X = np.zeros((6, 1))
+             ok = all(set(groups[tr]).isdisjoint(groups[va]) for tr, va in ____(n_splits=3).split(X, groups=groups))
+             print(ok)
+             """,
+             ["GroupKFold", "KFold", "TimeSeriesSplit"], 0,
+             "GroupKFold keeps all rows of a group in one fold, so no patient sits on both sides. KFold ignores `groups` and splits by row, so patients leak across.",
+             expect="True"),
+    ],
+    "ai-prep-leakage": [
+        scenario("A readmission model's best feature is `discharge_summary_word_count`. You learn that doctors update a patient's discharge summary when they come back to hospital. What do you do?",
+                 ["Keep it; it's the strongest feature",
+                  "It's target leakage: the value grows after the readmission. Use the summary as it was at discharge, or drop the feature",
+                  "Scale it first",
+                  "Bin it into short and long"], 1,
+                 "A feature recorded or changed after the outcome won't look the same at prediction time. Rebuild it from data that existed at the moment of prediction."),
+        scenario("In a take-home dataset, `row_id` alone predicts the label with 0.9 AUC. The file was sorted by label before the ids were assigned. What should you conclude?",
+                 ["`row_id` is a great feature",
+                  "It's leakage from how the file was built; drop `row_id` and check other columns for the same pattern",
+                  "Use row_id only in the test set",
+                  "Report 0.9 as the baseline"], 1,
+                 "An id that predicts the target says something about data collection, not the real world. Flagging it in a take-home shows exactly the judgement interviewers look for."),
+        fill("A feature for predicting today's sales should use only past days. Fill the method so today's sales aren't in its own feature.",
+             r"""
+             import pandas as pd
+             sales = pd.Series([10, 20, 30, 40])
+             feat = sales.____(1).rolling(2).mean()
+             print(feat.tolist())
+             """,
+             ["shift", "diff", "round"], 0,
+             "`shift(1)` moves every value down a day, so the 2-day average on any row covers only earlier days. Without it, the window includes the very value you're predicting.",
+             expect="[nan, nan, 15.0, 25.0]"),
+        scenario("Your first logistic regression for churn gets AUC 0.995, and one feature, `retention_offer_sent`, carries almost all the weight. What's your next step?",
+                 ["Celebrate and deploy",
+                  "Check when and why that field is set; offers are probably sent after a customer asks to leave, which leaks the label",
+                  "Remove all other features",
+                  "Increase regularisation"], 1,
+                 "A near-perfect score with one dominant feature is the classic leakage sign. Ask whether the value exists before the prediction moment; if it's a reaction to churn, it can't be used."),
+    ],
+    "ai-prep-scaling": [
+        predict(
+            """
+            from sklearn.preprocessing import RobustScaler
+            r = RobustScaler().fit([[1], [2], [3], [4], [100]])
+            print(r.transform([[3], [100]]).ravel().tolist())
+            """,
+            ["[0.0, 48.5]", "[0.0, 1.0]", "[-0.5, 2.0]", "[0.03, 1.0]"], 0,
+            "RobustScaler subtracts the median (3) and divides by the IQR (4 - 2 = 2), so the 100 doesn't affect how normal values get scaled. It still shows up as clearly extreme: (100 - 3) / 2 = 48.5."),
+        scenario("Logistic regression on raw features (`income` in rupees up to 50 lakh, `age` in years) stops with a 'failed to converge' warning, even with `max_iter=1000`. What's the likely fix?",
+                 ["Remove the `age` feature",
+                  "Standardise the features first, inside a pipeline",
+                  "Use a smaller dataset",
+                  "Switch the labels to -1 and 1"], 1,
+                 "Gradient-based solvers take steps that suit one scale; with features differing by a factor of a lakh, the steps are wrong for most of them. Scaling makes the problem easy to optimise."),
+        scenario("A Ridge model's penalty seems to crush the `rent_in_lakhs` coefficient while barely touching `rent_in_rupees` in another version of the data. Why does scaling matter for regularised models?",
+                 ["It doesn't; Ridge is scale-free",
+                  "The penalty acts on coefficient sizes, which depend on units; small units need big coefficients and get punished more. Standardise so the penalty treats features fairly",
+                  "Ridge only works on integers",
+                  "Lakhs are too rounded"], 1,
+                 "The same information in different units needs coefficients 1 lakh times apart, and Ridge penalises large coefficients. Putting features on one scale makes the penalty mean the same for each."),
+        fill("Min-max scale test values with the training range. Fill the denominator.",
+             r"""
+             import numpy as np
+             train = np.array([10.0, 20.0, 50.0])
+             test = np.array([30.0, 60.0])
+             lo, hi = train.min(), train.max()
+             print(((test - lo) / (____)).tolist())
+             """,
+             ["hi - lo", "hi", "lo - hi", "test.max() - lo"], 0,
+             "Min-max divides by the training range. A test value above the training max comes out above 1 (here 1.25), which is expected and fine; refitting on test to 'fix' it would leak.",
+             expect="[0.5, 1.25]"),
+    ],
+    "ai-prep-encoding": [
+        predict(
+            """
+            from sklearn.preprocessing import OneHotEncoder
+            enc = OneHotEncoder(drop="first", sparse_output=False).fit([["cash"], ["card"], ["upi"]])
+            print(enc.get_feature_names_out().tolist(), enc.transform([["card"]]).tolist())
+            """,
+            ["['x0_cash', 'x0_upi'] [[0.0, 0.0]]",
+             "['x0_card', 'x0_cash'] [[1.0, 0.0]]",
+             "['x0_cash', 'x0_upi'] [[1.0, 0.0]]",
+             "['x0_card', 'x0_cash', 'x0_upi'] [[1.0, 0.0, 0.0]]"], 0,
+            "Categories are sorted (card, cash, upi) and `drop='first'` removes 'card'. Card is now the row of all zeros, the reference level, which avoids perfectly collinear columns in an unregularised linear model."),
+        scenario("A teammate encodes `city` as Delhi = 0, Mumbai = 1, Pune = 2 and feeds it to linear regression for rent. What's the problem?",
+                 ["Nothing; numbers are numbers",
+                  "It tells the model Pune is 'twice' Mumbai and that the cities sit in a line. Use one-hot encoding for categories with no order",
+                  "The codes should start at 1",
+                  "City should be dropped"], 1,
+                 "Ordinal codes imply order and equal spacing, which a linear model takes literally. Keep ordinal encoding for real orders like S < M < L."),
+        scenario("Your deployed price model crashes on a request from a new city with `ValueError: Found unknown categories ['Agra']`. What's the fix at training time?",
+                 ["Add Agra to the training data by hand",
+                  "Fit the OneHotEncoder with `handle_unknown='ignore'` (or 'infrequent_if_exist'), so unseen cities become all zeros",
+                  "Wrap predict in try/except and return 0",
+                  "Drop the city column in production only"], 1,
+                 "Production will always see categories training never did. Telling the encoder how to handle them keeps the pipeline running; dropping a column only in production breaks the model's inputs."),
+        scenario("You fit plain linear regression with an intercept on all one-hot columns for `payment_method` (UPI, card, cash). Coefficients come out huge and unstable. Why?",
+                 ["One-hot always overfits",
+                  "The dummy-variable trap: the three columns always add to 1, duplicating the intercept. Drop one column, or use a regularised model",
+                  "Payment method needs scaling",
+                  "Linear regression can't take categories"], 1,
+                 "Perfectly collinear columns let the model shift weight between them and the intercept endlessly. Dropping one category (or adding regularisation) removes the ambiguity."),
+        fill("`get_dummies` on test data made different columns from training. Fill the method so the test columns match training exactly.",
+             r"""
+             import pandas as pd
+             train = pd.get_dummies(pd.Series(["a", "b", "c"]), dtype=int)
+             test = pd.get_dummies(pd.Series(["b", "d"]), dtype=int)
+             test = test.____(columns=train.columns, fill_value=0)
+             print(test.columns.tolist(), test.values.tolist())
+             """,
+             ["reindex", "rename", "filter"], 0,
+             "`reindex` forces the training columns: missing ones are added as 0 and the unseen 'd' is dropped. A fitted OneHotEncoder does this for you, which is why it's safer than `get_dummies`.",
+             expect="['a', 'b', 'c'] [[0, 1, 0], [0, 0, 0]]"),
+    ],
+    "ai-prep-missing": [
+        predict(
+            """
+            import numpy as np
+            from sklearn.impute import SimpleImputer
+            imp = SimpleImputer(strategy="mean", add_indicator=True).fit([[1.0], [np.nan], [5.0]])
+            print(imp.transform([[np.nan], [2.0]]).tolist())
+            """,
+            ["[[3.0, 1.0], [2.0, 0.0]]", "[[3.0], [2.0]]", "[[2.0, 1.0], [2.0, 0.0]]", "[[3.0, 0.0], [2.0, 1.0]]"], 0,
+            "The mean of the training values is 3, so a gap becomes 3. `add_indicator=True` adds a column that says 1 where the value was missing, so the model still knows it was a guess."),
+        scenario("In loan applications, income is missing far more often for applicants who later default. You're about to fill gaps with the median. What should you add?",
+                 ["Nothing; the median handles it",
+                  "A was-missing indicator column, because missingness itself predicts default",
+                  "Drop all rows with missing income",
+                  "Fill with 0 instead"], 1,
+                 "Here the gap is information. Imputing alone hides it; an indicator keeps it as a feature, and dropping those rows would remove many of the defaulters."),
+        scenario("You have 30 lakh rows with many NaNs across 40 columns and need a strong baseline today. What's quickest?",
+                 ["Write a KNNImputer pipeline first",
+                  "`HistGradientBoostingClassifier`, which handles NaN natively and learns where missing rows should go",
+                  "Drop every row with a NaN",
+                  "Fill everything with -1 for any model"], 1,
+                 "Histogram gradient boosting sends missing values down whichever branch helps most, so no imputer is needed. KNN imputation on 30 lakh rows is slow, and dropping rows would gut the data."),
+        scenario("In a hospital dataset, 30% of rows lack a lab test result, mostly emergency admissions. A teammate drops those rows. What's the risk?",
+                 ["Only less data",
+                  "The model trains mostly on planned admissions and will be worse on emergencies, the patients who matter most. Impute with an indicator instead",
+                  "Lab tests aren't useful anyway",
+                  "No risk, as long as the split is random"], 1,
+                 "When missingness depends on the kind of case, dropping rows changes who the model learns about. A random split afterwards doesn't undo that bias."),
+        fill("Fill missing cities with the word 'unknown'. Fill the strategy.",
+             r"""
+             import numpy as np
+             from sklearn.impute import SimpleImputer
+             imp = SimpleImputer(strategy=____, fill_value="unknown")
+             print(imp.fit_transform(np.array([["Pune"], [np.nan], ["Goa"]], dtype=object)).ravel().tolist())
+             """,
+             ['"constant"', '"most_frequent"', '"mean"'], 0,
+             "`constant` uses `fill_value` for every gap, which keeps 'unknown' as its own category. `most_frequent` would invent a city, and `mean` fails on text.",
+             expect="['Pune', 'unknown', 'Goa']"),
+    ],
+    "ai-prep-pipelines": [
+        predict(
+            """
+            from sklearn.pipeline import Pipeline
+            from sklearn.preprocessing import StandardScaler
+            from sklearn.linear_model import LinearRegression
+            pipe = Pipeline([("scale", StandardScaler()), ("model", LinearRegression())]).fit([[0], [10]], [0, 10])
+            preds = pipe.predict([[100], [200]])
+            print(preds.round(1).tolist(), pipe.named_steps["scale"].mean_.tolist())
+            """,
+            ["[100.0, 200.0] [5.0]", "[100.0, 200.0] [150.0]", "[1.0, 1.0] [5.0]", "[100.0, 200.0] [0.0]"], 0,
+            "`predict` only transforms with what the scaler learned during `fit` (mean 5); it never refits on new data. That's exactly what you want in production."),
+        scenario("You log-transform `amount` with a few lines of pandas before training. In production, the API team forgets that step and predictions are nonsense. How do you prevent this?",
+                 ["Write the steps in a README",
+                  "Put the transform inside the pipeline (for example `FunctionTransformer(np.log1p)`), and save and load the whole pipeline",
+                  "Train without the transform",
+                  "Ask the API team to copy your notebook"], 1,
+                 "Anything done to the data before the model is part of the model. Inside the pipeline it runs the same way in training, CV and serving, from one saved object."),
+        scenario("Your data has numeric columns with gaps (`age`, `income`) and categorical columns with gaps (`city`, `plan`). Which setup is right?",
+                 ["One SimpleImputer(strategy='mean') over all columns, then OneHotEncoder over all",
+                  "A ColumnTransformer: numeric columns get imputer + scaler, categorical columns get imputer (most frequent or constant) + one-hot",
+                  "Scale everything, then one-hot everything",
+                  "Fill all gaps with 0 in pandas first"], 1,
+                 "Different column types need different steps. ColumnTransformer routes each group to its own mini-pipeline and joins the results."),
+        order("Arrange the lines to build a scaling + regression pipeline, train it, and predict for x = 4. It should print `8.0`.",
+              ["from sklearn import pipeline, preprocessing, linear_model",
+               "pipe = pipeline.make_pipeline(preprocessing.StandardScaler(), linear_model.LinearRegression())",
+               "pipe.fit([[1], [2], [3]], [2, 4, 6])",
+               "print(round(float(pipe.predict([[4]])[0]), 2))"],
+              "Build the pipeline, fit it once on training data (the scaler learns and the model trains), then predict: the same scaling is applied to x = 4 automatically.",
+              expect="8.0"),
+        concept("After `pipe.fit(X_train, y_train)`, you call `pipe.score(X_test, y_test)`. A teammate worries the scaler inside gets refit on the test set. Are they right?",
+                ["Yes, `score` refits every step",
+                 "No, `score` only transforms the test data with what was learned on training, then scores the model",
+                 "Yes, but only the scaler",
+                 "It depends on the random_state"], 1,
+                "Only `fit` (and `fit_transform`) learns. `predict`, `transform` and `score` reuse the fitted steps, which is why a pipeline is safe to evaluate and deploy."),
+    ],
+    "ai-prep-imbalanced": [
+        predict(
+            """
+            from sklearn.metrics import f1_score, precision_score, recall_score
+            y = [1, 1, 1, 1, 0, 0, 0, 0, 0, 0]
+            p = [1, 1, 0, 0, 1, 0, 0, 0, 0, 0]
+            print(round(precision_score(y, p), 3), recall_score(y, p), round(f1_score(y, p), 3))
+            """,
+            ["0.667 0.5 0.571", "0.5 0.667 0.571", "0.667 0.5 0.583", "0.8 0.5 0.615"], 0,
+            "Of 3 flagged, 2 are real (precision 2/3). Of 4 real positives, 2 were caught (recall 0.5). F1 is their harmonic mean, which sits closer to the lower one: 0.571, not the plain average 0.583."),
+        scenario("Fraud is 0.1% of transactions. Your model's ROC-AUC is 0.97, yet the review team says most alerts are false alarms. Which number should you have looked at?",
+                 ["Accuracy",
+                  "Precision-recall (PR-AUC, or precision at the alert level you'll use), which shows how many alerts are real when positives are rare",
+                  "Training loss",
+                  "ROC-AUC on the training set"], 1,
+                 "ROC-AUC counts false positives relative to the huge number of genuine transactions, so it stays high even when alerts are mostly wrong. Precision speaks directly to the reviewers' experience."),
+        scenario("A readmission model has 40% recall at the default 0.5 threshold. The nursing team says they can handle three times more follow-up calls. What's the simplest improvement?",
+                 ["Retrain with a deeper model",
+                  "Lower the threshold, choosing the value on the validation set that fits the call capacity",
+                  "Oversample the test set",
+                  "Switch to accuracy"], 1,
+                 "The threshold is a business choice, not part of training. Lowering it flags more patients, raising recall at some cost in precision, with no retraining."),
+        scenario("You undersample 1 crore genuine transactions down to match 30,000 frauds and train on the 50/50 data. The model's fraud probabilities now average around 0.5 in production. What happened?",
+                 ["Undersampling broke the model",
+                  "The model learned a 50% fraud rate, so its probabilities are inflated; recalibrate them or adjust for the true base rate, and judge it by ranking metrics",
+                  "Production has more fraud",
+                  "Probabilities from balanced data are always correct"], 1,
+                 "Resampling changes the prior the model sees. Rankings may still be good, but the raw probabilities no longer match reality until you correct them."),
+        fill("The model's probabilities are fine but the 0.5 threshold misses positives. Fill a threshold that catches all three positives with no false alarms.",
+             r"""
+             import numpy as np
+             y = np.array([1, 1, 1, 0, 0, 0, 0, 0])
+             proba = np.array([0.9, 0.4, 0.35, 0.3, 0.2, 0.1, 0.1, 0.05])
+             pred = (proba >= ____).astype(int)
+             print(int(pred[y == 1].sum()), int(pred[y == 0].sum()))
+             """,
+             ["0.35", "0.5", "0.3", "0.1"], 0,
+             "At 0.35 all three positives are flagged and the highest negative (0.3) isn't. In real work you pick this on a validation set, never the test set.",
+             expect="3 0"),
+    ],
+}
+
+for _tid, _checks in _MORE_CHECKS.items():
+    EXTRAS.setdefault(_tid, {}).setdefault("checks", []).extend(_checks)

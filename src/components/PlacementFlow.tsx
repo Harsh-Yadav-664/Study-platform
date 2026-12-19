@@ -6,11 +6,15 @@ import { useState, useTransition } from "react";
 import { answerPlacement, startFromZero, startPlacement, type PlacementStep } from "@/server/actions";
 import { PlanDoors, RoadmapSwitch } from "@/components/FeatureLinks";
 import { CodeBlock } from "./Markdown";
+import { tf } from "@/lib/i18n";
+import { useLang, useT } from "@/lib/i18n/client";
 
 const LETTERS = ["A", "B", "C", "D", "E"];
 
 export function PlacementFlow({ pathTitle }: { pathTitle: string }) {
   const router = useRouter();
+  const t = useT();
+  const lang = useLang();
   const [step, setStep] = useState<PlacementStep | null>(null);
   const [shown, setShown] = useState<PlacementStep["question"]>(null);
   const [choice, setChoice] = useState<number | null>(null);
@@ -52,31 +56,30 @@ export function PlacementFlow({ pathTitle }: { pathTitle: string }) {
   if (!step) {
     return (
       <div className="mx-auto max-w-[760px] px-5 md:px-8 py-14 enter">
-        <p className="kicker">The 5-minute check · {pathTitle}</p>
+        <p className="kicker">{tf(lang, "check.kicker", { path: pathTitle })}</p>
         <h1 className="display text-[40px] md:text-[52px] mt-3">
-          Let&apos;s find where you <em>really</em> are.
+          {t("check.heading")} <em>{t("check.headingEm")}</em> {t("check.headingEnd")}
         </h1>
         <div className="mt-6 space-y-3 text-[17.5px] text-ink-2 max-w-[58ch]">
-          <p>Up to ten quick questions. They get harder when you&apos;re right and easier when you&apos;re not.</p>
+          <p>{t("check.how")}</p>
           <p>
-            <b className="text-ink">If you don&apos;t know, press &ldquo;I don&apos;t know&rdquo;.</b> A lucky guess puts you ahead of yourself, and then
-            everything after feels impossible. That&apos;s the most common reason people quit.
+            <b className="text-ink">{t("check.honestBold")}</b> {t("check.honest")}
           </p>
         </div>
         <div className="mt-9 flex flex-wrap items-center gap-5">
           <button className="btn text-[17px] px-6 py-3" onClick={begin} disabled={pending}>
-            {pending ? "Loading…" : "Start the check"}
+            {pending ? t("check.loading") : t("check.start")}
           </button>
           <button className="link-quiet" onClick={zero} disabled={pending}>
-            I&apos;ve never really coded. Start me at zero.
+            {t("check.zero")}
           </button>
         </div>
         <p className="mt-8 dashed px-4 py-3 text-[16px] max-w-[60ch]">
-          Not now?{" "}
+          {t("check.notNow")}{" "}
           <Link href="/roadmap?view=all" className="link-quiet font-semibold">
-            Open the full roadmap instead
+            {t("check.notNowLink")}
           </Link>
-          . Every topic is there without the check, and you can take it later.
+          {t("check.notNowEnd")}
         </p>
         {error && <p className="mt-5 border-l-4 border-red pl-3">{error}</p>}
       </div>
@@ -87,42 +90,42 @@ export function PlacementFlow({ pathTitle }: { pathTitle: string }) {
     const s = step.summary;
     return (
       <div className="mx-auto max-w-[760px] px-5 md:px-8 py-14 enter">
-        <p className="kicker">Check done · {step.asked} questions</p>
+        <p className="kicker">{tf(lang, "check.doneKicker", { n: step.asked })}</p>
         <h1 className="display text-[40px] md:text-[48px] mt-3">
-          Here&apos;s your <em>starting point.</em>
+          {t("check.doneHeading")} <em>{t("check.doneHeadingEm")}</em>
         </h1>
         <div className="mt-8 grid grid-cols-3 gap-4">
-          <Stat n={s.shaky} label="look familiar" sw="sw-shaky" />
-          <Stat n={s.notLearned} label="to learn" sw="sw-not_learned" />
-          <Stat n={s.known} label="proven" sw="sw-known" />
+          <Stat n={s.shaky} label={t("check.familiar")} sw="sw-shaky" />
+          <Stat n={s.notLearned} label={t("check.toLearn")} sw="sw-not_learned" />
+          <Stat n={s.known} label={t("check.proven")} sw="sw-known" />
         </div>
         <p className="mt-8 text-[17.5px] text-ink-2 max-w-[60ch]">
           {s.shaky > 0 && (
             <>
-              Familiar skills are yellow until you <b className="text-ink">prove them</b> with two solo questions. Pass, and you skip that lesson.{" "}
+              {t("check.familiarNote")}{" "}
             </>
           )}
           {s.startSkill ? (
             <>
-              You&apos;ll start learning at <b className="text-ink">{s.startSkill}</b>.
+              {t("check.startAt")} <b className="text-ink">{s.startSkill}</b>.
             </>
           ) : (
-            "You already cover this path. Prove it, then try the interview room."
+            t("check.covered")
           )}
         </p>
         <div className="mt-9 flex gap-4">
           <Link href="/today" className="btn text-[17px] px-6 py-3" onClick={() => router.refresh()}>
-            See today&apos;s plan
+            {t("check.seeToday")}
           </Link>
           <Link href="/map" className="btn btn-paper">
-            Look at the map
+            {t("check.seeMap")}
           </Link>
         </div>
         <div className="mt-12">
           <h2 className="display text-[28px] md:text-[32px]">
-            Your path, <em>or the whole thing.</em>
+            {t("check.pathHeading")} <em>{t("check.pathHeadingEm")}</em>
           </h2>
-          <p className="mt-2 text-[16.5px] text-ink-2">The full roadmap stays open. Switch back to it any time from the Roadmap tab.</p>
+          <p className="mt-2 text-[16.5px] text-ink-2">{t("check.pathBody")}</p>
           <div className="mt-4">
             <RoadmapSwitch current={null} placed />
           </div>
@@ -142,7 +145,7 @@ export function PlacementFlow({ pathTitle }: { pathTitle: string }) {
   return (
     <div className="mx-auto max-w-[820px] px-5 md:px-8 py-10">
       <div className="flex items-center gap-4">
-        <p className="kicker">Question {step.asked + (answered ? 0 : 1)} of up to {step.maxQuestions}</p>
+        <p className="kicker">{tf(lang, "check.question", { n: step.asked + (answered ? 0 : 1), max: step.maxQuestions })}</p>
         <div className="meter flex-1 max-w-[240px]">
           <i style={{ width: `${progress * 100}%`, background: "var(--color-ink)" }} />
         </div>
@@ -168,26 +171,26 @@ export function PlacementFlow({ pathTitle }: { pathTitle: string }) {
         {!fb ? (
           <div className="mt-6 flex flex-wrap items-center gap-5">
             <button className="btn" disabled={choice === null || pending} onClick={() => answer(choice)}>
-              {choice === null ? "Pick one" : `Lock in ${LETTERS[choice]}`}
+              {choice === null ? t("check.pick") : tf(lang, "check.lockIn", { letter: LETTERS[choice] })}
             </button>
             <button className="link-quiet" disabled={pending} onClick={() => answer(null)}>
-              I don&apos;t know
+              {t("check.dontKnow")}
             </button>
           </div>
         ) : (
           <div className="mt-6 enter">
             <p className="flex items-center gap-3">
               {fb.skipped ? (
-                <span className="stamp text-ink-3">Skipped</span>
+                <span className="stamp text-ink-3">{t("check.skipped")}</span>
               ) : fb.correct ? (
-                <span className="stamp text-moss">Right</span>
+                <span className="stamp text-moss">{t("check.right")}</span>
               ) : (
-                <span className="stamp text-red">Not quite</span>
+                <span className="stamp text-red">{t("check.notQuite")}</span>
               )}
             </p>
             <p className="mt-3 text-[16px] text-ink-2 max-w-[64ch]">{fb.explanation}</p>
             <button className="btn btn-ink mt-5" onClick={next}>
-              {step.question ? "Next question" : "See my starting point"}
+              {step.question ? t("check.nextQuestion") : t("check.seeStart")}
             </button>
           </div>
         )}

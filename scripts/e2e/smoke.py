@@ -44,7 +44,7 @@ check.failed = False
 
 st, body, _ = req("/api/auth/sign-in/anonymous", b"{}", {"Content-Type": "application/json", "Origin": BASE}, "POST")
 check("guest sign-in", st == 200, st)
-st, _, url = req("/today"); check("today sends new learner to setup", url.endswith("/start"), url)
+st, _, url = req("/today"); check("today sends new learner to setup", url.endswith("/start?next=%2Ftoday"), url)
 st, body, url = req("/roadmap?track=python&view=all")
 check("a new guest opens the full roadmap without the check", st == 200 and url.endswith("view=all") and "/roadmap/basics-variables" in body, url)
 st, body, url = req("/roadmap/basics-variables")

@@ -447,3 +447,412 @@ EXTRAS = {
         ],
     },
 }
+
+
+# ---------------------------------------------------------------- more checks (Dec 2026)
+# Appended AFTER every existing check of each topic, so saved check ids ("<topic>#c<n>") never move.
+
+_MORE_CHECKS = {
+    "ai-model-basics": [
+        predict(
+            """
+            from sklearn.preprocessing import StandardScaler
+            sc = StandardScaler()
+            before = hasattr(sc, "mean_")
+            sc.fit([[2.0], [4.0]])
+            print(before, hasattr(sc, "mean_"), sc.mean_.tolist())
+            """,
+            ["False True [3.0]", "True True [3.0]", "False False [3.0]", "False True [2.0, 4.0]"], 0,
+            "In scikit-learn, anything learned from data gets a trailing underscore and only exists after `fit`. Checking for it is a quick way to tell a fitted object from an unfitted one."),
+        scenario("An interview take-home gives house listings with a column `sold_within_30_days` (yes/no). A candidate trains `LinearRegression` on it as 0/1 and reports R². What should they have done?",
+                 ["Nothing; regression works on 0/1",
+                  "Treated it as classification: use a classifier like logistic regression and report precision, recall or AUC",
+                  "Clustered the listings first",
+                  "Predicted the house price instead"], 1,
+                 "A yes/no target is a classification problem. Linear regression can predict -0.3 or 1.4, which aren't valid answers, and R² says little about how well yes and no are separated."),
+        scenario("A teammate picks a decision tree's `max_depth` by trying depths 2 to 30 and keeping the one with the highest training accuracy. They choose 30, at 100%. What's wrong?",
+                 ["Nothing; 100% is ideal",
+                  "Training accuracy rewards memorising. Choose depth by validation or CV score, data the model didn't train on",
+                  "They should have used depth 1",
+                  "max_depth is learned by fit, so it can't be chosen"], 1,
+                 "`max_depth` is a hyperparameter, and the deepest tree always fits training data best. What you care about is performance on unseen rows."),
+        fill("`alpha` is a hyperparameter you set before training; the slope is a parameter `fit` learns. Fill the `alpha` that makes the learned slope exactly 1.0 on this data.",
+             r"""
+             from sklearn.linear_model import Ridge
+             m = Ridge(alpha=____).fit([[1], [2], [3]], [2, 4, 6])
+             print(round(float(m.coef_[0]), 2))
+             """,
+             ["2", "0", "1", "10"], 0,
+             "Without a penalty the slope would be 2. Ridge shrinks it to 4 / (2 + alpha) here, so alpha = 2 halves it. The data didn't choose alpha; you did, and it changed what the model learned.",
+             expect="1.0"),
+    ],
+    "ai-model-linear-regression": [
+        predict(
+            """
+            import numpy as np
+            from sklearn.linear_model import LinearRegression
+            X = np.array([[1, 0], [0, 1], [1, 1], [2, 1]])
+            y = 3 * X[:, 0] + 2 * X[:, 1] + 5
+            m = LinearRegression().fit(X, y)
+            print(m.coef_.round(2).tolist(), round(float(m.intercept_), 2))
+            """,
+            ["[3.0, 2.0] 5.0", "[5.0, 3.0] 2.0", "[3.0, 2.0] 0.0", "[2.5, 2.5] 5.0"], 0,
+            "With no noise, least squares recovers the exact weights and intercept the data was built from. Each coefficient is the change in y for one unit of that feature, holding the other fixed."),
+        scenario("In a flat-price model with both `area_sqft` and `bedrooms`, the bedrooms coefficient comes out negative. A manager says, 'So bedrooms lower the price?' What's the better reading?",
+                 ["Yes, buyers dislike bedrooms",
+                  "Holding area fixed, one more bedroom means smaller rooms, which lowers the price. The coefficient is about that, not bedrooms alone",
+                  "The model is broken; coefficients can't be negative",
+                  "Bedrooms should be dropped"], 1,
+                 "Each coefficient is read with the other features held constant. Bedrooms on their own go up with price, because bigger flats have more, but at the same area extra bedrooms cut room size."),
+        scenario("You have 200 features for predicting crop yield and suspect only about 10 really matter. You want a linear model that keeps only those. What fits?",
+                 ["Plain LinearRegression",
+                  "Lasso, whose L1 penalty pushes many coefficients exactly to zero",
+                  "Ridge, which removes weak features",
+                  "Add more features to balance it"], 1,
+                 "Lasso can set coefficients to exactly 0, so it selects features. Ridge shrinks all coefficients but rarely to zero, so it keeps everything."),
+        scenario("A residual plot for a house-price regression shows a funnel: errors are small for cheap houses and huge for expensive ones. What does it suggest?",
+                 ["The model is perfect",
+                  "Error variance isn't constant; modelling log(price) often fixes it",
+                  "There's a data leak",
+                  "You need more cheap houses"], 1,
+                 "Linear regression assumes errors are about the same size everywhere. Prices vary in percentages, so predicting the log makes errors similar in relative terms."),
+        fill("Least squares picks the weights that make this number smallest. Fill the blank to compute the mean squared error.",
+             r"""
+             import numpy as np
+             y = np.array([3.0, 5.0, 7.0, 9.0])
+             pred = np.array([2.0, 5.0, 9.0, 9.0])
+             print(float(____))
+             """,
+             ["np.mean((y - pred) ** 2)", "np.mean(y - pred)", "np.mean(np.abs(y - pred))", "np.sum((y - pred) ** 2)"], 0,
+             "Square each error, then average: (1 + 0 + 4 + 0) / 4 = 1.25. The plain mean of errors lets +1 and -2 cancel out, and the absolute version is MAE, a different loss.",
+             expect="1.25"),
+    ],
+    "ai-model-logistic-regression": [
+        predict(
+            """
+            import math
+            w, b = 2.0, -6.0
+            p = lambda x: 1 / (1 + math.exp(-(w * x + b)))
+            print([round(p(x), 2) for x in [2, 3, 4]], [int(p(x) >= 0.5) for x in [2, 3, 4]])
+            """,
+            ["[0.12, 0.5, 0.88] [0, 1, 1]", "[0.12, 0.5, 0.88] [0, 0, 1]", "[0.27, 0.5, 0.73] [0, 1, 1]", "[0.0, 0.5, 1.0] [0, 1, 1]"], 0,
+            "The score `2x - 6` is 0 at x = 3, where the sigmoid gives exactly 0.5. That point is the decision boundary: below it class 0, at or above it class 1."),
+        scenario("A bank's loan-default logistic regression uses the default 0.5 threshold. Missing a defaulter costs about ten times more than wrongly rejecting a good customer. What do you change?",
+                 ["Retrain with more iterations",
+                  "Use `predict_proba` and a lower threshold, chosen on validation data to balance the two costs",
+                  "Switch to linear regression",
+                  "Raise the threshold to 0.9"], 1,
+                 "`predict` always uses 0.5. With unequal costs you want to flag more risky borrowers, so you set the threshold yourself from the probabilities."),
+        scenario("Telecom customers churn if their usage is very low or very high. Logistic regression on `usage` alone performs barely better than guessing. Why?",
+                 ["Logistic regression can't handle churn",
+                  "Its decision boundary is linear in the features, so one cut on usage can't capture 'too low or too high'. Add a squared term or use a tree model",
+                  "The threshold must be 0.3",
+                  "It needs more regularisation"], 1,
+                 "With one feature, a linear boundary is a single cut point. A U-shaped pattern needs a feature like usage² or a model that can make two cuts."),
+        fill("`predict_proba` returns one column per class, ordered as `classes_ = [0, 1]`. Fill the blank to turn the probability of class 1 into labels.",
+             r"""
+             import numpy as np
+             proba = np.array([[0.7, 0.3], [0.2, 0.8], [0.45, 0.55]])
+             labels = (proba[:, ____] >= 0.5).astype(int)
+             print(labels.tolist())
+             """,
+             ["1", "0", ":"], 0,
+             "Column 1 holds P(class 1). Using column 0 flips every label, a common bug when someone assumes the first column is the 'positive' one.",
+             expect="[0, 1, 1]"),
+    ],
+    "ai-model-knn": [
+        predict(
+            """
+            import numpy as np
+            from sklearn.neighbors import KNeighborsClassifier
+            X = np.array([[0], [1], [2], [3], [4], [10], [11], [12]])
+            y = np.array([0, 0, 0, 1, 0, 1, 1, 1])
+            print([int(KNeighborsClassifier(n_neighbors=k).fit(X, y).predict([[3.2]])[0]) for k in [1, 5]])
+            """,
+            ["[1, 0]", "[0, 1]", "[1, 1]", "[0, 0]"], 0,
+            "With k = 1 the answer copies the single closest point (3, an odd one out labelled 1). With k = 5 the neighbours 3, 4, 2, 1 and 0 vote, and 0 wins. Small k follows noise; larger k smooths it."),
+        scenario("For a k-NN churn model, k = 1 gives 100% training accuracy and 71% on validation; k = 200 gives about 60% on both. What do you do?",
+                 ["Pick k = 1, best on training",
+                  "k = 1 overfits and k = 200 underfits. Try values in between with cross-validation and pick the best validation score",
+                  "Pick k = 200, because the scores match",
+                  "k doesn't matter once features are scaled"], 1,
+                 "Tiny k memorises, huge k averages everything into the majority class. The right k is found on data the model didn't train on."),
+        scenario("Your binary spam classifier uses k = 4, and some emails get 2 'spam' and 2 'ham' votes. What's the simple fix?",
+                 ["Use an odd k such as 3 or 5, or weight votes by distance",
+                  "Always break ties as spam",
+                  "Use k = 2",
+                  "Remove duplicate emails"], 0,
+                 "With two classes, an odd k can't tie. Distance weighting also settles ties by trusting closer neighbours more."),
+        scenario("k-NN on 2,000 one-hot and TF-IDF features gives poor accuracy, and the distances from a query to all rows are almost equal. What's going on?",
+                 ["k is too small",
+                  "The curse of dimensionality: in very high dimensions everything is roughly equally far away. Reduce dimensions (for example PCA) or use another model",
+                  "The data needs more rows only",
+                  "Manhattan distance would fix it"], 1,
+                 "As dimensions grow, the nearest and farthest points end up at similar distances, so 'nearest' stops meaning much. Fewer, more meaningful dimensions help k-NN."),
+        fill("Customers are [age, income]. Fill the blank so both the training rows and the query are scaled the same way before finding the nearest neighbour.",
+             r"""
+             import numpy as np
+             X = np.array([[25, 300000], [26, 900000], [60, 310000]], dtype=float)
+             q = np.array([27, 320000.0])
+             mu, sd = X.mean(axis=0), X.std(axis=0)
+             Xs, qs = ____
+             print(int(np.argmin(((Xs - qs) ** 2).sum(axis=1))))
+             """,
+             ["(X - mu) / sd, (q - mu) / sd", "X, q", "(X - mu) / sd, q"], 0,
+             "Scaled with the training mean and std, the 27-year-old matches the 25-year-old with a similar income (row 0). Unscaled, income gaps swamp age and row 2, a 60-year-old, wins. Scaling only the training rows compares apples with oranges.",
+             expect="0"),
+    ],
+    "ai-model-decision-trees": [
+        predict(
+            """
+            from sklearn.tree import DecisionTreeRegressor
+            X = [[1], [2], [3], [10], [11], [12]]
+            y = [5, 6, 7, 50, 52, 54]
+            t = DecisionTreeRegressor(max_depth=1).fit(X, y)
+            print(t.predict([[0], [100]]).tolist(), t.tree_.threshold[0])
+            """,
+            ["[6.0, 52.0] 6.5", "[5.0, 54.0] 6.5", "[6.0, 52.0] 3.0", "[-10.0, 200.0] 6.5"], 0,
+            "One split at the midpoint 6.5 gives two leaves, and a regression tree predicts each leaf's mean. Inputs far outside the data still get the edge leaf's mean, so trees never extrapolate."),
+        scenario("A readmission decision tree trained with default settings has many leaves holding just one patient, and validation recall is poor. What do you change?",
+                 ["Nothing; detailed leaves are more accurate",
+                  "Limit growth with `max_depth` or `min_samples_leaf`, tuned with cross-validation",
+                  "Scale the features",
+                  "Switch from Gini to entropy"], 1,
+                 "Single-patient leaves are memorised rows. Requiring more patients per leaf or a shallower tree forces it to learn patterns that repeat."),
+        scenario("A bank's regulator wants every loan decision explained as a short set of plain rules. Which model fits best?",
+                 ["A shallow decision tree, whose path from root to leaf reads as if/else rules",
+                  "A 500-tree random forest",
+                  "An RBF SVM",
+                  "A deep neural network"], 0,
+                 "A shallow tree is a flowchart anyone can follow. Ensembles and kernel models may score higher but can't be read as a few rules."),
+        scenario("A teammate spends a week comparing `criterion='gini'` and `criterion='entropy'` on a churn tree. What do you suggest?",
+                 ["Keep going; it's the most important setting",
+                  "They usually give very similar trees. Time is better spent on depth, leaf size and features",
+                  "Entropy is always better",
+                  "Gini only works for two classes"], 1,
+                 "Both measure how mixed a node is, and they almost always pick similar splits. How far the tree grows matters much more."),
+        order("Arrange the lines into a hand-written decision tree that checks missed EMIs first. It should print `approve reject`.",
+              ["def decide(income, missed_emis):",
+               "    if missed_emis > 2:",
+               "        return 'reject'",
+               "    if income < 30000:",
+               "        return 'review'",
+               "    return 'approve'",
+               "print(decide(50000, 0), decide(20000, 3))"],
+              "A tree is nested if/else on one feature at a time. The root split (missed EMIs) is checked first, so the second applicant is rejected before income is even looked at.",
+              expect="approve reject"),
+    ],
+    "ai-model-random-forests": [
+        predict(
+            """
+            import numpy as np
+            rng = np.random.default_rng(0)
+            single = rng.normal(0, 1, size=10000)
+            avg25 = rng.normal(0, 1, size=(10000, 25)).mean(axis=1)
+            print(round(float(single.std()), 1), round(float(avg25.std()), 1))
+            """,
+            ["1.0 0.2", "1.0 1.0", "1.0 0.04", "0.2 1.0"], 0,
+            "Averaging 25 independent noisy guesses cuts the spread by sqrt(25) = 5. That's why bagging works, and also why it helps less when trees are similar: correlated guesses don't cancel out."),
+        scenario("A teammate keeps a random forest at 50 trees 'so it doesn't overfit'. What do you tell them?",
+                 ["Right, more trees always overfit",
+                  "Adding trees doesn't make a forest overfit; the score levels off. More trees only cost time",
+                  "Use 5 trees instead",
+                  "Trees should equal the number of features"], 1,
+                 "Each extra tree is one more vote in an average, so the result settles rather than overfits. Overfitting is controlled by tree settings and data, not tree count."),
+        scenario("You have only 800 labelled rows and want a quick, honest estimate of a random forest's accuracy without carving out a validation set. What can you use?",
+                 ["Training accuracy",
+                  "The out-of-bag score (`oob_score=True`): each tree is tested on the rows its bootstrap sample left out",
+                  "Accuracy on the bootstrap samples",
+                  "Feature importances"], 1,
+                 "About a third of rows are left out of each tree's sample. Scoring each row only with trees that never saw it gives a free validation estimate."),
+        scenario("A house-price forest shows low permutation importance for both `area_sqft` and `num_rooms`, yet dropping both makes the model much worse. Why?",
+                 ["Permutation importance is broken",
+                  "The two are strongly correlated: shuffle one and the forest uses the other, so each looks unimportant alone. Permute them together",
+                  "Area should be scaled",
+                  "The forest has too few trees"], 1,
+                 "Correlated features cover for each other, splitting the credit. Grouping them, or checking the correlation first, gives a fair picture."),
+        fill("Five trees vote on three customers (1 = churn). Fill the blank so the forest returns the majority vote.",
+             r"""
+             import numpy as np
+             votes = np.array([[1, 0, 1], [1, 1, 0], [0, 0, 1], [1, 0, 0], [1, 1, 1]])   # 5 trees x 3 customers
+             print((votes.____(axis=0) > 0.5).astype(int).tolist())
+             """,
+             ["mean", "sum", "max", "min"], 0,
+             "The share of trees voting churn is the column mean: 0.8, 0.4, 0.6. Above half means churn. `sum` counts votes but compared with 0.5 it flags anyone with a single vote.",
+             expect="[1, 0, 1]"),
+    ],
+    "ai-model-gradient-boosting": [
+        predict(
+            """
+            import numpy as np
+
+            def boost(lr, rounds):
+                y = np.array([10.0, 20.0, 30.0])
+                pred = np.zeros(3)
+                for _ in range(rounds):
+                    pred = pred + lr * (y - pred)
+                return pred.round(1).tolist()
+
+            print(boost(1.0, 1), boost(0.1, 10))
+            """,
+            ["[10.0, 20.0, 30.0] [6.5, 13.0, 19.5]",
+             "[10.0, 20.0, 30.0] [10.0, 20.0, 30.0]",
+             "[1.0, 2.0, 3.0] [6.5, 13.0, 19.5]",
+             "[10.0, 20.0, 30.0] [1.0, 2.0, 3.0]"], 0,
+            "With learning rate 1 one round fixes all the error at once, which also fits any noise. With 0.1 each round fixes only 10% of what's left, so 10 rounds reach about 65%. Smaller steps need more trees but usually generalise better."),
+        scenario("Your labels are noisy (many mislabelled rows) and you have almost no time to tune. Random forest or gradient boosting?",
+                 ["Gradient boosting with 5,000 rounds and no early stopping",
+                  "A random forest is the safer default: it averages away noise and works well with little tuning",
+                  "Neither works on noisy labels",
+                  "Gradient boosting with learning rate 1.0"], 1,
+                 "Boosting keeps chasing remaining errors, including the wrong labels, unless you tune rounds and use early stopping. Forests reduce variance by averaging and are forgiving out of the box."),
+        scenario("A teammate sets `max_depth=20` for each tree in a gradient boosting model, and validation loss starts rising after a few rounds. What's the usual practice?",
+                 ["Deeper trees are always better in boosting",
+                  "Boosting works best with shallow trees (depth 3 to 8, or a leaf limit); each tree only needs to correct part of the error",
+                  "Use depth 1 with learning rate 1.0",
+                  "Remove the learning rate"], 1,
+                 "Boosting builds a strong model from many weak learners. Very deep trees each fit the data closely, so the ensemble overfits in a few rounds."),
+        scenario("A random forest trains in 2 minutes on 32 cores; a gradient boosting model with the same number of trees takes 40 minutes. Why can't boosting use the cores the same way?",
+                 ["Boosting code is badly written",
+                  "Each boosting tree is fitted to the errors left by the previous ones, so trees are built one after another. Forest trees are independent and train in parallel",
+                  "Boosting trees are always deeper",
+                  "Boosting needs a GPU"], 1,
+                 "Libraries can parallelise work inside each tree, but the trees themselves form a sequence. Forest trees can all be grown at once."),
+        fill("For squared error, the next boosting tree is fit to the negative gradient. Fill the blank so it equals the residual `y - pred`.",
+             r"""
+             import numpy as np
+             y = np.array([3.0, 8.0])
+             pred = np.array([5.0, 5.0])
+             grad = 2 * (pred - y)        # gradient of (pred - y)**2 with respect to pred
+             target_for_next_tree = ____
+             print(target_for_next_tree.tolist())
+             """,
+             ["-grad / 2", "grad", "grad / 2", "y"], 0,
+             "The negative gradient points the way that reduces the loss. Dropping the constant 2, it's exactly `y - pred`: [-2.0, 3.0]. That's why boosting is described as fitting residuals.",
+             expect="[-2.0, 3.0]"),
+    ],
+    "ai-model-svm-naive-bayes": [
+        predict(
+            """
+            import numpy as np
+            from sklearn.naive_bayes import MultinomialNB
+            X = np.array([[2, 0], [3, 0], [0, 2], [0, 3]])   # counts of ["free", "meeting"]
+            y = ["spam", "spam", "ham", "ham"]
+            nb = MultinomialNB(alpha=1.0).fit(X, y)
+            print(nb.predict([[1, 0], [0, 1]]).tolist(), round(float(nb.predict_proba([[0, 0]])[0, 0]), 2))
+            """,
+            ["['spam', 'ham'] 0.5", "['ham', 'spam'] 0.5", "['spam', 'ham'] 0.0", "['spam', 'spam'] 0.5"], 0,
+            "'free' appears only in spam and 'meeting' only in ham. A message with no known words has no evidence either way, so the answer falls back to the prior: 2 of 4 training messages, 0.5."),
+        scenario("You classify SMS messages using only whether each of 1,000 keywords appears or not (yes/no), not how often. Which naive Bayes fits?",
+                 ["GaussianNB", "BernoulliNB", "MultinomialNB with negative counts", "None; NB needs counts"], 1,
+                 "Bernoulli NB models present/absent features, and it also counts a missing keyword as evidence. Gaussian NB is for continuous measurements like sensor readings."),
+        scenario("An RBF SVC on 20 lakh rows has been training for two days. What do you do?",
+                 ["Wait; it will finish soon",
+                  "Kernel SVMs scale badly with rows. Use a linear SVM (LinearSVC or SGDClassifier), sample the data, or switch to gradient boosting",
+                  "Increase C",
+                  "Add more features"], 1,
+                 "Training time for kernel SVMs grows roughly with the square of the rows or worse. Linear models and boosting handle millions of rows comfortably."),
+        scenario("Your naive Bayes spam filter gives 0.99999 spam probability to an email that repeats 'free' 50 times. Can you trust that number as a real probability?",
+                 ["Yes; it's exactly right",
+                  "Not really: NB treats each word as independent evidence, so repeated or related words pile up and probabilities become overconfident, though the ranking is often still useful",
+                  "No, NB can't give probabilities",
+                  "Yes, as long as smoothing is on"], 1,
+                 "The 'naive' independence assumption double-counts related evidence. Use NB for its ranking, and calibrate if you need honest probabilities."),
+        fill("The word 'airdrop' never appeared in the spam training emails. Fill the blank so Laplace smoothing keeps its probability above zero.",
+             r"""
+             count_in_spam, total_spam_words, vocab_size = 0, 100, 50
+             p = (count_in_spam + ____) / (total_spam_words + vocab_size)
+             print(round(p, 4))
+             """,
+             ["1", "0", "vocab_size", "-1"], 0,
+             "Add 1 to every word's count and the vocabulary size to the total. An unseen word then gets a small probability instead of 0, which would otherwise wipe out the whole spam score.",
+             expect="0.0067"),
+    ],
+    "ai-model-clustering": [
+        predict(
+            """
+            from sklearn.metrics import adjusted_rand_score
+            a = [0, 0, 1, 1]
+            b = [1, 1, 0, 0]
+            print(adjusted_rand_score(a, b), sum(x == y for x, y in zip(a, b)))
+            """,
+            ["1.0 0", "0.0 0", "-1.0 0", "1.0 4"], 0,
+            "Both runs found the same two groups; only the names 0 and 1 swapped. Cluster labels are arbitrary ids, so compare clusterings with a score like adjusted Rand, never by matching label numbers."),
+        scenario("You cluster customers on `annual_spend` (₹) and `visits_per_month`. The clusters split only by spend; visits seem ignored. Why?",
+                 ["Visits don't matter for customers",
+                  "Spend is in lakhs and visits in single digits, so distances are almost all spend. Standardise features before k-means",
+                  "k is too small",
+                  "Use more iterations"], 1,
+                 "k-means uses distance, so the feature with the biggest numbers dominates. Scaling gives each feature a fair say."),
+        scenario("Your data has one huge, dense group of customers and one small group far away. k-means with k = 2 splits the big group in half and lumps the small one with part of it. What's going on?",
+                 ["k-means is working correctly",
+                  "k-means favours round clusters of similar size; it can do better by cutting the big group. Try DBSCAN or a Gaussian mixture, or check the result on a plot",
+                  "The data has too few rows",
+                  "You need k = 1"], 1,
+                 "k-means minimises distances to centres, which can mean splitting a big blob instead of finding a small separate group. Methods that model density or cluster shape handle this better."),
+        scenario("You run KMeans twice with `n_init=1` and different seeds and get noticeably different customer segments. What's happening, and what helps?",
+                 ["The data changed between runs",
+                  "k-means can get stuck in a local minimum depending on its starting centres. Use k-means++ init with several starts (`n_init`) and keep the best",
+                  "k-means is random, so results can't be trusted",
+                  "Lower the number of clusters"], 1,
+                 "Each run starts from different centres and settles in the nearest good solution, not always the best. Several starts and keeping the lowest inertia make results stable."),
+        fill("DBSCAN marks points that belong to no dense region with a special label. Fill it in to count the noise points.",
+             r"""
+             import numpy as np
+             labels = np.array([0, 0, 0, 1, 1, -1, 1, -1])
+             print(int((labels == ____).sum()), len(set(labels.tolist()) - {-1}))
+             """,
+             ["-1", "0", "1", "None"], 0,
+             "DBSCAN labels noise as -1, so there are 2 noise points and 2 real clusters. Forgetting this and counting -1 as a cluster is a common mistake when reporting results.",
+             expect="2 2"),
+    ],
+    "ai-model-pca": [
+        predict(
+            """
+            import numpy as np
+            evr = np.array([0.55, 0.25, 0.1, 0.06, 0.04])   # explained_variance_ratio_
+            cum = np.cumsum(evr)
+            print(cum.round(2).tolist(), int(np.argmax(cum >= 0.9)) + 1)
+            """,
+            ["[0.55, 0.8, 0.9, 0.96, 1.0] 3", "[0.55, 0.8, 0.9, 0.96, 1.0] 2", "[0.55, 0.25, 0.1, 0.06, 0.04] 3", "[0.55, 0.8, 0.9, 0.96, 1.0] 4"], 0,
+            "Add up the ratios until you pass your target. Three components keep 90% of the variance, so you can go from 5 dimensions to 3 and lose only 10%."),
+        predict(
+            """
+            import numpy as np
+            from sklearn.decomposition import PCA
+            rng = np.random.default_rng(0)
+            X = rng.normal(size=(100, 3)) @ np.array([[2.0, 1.0, 0.0], [0.0, 1.0, 1.0], [0.0, 0.0, 0.5]])
+            p = PCA().fit(X)
+            print(round(float(abs(p.components_[0] @ p.components_[1])), 6), round(float(p.explained_variance_ratio_.sum()), 3))
+            """,
+            ["0.0 1.0", "1.0 1.0", "0.0 0.9", "0.5 1.0"], 0,
+            "Principal components are at right angles to each other, so their dot product is 0. Keeping all of them keeps all the variance; you only lose information when you drop some."),
+        scenario("In a fraud dataset, the strongest signal is a low-variance feature (a rare merchant flag). After PCA to 5 components, the classifier gets much worse. Why?",
+                 ["PCA always hurts",
+                  "PCA keeps directions of high variance and ignores the label, so a small but predictive feature can be thrown away",
+                  "The features weren't encoded",
+                  "5 components is always too many"], 1,
+                 "Variance isn't the same as usefulness. If you need fewer features for prediction, check the model's score after PCA, or use a method that looks at the target."),
+        scenario("You want a 2-D picture of data that lies on a curved, rolled-up surface. The 2-D PCA plot is an overlapping mess. Why, and what can you try?",
+                 ["Use more PCA components in the plot",
+                  "PCA is linear: it can only flatten along straight directions. For visualising curved structure, try t-SNE or UMAP",
+                  "Scale the data again",
+                  "PCA needs labels"], 1,
+                 "PCA projects onto flat directions, so a rolled-up shape gets squashed onto itself. Non-linear methods unroll neighbourhoods for plotting, though they're for pictures, not for features."),
+        fill("Let PCA choose how many components keep at least 95% of the variance. Fill `n_components`.",
+             r"""
+             import numpy as np
+             from sklearn.decomposition import PCA
+             rng = np.random.default_rng(0)
+             X = rng.normal(size=(200, 5)) * np.array([10, 5, 1, 0.5, 0.1])
+             p = PCA(n_components=____).fit(X)
+             print(p.n_components_)
+             """,
+             ["0.95", "0.5", "5"], 0,
+             "A number between 0 and 1 means 'keep enough components for this share of variance'. Here the first two columns hold over 95%, so PCA keeps 2. A whole number means an exact count.",
+             expect="2"),
+    ],
+}
+
+for _tid, _checks in _MORE_CHECKS.items():
+    EXTRAS.setdefault(_tid, {}).setdefault("checks", []).extend(_checks)

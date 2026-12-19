@@ -174,6 +174,42 @@ TOPICS = [
                       "Stopword removal deleted 'in Pune'",
                       "The pages were embedded with the wrong model"], 0,
                      "Rule-based stemmers chop suffixes without knowing meaning, so unrelated words can collapse to one stem. A lemmatiser keeps `university` and `universe` apart. IDF only weights terms; it doesn't create matches."),
+            scenario(
+                "You build a TF-IDF spam filter for SMS. The cleaning step lowercases, deletes every URL and every number. Recall on spam drops sharply. Why?",
+                ["Lowercasing removes the meaning of words",
+                 "URLs and amounts (like 'win 5000 now') are strong spam signals; replace them with tokens such as <url> and <num> instead of deleting them",
+                 "TF-IDF can't handle short texts like SMS",
+                 "Spam detection needs stemming, not cleaning"], 1,
+                "Cleaning choices depend on the task. For spam, the presence of a link or a money amount matters more than its exact value. Swapping each for a placeholder token keeps the signal while shrinking the vocabulary.",
+            ),
+            scenario(
+                "A pharmacy chain wants medicine names pulled out of scanned bills. It has a list of 20,000 known drug names and only 300 labelled bills. What's a sound classic first approach?",
+                ["Train a transformer from scratch on the 300 bills",
+                 "Match against the drug-name list (a gazetteer), plus simple features like capitalisation and nearby dosage words ('mg', 'tab') for a small tagger",
+                 "Use bag of words over the whole bill and classify it",
+                 "Remove all stopwords and numbers, then guess the longest word"], 1,
+                "Classic NER combines lookup lists with token features. A gazetteer catches known names right away, and features around a token help with spelling variants. Removing numbers would throw away the dosage clues.",
+            ),
+            predict(
+                """
+                import unicodedata
+                a = "cafe\\u0301"     # 'e' followed by a combining accent
+                b = "caf\\u00e9"      # a single accented 'e'
+                print(a == b, unicodedata.normalize("NFC", a) == b)
+                """, ["False True", "True True", "False False", "True False"], 0,
+                "Both strings look like 'café' on screen, but they're made of different code points, so they don't match. Unicode normalisation (NFC here) turns them into one form, so counts and lookups don't split one word into two.",
+            ),
+            fill(
+                "You want the TF-IDF vocabulary to include two-word phrases like 'not good'. Fill the blank.",
+                """
+                from sklearn.feature_extraction.text import TfidfVectorizer
+                vec = TfidfVectorizer(ngram_range=(1, ____)).fit(["food not good", "food good"])
+                print("not good" in vec.vocabulary_)
+                """,
+                ["2", "1", "0"], 0,
+                "`ngram_range=(1, 2)` keeps single words and adjacent pairs, which brings back short-range order. `(1, 1)` is the default, words only. `(1, 0)` is invalid and raises an error.",
+                expect="True",
+            ),
         ],
         docs="https://scikit-learn.org/stable/modules/feature_extraction.html#text-feature-extraction",
         hook=hook(

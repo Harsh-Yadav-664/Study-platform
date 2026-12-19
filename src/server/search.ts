@@ -215,6 +215,8 @@ interface Doc {
 interface Index {
   docs: Doc[];
   vocab: string[];
+  /** How many docs contain each word, in any field */
+  df: Map<string, number>;
 }
 
 let INDEX: Index | null = null;
@@ -337,8 +339,16 @@ function getIndex(): Index {
   if (INDEX) return INDEX;
   const docs: Doc[] = [...allTopics().map(topicDoc), ...allSkills().map(lessonDoc)];
   const vocab = new Set<string>();
-  for (const d of docs) for (const f of FIELDS) for (const w of d.fields[f]) vocab.add(w);
-  INDEX = { docs, vocab: [...vocab] };
+  const df = new Map<string, number>();
+  for (const d of docs) {
+    const inDoc = new Set<string>();
+    for (const f of FIELDS) for (const w of d.fields[f]) inDoc.add(w);
+    for (const w of inDoc) {
+      vocab.add(w);
+      df.set(w, (df.get(w) ?? 0) + 1);
+    }
+  }
+  INDEX = { docs, vocab: [...vocab], df };
   return INDEX;
 }
 
@@ -350,6 +360,20 @@ interface Group {
   /** Multi-word alternatives: every word must be in the same field */
   multi: Alt[];
   soft: boolean;
+  /** Rarer words count more: "groupby" says more about a topic than "pandas" (0.6 to 1.4). */
+  weight: number;
+}
+
+/** How much a word tells topics apart: rare words near 1.4, words in every topic near 0.6. */
+function rarity(words: Iterable<string>, idx: Index): number {
+  const n = idx.docs.length;
+  let df = Infinity;
+  for (const w of words) {
+    const c = idx.df.get(w);
+    if (c !== undefined && c < df) df = c;
+  }
+  if (!Number.isFinite(df) || n < 2) return 1;
+  return 0.6 + 0.8 * (Math.log((n + 1) / (df + 1)) / Math.log(n + 1));
 }
 
 function addSingle(map: Map<string, number>, word: string, quality: number) {
@@ -384,7 +408,7 @@ function expandWord(raw: string, isLast: boolean, vocab: string[], vocabSet: Set
     }
   }
 
-  return { single, multi, soft: SOFT.has(raw) };
+  return { single, multi, soft: SOFT.has(raw), weight: 1 };
 }
 
 function parseQuery(q: string, idx: Index): Group[] {
@@ -401,7 +425,7 @@ function parseQuery(q: string, idx: Index): Group[] {
       if (!seen.has(key)) {
         seen.add(key);
         const single = new Map<string, number>([[phrase.short, 0.9]]);
-        groups.push({ single, multi: [{ tokens: phrase.tokens, quality: 1 }], soft: false });
+        groups.push({ single, multi: [{ tokens: phrase.tokens, quality: 1 }], soft: false, weight: 1 });
       }
       i += phrase.tokens.length - 1;
       continue;
@@ -409,7 +433,11 @@ function parseQuery(q: string, idx: Index): Group[] {
     const w = raw[i];
     if (seen.has(w)) continue;
     seen.add(w);
-    groups.push(expandWord(w, typingLast && i === raw.length - 1, idx.vocab, vocabSet));
+    const g = expandWord(w, typingLast && i === raw.length - 1, idx.vocab, vocabSet);
+    // Weigh by the word as typed (its stem), or by the best-known word it expands to.
+    const exact = [...g.single].filter(([, q]) => q === 1).map(([word]) => word);
+    g.weight = rarity(exact.length > 0 ? exact : g.single.keys(), idx);
+    groups.push(g);
   }
   // A query made only of soft words ("is", "with") still has to match them.
   if (groups.length > 0 && groups.every((g) => g.soft)) for (const g of groups) g.soft = false;
@@ -448,6 +476,9 @@ function scoreDoc(doc: Doc, groups: Group[], phrase: string): Scored {
   let score = 0;
   let matchedGroups = 0;
   let titleGroups = 0;
+  // The query's most telling word ("groupby" in "pandas groupby"): a title that has it is the closer match.
+  const required = groups.filter((g) => !g.soft);
+  const keyGroup = required.length > 1 ? required.reduce((a, b) => (b.weight > a.weight ? b : a)) : undefined;
   for (const g of groups) {
     let best = 0;
     let inTitle = false;
@@ -456,16 +487,16 @@ function scoreDoc(doc: Doc, groups: Group[], phrase: string): Scored {
       if (q > best) best = q;
       if (f === "title" && q > 0) inTitle = true;
     }
+    if (g === keyGroup && inTitle) score += 5;
     if (g.soft) {
-      score += best * 0.3;
+      score += best * 0.3 * g.weight;
     } else if (best > 0) {
-      score += best;
+      score += best * g.weight;
       matchedGroups++;
       if (inTitle) titleGroups++;
     }
   }
-  const required = groups.filter((g) => !g.soft).length;
-  if (required > 1 && titleGroups === required) score += 6;
+  if (required.length > 1 && titleGroups === required.length) score += 6;
   if (phrase.length >= 3 && phrase.includes(" ") === false ? phrase.length >= 4 : phrase.length >= 3) {
     if (doc.phrase.title === phrase) score += 20;
     else if (doc.phrase.title.includes(phrase)) score += 12;

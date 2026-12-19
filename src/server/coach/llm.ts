@@ -39,6 +39,8 @@ export const FALLBACK_MODELS: Partial<Record<RemoteProvider, string>> = {
  * Unknown models log cost 0 unless AI_PRICE_IN_PER_M and AI_PRICE_OUT_PER_M are set.
  */
 export const MODEL_PRICES: Record<string, { in: number; out: number }> = {
+  "gemini-3.5-flash-lite": { in: 0.3, out: 2.5 },
+  "gemini-3.1-flash-lite": { in: 0.25, out: 1.5 },
   "gemini-2.5-flash-lite": { in: 0.1, out: 0.4 },
   "gemini-2.5-flash": { in: 0.3, out: 2.5 },
   "llama-3.3-70b-versatile": { in: 0.59, out: 0.79 },
@@ -196,9 +198,13 @@ function geminiTakesTemperature(model: string): boolean {
   return /^gemini-(1|2)\./i.test(model);
 }
 
-/** How a Gemini model's thinking is kept small: a level on 3+, a zero budget on 2.5 Flash and Flash-Lite. */
-function geminiThinking(model: string): Json | undefined {
+/**
+ * How a Gemini model's thinking is kept small: "minimal" on 3.x Flash-Lite (its default and the cheapest),
+ * "low" on other 3+ models, a zero budget on 2.5 Flash and Flash-Lite.
+ */
+export function geminiThinking(model: string): Json | undefined {
   const major = Number(/^gemini-(\d+)/i.exec(model)?.[1] ?? 0);
+  if (major >= 3 && /flash-lite/i.test(model)) return { thinkingLevel: "minimal" };
   if (major >= 3) return { thinkingLevel: "low" };
   if (/^gemini-2\.5-flash/i.test(model)) return { thinkingBudget: 0 };
   return undefined;

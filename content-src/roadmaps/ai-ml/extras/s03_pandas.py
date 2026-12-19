@@ -273,3 +273,299 @@ EXTRAS = {
         ],
     },
 }
+
+
+# ---------------------------------------------------------------- more checks (Dec 2026)
+# Appended AFTER every existing check of each topic, so saved check ids ("<topic>#c<n>") never move.
+
+_MORE_CHECKS = {
+    "ai-pd-dataframes": [
+        predict(
+            """
+            import io
+            import pandas as pd
+            csv = io.StringIO("date,store,sales\\n2026-01-01,A,10\\n2026-01-01,B,12\\n2026-01-02,A,9\\n")
+            df = pd.read_csv(csv, parse_dates=["date"], usecols=["date", "sales"])
+            print(df.shape, df["date"].dt.day.tolist())
+            """,
+            ["(3, 2) [1, 1, 2]", "(3, 3) [1, 1, 2]", "(3, 2) ['01', '01', '02']", "Error: AttributeError"], 0,
+            "`usecols` reads only the columns you name, so the shape is `(3, 2)`. `parse_dates` turns the text into real dates, which is why the `.dt` accessor works."),
+        scenario("Your team reloads a 5 GB CSV of 80 columns in every notebook, but each model uses only 6 columns. Loading takes four minutes and dtypes come back wrong. What do you change?",
+                 ["Split the CSV into 80 smaller CSVs",
+                  "Save it once as Parquet and read only the needed columns with `pd.read_parquet(path, columns=[...])`",
+                  "Read it with `nrows=1000` to save time",
+                  "Convert it to Excel"], 1,
+                 "Parquet stores each column separately with its dtype, so reading 6 of 80 columns skips most of the file, and types survive. `nrows` just loads a sample, which isn't the real data."),
+        scenario("After `delhi = df[df['city'] == 'Delhi']`, the code `delhi.loc[0, 'amount']` raises `KeyError: 0`, though `delhi` has 3,000 rows. Why?",
+                 ["Filtering deleted the index",
+                  "The rows keep their original index labels, and label 0 wasn't a Delhi row. Use `.iloc[0]` or `reset_index(drop=True)`",
+                  "`.loc` only works on columns",
+                  "The column name must be in double quotes"], 1,
+                 "Filtering keeps each row's label from the original table, so the labels might start at 17. `.loc` asks for a label; `.iloc` asks for a position."),
+        predict(
+            """
+            import pandas as pd
+            df = pd.DataFrame({"city": ["Pune", "Goa"], "n": [1, 2]})
+            print(df["city"].dtype, df["n"].dtype)
+            """,
+            ["str int64", "object int64", "string int32", "category int64"], 0,
+            "pandas 3 stores text in its own `str` dtype by default instead of the generic `object`. Older tutorials and Stack Overflow answers still show `object`, so expect that difference."),
+        fill("A groupby gives a Series of orders indexed by city. Fill the method so the city becomes a normal column again.",
+             r"""
+             import pandas as pd
+             s = pd.Series([5, 3], index=pd.Index(["Pune", "Goa"], name="city"), name="orders")
+             df = s.____()
+             print(df.columns.tolist())
+             """,
+             ["reset_index", "to_frame", "set_index", "sort_index"], 0,
+             "`reset_index` moves the index into a column and gives a fresh 0, 1, 2 index. `to_frame` makes a DataFrame but leaves the city in the index, so only 'orders' shows as a column.",
+             expect="['city', 'orders']"),
+    ],
+    "ai-pd-selecting": [
+        predict(
+            """
+            import pandas as pd
+            df = pd.DataFrame({"a": [1, 2, 3], "b": [4, 5, 6], "c": [7, 8, 9]}, index=["x", "y", "z"])
+            print(df[1:3]["a"].tolist(), df[["c", "a"]].columns.tolist(), df.loc["y", "b"])
+            """,
+            ["[2, 3] ['c', 'a'] 5", "[1, 2, 3] ['c', 'a'] 5", "[2, 3] ['a', 'c'] 5", "[2, 3] ['c', 'a'] 2"], 0,
+            "A slice inside `[]` picks rows by position, a list picks columns in the order you give, and `.loc[row, col]` picks one cell by labels."),
+        fill("Cap any price above 500 at 500, changing `df` itself. Fill the row selector.",
+             r"""
+             import pandas as pd
+             df = pd.DataFrame({"item": ["pen", "bag", "cap"], "price": [10, 900, 250]})
+             df.loc[____, "price"] = 500
+             print(df["price"].tolist())
+             """,
+             ['df["price"] > 500', 'df["price"] < 500', 'df["item"] == "cap"'], 0,
+             "`.loc[mask, column] = value` assigns straight into the original in one step. The mask picks rows where the price is over 500, which is only the bag.",
+             expect="[10, 500, 250]"),
+        scenario("Daily sales are indexed by date, but some days are missing (shop closed). You want all of January. A teammate writes `df.iloc[0:31]`. What's the problem?",
+                 ["Nothing; January has 31 days",
+                  "`iloc` counts rows, not dates; with missing days it runs into February. Use `df.loc['2026-01-01':'2026-01-31']`, which includes the end label",
+                  "`iloc` can't slice dates",
+                  "It should be `iloc[1:32]`"], 1,
+                 "Position and label only match when every day is present. A label slice with `loc` takes exactly the January dates and, unlike `iloc`, includes the end."),
+        scenario("You write `X = df['age', 'income']` to pick two feature columns and get `KeyError: ('age', 'income')`. What's the fix?",
+                 ["`df.loc['age', 'income']`",
+                  "`df[['age', 'income']]`: a list of column names inside the brackets",
+                  "`df['age'] + df['income']`",
+                  "`df.iloc['age', 'income']`"], 1,
+                 "Two names without inner brackets become one tuple key, which no column has. A list gives a DataFrame with both columns. `loc['age', 'income']` would look for a row called 'age'."),
+    ],
+    "ai-pd-filtering": [
+        predict(
+            """
+            import pandas as pd
+            df = pd.DataFrame({"city": ["Pune", "Goa", "Pune"], "amt": [500, 1200, 900]})
+            limit = 800
+            print(df.query("city == 'Pune' and amt > @limit").index.tolist())
+            """,
+            ["[2]", "[1, 2]", "[0, 2]", "Error: NameError"], 0,
+            "Inside `query`, `and` is fine and `@limit` pulls in the Python variable. Only row 2 is a Pune order above 800."),
+        scenario("You filter support tickets with `df[df['text'].str.contains('refund')]` and get 'Cannot mask with non-boolean array containing NA / NaN values'. What's going on?",
+                 ["`contains` only works on numbers",
+                  "Some tickets have no text, so the mask has missing values. Use `str.contains('refund', na=False)`",
+                  "The word must be in capitals",
+                  "You need `isin` instead"], 1,
+                 "A missing text can't say True or False, so the mask holds NA and pandas refuses to guess. `na=False` treats missing text as 'doesn't contain it'."),
+        scenario("To 'clean' a churn dataset, an analyst keeps only customers who stayed at least 12 months. The training churn rate drops to 2%, while the real rate is 20%, and the model misses most churners in production. What went wrong?",
+                 ["Nothing; cleaner data is always better",
+                  "The filter removed early leavers, who are most of the churners, so the model never saw the cases it must catch",
+                  "The model needs more epochs",
+                  "The filter should have used `between`"], 1,
+                 "A filter linked to the label changes what the model learns. Filter for data errors, not for rows that make the problem look easier."),
+        fill("Find pro-plan users who are no longer active. Fill the second condition.",
+             r"""
+             import pandas as pd
+             df = pd.DataFrame({"plan": ["free", "pro", "free", "pro"], "active": [True, True, False, False]})
+             at_risk = df[(df["plan"] == "pro") & ____]
+             print(at_risk.index.tolist())
+             """,
+             ["~df['active']", "not df['active']", "df['active']"], 0,
+             "`~` flips a boolean Series element by element. Python's `not` tries to turn the whole Series into one True or False and raises an error.",
+             expect="[3]"),
+    ],
+    "ai-pd-groupby": [
+        predict(
+            """
+            import pandas as pd
+            df = pd.DataFrame({"city": ["Pune", "Goa", "Pune"], "amt": [100, 50, 300]})
+            out = df.groupby("city").agg(total=("amt", "sum"), orders=("amt", "size"))
+            print(out.index.tolist(), out["total"].tolist(), out["orders"].tolist())
+            """,
+            ["['Goa', 'Pune'] [50, 400] [1, 2]",
+             "['Pune', 'Goa'] [400, 50] [2, 1]",
+             "['Goa', 'Pune'] [50, 400] [2, 1]",
+             "['Goa', 'Pune'] [50, 200] [1, 2]"], 0,
+            "Named aggregation gives each result column a clear name. Group keys become the index and are sorted by default, so Goa comes first."),
+        predict(
+            """
+            import pandas as pd
+            df = pd.DataFrame({"user": ["a", "a", "b", "c", "c", "c"], "x": range(6)})
+            kept = df.groupby("user").filter(lambda g: len(g) >= 2)
+            print(kept["user"].unique().tolist(), len(kept))
+            """,
+            ["['a', 'c'] 5", "['a', 'c'] 2", "['c'] 3", "['a', 'b', 'c'] 6"], 0,
+            "`filter` keeps or drops whole groups and returns the original rows, not one row per group. Users with at least two rows survive: all of a's and c's rows."),
+        scenario("You run `summary = df.groupby('store').sum()` and then `summary['store']`, which raises `KeyError`. Why?",
+                 ["`sum` deletes text columns",
+                  "The group key became the index; use `summary.index`, or `reset_index()`, or `groupby('store', as_index=False)`",
+                  "The groupby failed silently",
+                  "Column names are lowercased"], 1,
+                 "By default the keys move into the index, so 'store' is no longer a column. `as_index=False` or `reset_index()` keeps it as a normal column for merging or plotting."),
+        scenario("Each row is a telecom customer with `plan` and a 0/1 `churned` column. You want the churn rate for each plan. Which line?",
+                 ["`df.groupby('plan')['churned'].sum()`",
+                  "`df.groupby('plan')['churned'].mean()`",
+                  "`df.groupby('plan')['churned'].count()`",
+                  "`df.groupby('plan').size()`"], 1,
+                 "The mean of a 0/1 column is the share of 1s, which is the rate. `sum` gives the number of churners, which looks biggest for whichever plan has most customers."),
+        fill("Count visits per department, including visits whose wait time wasn't recorded. Fill the method.",
+             r"""
+             import pandas as pd
+             df = pd.DataFrame({"dept": ["ER", "ER", "OPD"], "wait": [30, None, 10]})
+             print(df.groupby("dept")["wait"].____().tolist())
+             """,
+             ["size", "count", "sum", "mean"], 0,
+             "`size` counts rows, missing values included. `count` skips NaN, so it would report 1 ER visit and hide the unrecorded one.",
+             expect="[2, 1]"),
+    ],
+    "ai-pd-merge": [
+        predict(
+            """
+            import pandas as pd
+            a = pd.DataFrame({"pin": [110001, 400001], "x": [1, 2]})
+            b = pd.DataFrame({"pin": ["110001", "400001"], "zone": ["N", "W"]})
+            print(len(a.merge(b, on="pin")))
+            """,
+            ["Error: ValueError", "2", "0", "Error: KeyError"], 0,
+            "One table has pincodes as numbers and the other as text. pandas refuses to merge int with str keys instead of silently matching nothing. Convert one side with `astype` first."),
+        predict(
+            """
+            import pandas as pd
+            mrp = pd.DataFrame({"id": [1], "price": [100]})
+            sale = pd.DataFrame({"id": [1], "price": [90]})
+            print(mrp.merge(sale, on="id", suffixes=("_mrp", "_sale")).columns.tolist())
+            """,
+            ["['id', 'price_mrp', 'price_sale']", "['id', 'price_x', 'price_y']", "['id', 'price']", "['id_mrp', 'id_sale', 'price']"], 0,
+            "When both tables have a non-key column with the same name, pandas adds suffixes. The default is `_x` and `_y`; naming them yourself keeps the meaning clear."),
+        scenario("After merging 10 lakh orders with the product table on `product_id`, you have 13 lakh rows. What happened, and how do you catch it next time?",
+                 ["Some orders were duplicated in the CSV; drop duplicates afterwards",
+                  "The product table has repeated product ids, so matching orders were multiplied. Add `validate='many_to_one'` so the merge fails loudly",
+                  "Left merges always add rows",
+                  "The merge used the wrong `how`"], 1,
+                 "Each order matches every product row with its id, so duplicate keys multiply rows. `validate` checks your assumption about the keys and raises an error instead of quietly inflating the data."),
+        scenario("For a loan default model, you join loans to credit-bureau scores with an inner merge. 15% of loans vanish: all from new-to-credit customers with no bureau record. Why does this matter?",
+                 ["It doesn't; fewer rows train faster",
+                  "The model never sees new-to-credit customers, yet it will score them in production. Use a left merge and handle missing scores, perhaps with a flag",
+                  "Inner merges shuffle the rows",
+                  "Bureau scores are leakage"], 1,
+                 "An inner merge silently drops whole groups that have no match. Keep them with a left merge so the model learns how to handle 'no score', which is itself useful information."),
+        fill("Keep every student, even those with no marks yet. Fill `how`.",
+             r"""
+             import pandas as pd
+             students = pd.DataFrame({"roll": [1, 2, 3]})
+             marks = pd.DataFrame({"roll": [1, 3], "score": [80, 65]})
+             m = students.merge(marks, on="roll", how=____)
+             print(len(m), int(m["score"].isna().sum()))
+             """,
+             ['"left"', '"inner"', '"right"'], 0,
+             "A left merge keeps every row of the left table and fills missing matches with NaN, so all 3 students stay and one has no score. Inner and right both drop roll 2.",
+             expect="3 1"),
+    ],
+    "ai-pd-missing": [
+        predict(
+            """
+            import pandas as pd
+            df = pd.DataFrame({"age": [25, None, 40, None], "city": ["A", "B", None, "D"]})
+            print(df.isna().mean().tolist(), int(df.isna().sum().sum()))
+            """,
+            ["[0.5, 0.25] 3", "[2, 1] 3", "[0.5, 0.25] 2", "[0.25, 0.5] 3"], 0,
+            "`isna().mean()` gives the share missing per column, the number you check first in EDA. Summing twice counts every missing cell in the table."),
+        predict(
+            """
+            import numpy as np
+            import pandas as pd
+            s = pd.Series([2.0, np.nan, 4.0])
+            print(s.mean(), np.mean(s.to_numpy()))
+            """,
+            ["3.0 nan", "3.0 3.0", "2.0 nan", "nan nan"], 0,
+            "pandas reductions skip NaN by default. A raw NumPy array doesn't, so one NaN makes the whole mean NaN. Use `np.nanmean` if you work on arrays."),
+        predict(
+            """
+            import pandas as pd
+            s = pd.Series([1, 2, 3])
+            t = s.reindex([0, 1, 5])
+            print(s.dtype, t.dtype, t.tolist())
+            """,
+            ["int64 float64 [1.0, 2.0, nan]", "int64 int64 [1, 2, None]", "int64 float64 [1.0, 2.0, 3.0]", "Error: KeyError"], 0,
+            "Label 5 doesn't exist, so it becomes NaN, and a plain int column can't hold NaN, so the whole column turns float. That's why ids sometimes come out as 101.0 after a merge."),
+        scenario("A survey table has 5,000 rows. The free-text `comments` column is 90% empty. After `df.dropna()` only 480 rows remain. What should you have done?",
+                 ["Nothing; dropna is always safe",
+                  "Drop the mostly-empty column, or use `dropna(subset=[...])` on the columns the model needs",
+                  "Fill comments with the mean",
+                  "Use `dropna(how='any')` instead"], 1,
+                 "`dropna()` drops a row if any column is missing, so one sparse column wipes out most of the data. Decide per column, and remember the rows that are left may not represent everyone."),
+        scenario("A log holds readings from 30 sensors, sorted by time and mixed together. You run `df['temp'].ffill()` to fill gaps. A cold-room sensor now shows a boiler's 90 °C. What went wrong?",
+                 ["ffill should be bfill",
+                  "It filled from the previous row, which was often another sensor. Fill within each sensor: `df.groupby('sensor')['temp'].ffill()`",
+                  "Temperatures can't be forward filled",
+                  "The column needs to be float32 first"], 1,
+                 "Forward fill copies the last value it saw in the column, whoever it came from. Grouping first keeps each sensor's values to itself."),
+        fill("Keep only rows that have at least 2 non-missing values. Fill the argument.",
+             r"""
+             import pandas as pd
+             df = pd.DataFrame({"a": [1, None, None], "b": [2, 5, None], "c": [3, 6, None]})
+             print(len(df.dropna(____)))
+             """,
+             ["thresh=2", "how='any'", "thresh=3", "axis=1"], 0,
+             "`thresh=n` keeps rows with at least n real values: rows 0 and 1. `how='any'` drops row 1 too, since it has one gap, and `axis=1` drops columns instead of rows.",
+             expect="2"),
+    ],
+    "ai-pd-dtypes": [
+        predict(
+            """
+            import pandas as pd
+            s = pd.Series(["Pune", "Goa", "Pune", "Delhi"]).astype("category")
+            print(s.cat.categories.tolist(), s.cat.codes.tolist())
+            """,
+            ["['Delhi', 'Goa', 'Pune'] [2, 1, 2, 0]",
+             "['Pune', 'Goa', 'Delhi'] [0, 1, 0, 2]",
+             "['Delhi', 'Goa', 'Pune'] [0, 1, 0, 2]",
+             "['Delhi', 'Goa', 'Pune'] [1, 2, 1, 3]"], 0,
+            "A category column stores each distinct value once, sorted, and keeps a small integer code per row. That saves memory, but the codes have no meaning as numbers unless the categories are ordered."),
+        predict(
+            """
+            import pandas as pd
+            delivered = pd.to_datetime(pd.Series(["2026-03-01", "2026-03-15"]))
+            promised = pd.to_datetime(pd.Series(["2026-02-27", "2026-03-20"]))
+            print((delivered - promised).dt.days.tolist(), delivered.dt.day_name().tolist())
+            """,
+            ["[2, -5] ['Sunday', 'Sunday']", "[2, 5] ['Sunday', 'Sunday']", "[3, -5] ['Sunday', 'Sunday']", "[2, -5] ['Saturday', 'Sunday']"], 0,
+            "Subtracting dates gives time differences, and `.dt.days` turns them into whole days: 2 days late, 5 days early (2026 is not a leap year). `.dt.day_name()` reads the weekday."),
+        scenario("A signup-date column has entries like 'unknown' and '31/02/2026'. `pd.to_datetime(df['signup'], dayfirst=True)` crashes. What's the clean approach?",
+                 ["Delete the column",
+                  "`pd.to_datetime(..., dayfirst=True, errors='coerce')`, then count and inspect the NaT rows",
+                  "Convert the column to int first",
+                  "Replace bad values with today's date"], 1,
+                 "`errors='coerce'` turns anything that isn't a real date into NaT instead of crashing. Then check how many there are and why, before deciding to fill or drop."),
+        scenario("Orders have a DatetimeIndex with one row per day. The manager wants monthly totals, labelled by the first day of each month. Which line?",
+                 ["`df.resample('MS').sum()`",
+                  "`df.groupby(df.index.day).sum()`",
+                  "`df.resample('D').sum()`",
+                  "`df.rolling(30).sum()`"], 0,
+                 "`resample('MS')` buckets by calendar month and labels each bucket with its month start ('ME' would label month end). Grouping by `index.day` mixes the 1st of every month together, and a 30-day rolling window isn't a calendar month."),
+        fill("Clean messy city names with vectorised string methods. Fill the blank.",
+             r"""
+             import pandas as pd
+             s = pd.Series([" Pune", "goa ", "DELHI"])
+             print(s.str.____().str.title().tolist())
+             """,
+             ["strip", "lower", "upper", "len"], 0,
+             "`.str.strip()` removes the stray spaces, then `.str.title()` fixes the capitals. Without stripping, ' Pune' and 'Pune' would count as two different cities.",
+             expect="['Pune', 'Goa', 'Delhi']"),
+    ],
+}
+
+for _tid, _checks in _MORE_CHECKS.items():
+    EXTRAS.setdefault(_tid, {}).setdefault("checks", []).extend(_checks)

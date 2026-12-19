@@ -290,3 +290,271 @@ EXTRAS = {
         ],
     },
 }
+
+
+# ---------------------------------------------------------------- more checks (Dec 2026)
+# Appended AFTER every existing check of each topic, so saved check ids ("<topic>#c<n>") never move.
+
+_MORE_CHECKS = {
+    "ai-np-arrays": [
+        predict(
+            """
+            import numpy as np
+            a = np.array([1, 2, "3"])
+            print(a.dtype.kind, a.tolist())
+            """,
+            ["U ['1', '2', '3']", "i [1, 2, 3]", "O [1, 2, '3']", "Error: TypeError"], 0,
+            "An array holds one dtype, so mixing numbers with a string upcasts everything to text (kind 'U'). The numbers silently become '1' and '2'. This is what happens when one bad cell like 'n/a' sneaks into a numeric column."),
+        scenario("You load 20 million rows x 50 features as float64 and use 8 GB of RAM. The PyTorch model you'll feed expects float32 anyway. What's the sensible move?",
+                 ["Convert with `.astype(np.float32)`: half the memory and the dtype the model wants",
+                  "Convert to int8 to save even more",
+                  "Keep float64 because it's always more accurate for training",
+                  "Convert to a Python list, which is smaller"], 0,
+                 "float32 uses 4 bytes per value instead of 8 and is what deep learning normally uses, with plenty of precision for features. int8 would wreck decimal values, and Python lists use far more memory than arrays."),
+        scenario("You pass the single feature `area` with shape `(500,)` to scikit-learn's `fit` and get 'Expected 2D array, got 1D array'. What fixes it?",
+                 ["`area.reshape(1, -1)`", "`area.reshape(-1, 1)`", "`area.flatten()`", "`area.T`"], 1,
+                 "scikit-learn wants `(n_samples, n_features)`, so one feature means `(500, 1)`. `reshape(1, -1)` makes one sample with 500 features, which fits without error but is completely wrong, and `.T` does nothing to a 1-D array."),
+        fill("You want five evenly spaced probability thresholds from 0 to 1, both ends included, for a threshold sweep. Fill the blank.",
+             r"""
+             import numpy as np
+             thresholds = ____
+             print(thresholds.tolist())
+             """,
+             ["np.linspace(0, 1, 5)", "np.arange(0, 1, 0.25)", "np.linspace(0, 1, 4)", "np.arange(0, 1.25, 5)"], 0,
+             "`linspace(start, stop, num)` gives exactly `num` points and includes the end. `arange` uses a step and stops before the end, so it misses 1.0.",
+             expect="[0.0, 0.25, 0.5, 0.75, 1.0]"),
+    ],
+    "ai-np-indexing": [
+        predict(
+            """
+            import numpy as np
+            a = np.arange(10, 70, 10).reshape(2, 3)
+            print(a[-1, -1], a[0, -2], a[-1].tolist())
+            """,
+            ["60 20 [40, 50, 60]", "60 30 [40, 50, 60]", "30 20 [10, 20, 30]", "60 20 [30, 60]"], 0,
+            "The array is [[10, 20, 30], [40, 50, 60]]. -1 means the last row or column, -2 the second from last, so `a[0, -2]` is 20. `a[-1]` with one index takes the whole last row."),
+        scenario("You count product views with `counts[viewed_ids] += 1`, where `viewed_ids = np.array([3, 3, 7])`. Product 3 ends up with 1 view, not 2. Why, and what's the fix?",
+                 ["Fancy indexing returns a copy, so nothing is saved; use a loop",
+                  "With repeated indices, `+=` reads each position once and writes once, so duplicates count once. Use `np.add.at(counts, viewed_ids, 1)` or `np.bincount`",
+                  "Integer overflow; switch to int64",
+                  "NumPy sorts the indices first; sort them yourself"], 1,
+                 "Assignment through a fancy index does change the original, but `a[idx] += 1` is read, add, write in one go, so repeated positions don't stack. `np.add.at` applies each repeat separately."),
+        scenario("To zero the discount column (index 1) for orders above ₹100, you write `X[X[:, 0] > 100][:, 1] = 0`. No error, but `X` is unchanged. What's going on?",
+                 ["Boolean indexing makes a copy, and the second index changes only that copy. Write `X[X[:, 0] > 100, 1] = 0`",
+                  "The mask is wrong; it should use `and`",
+                  "Integer arrays can't be set to 0",
+                  "You must call `X.copy()` first"], 0,
+                 "`X[mask]` builds a new array, so the `[:, 1] = 0` that follows edits a temporary copy that is thrown away. Putting the mask and the column in one index assigns straight into `X`."),
+        fill("From an exam score table, pick the rows for students 0 and 3. Fill the index.",
+             r"""
+             import numpy as np
+             scores = np.array([[90, 80], [40, 55], [70, 65], [30, 20]])
+             picked = scores[____]
+             print(picked.tolist())
+             """,
+             ["[0, 3]", "0, 3", "[[0], [3]]", "1:3"], 0,
+             "A list of row numbers is fancy indexing and returns those rows. `0, 3` means row 0, column 3, which doesn't exist, and `[[0], [3]]` adds an extra axis to the result.",
+             expect="[[90, 80], [30, 20]]"),
+    ],
+    "ai-np-broadcasting": [
+        predict(
+            """
+            import numpy as np
+            a = np.ones((3, 4))
+            print((a + np.ones(4)).shape, (a + np.ones((3, 1))).shape, (np.ones((2, 1, 4)) + a).shape)
+            """,
+            ["(3, 4) (3, 4) (2, 3, 4)", "(3, 4) (3, 4) (2, 1, 4)", "(3, 4) (3, 1) (2, 3, 4)", "Error: ValueError"], 0,
+            "Line shapes up from the right: `(4,)` matches the last axis, `(3, 1)` stretches its 1, and `(3, 4)` is treated as `(1, 3, 4)` next to `(2, 1, 4)`, giving `(2, 3, 4)`. Every pair is either equal or 1, so nothing fails."),
+        scenario("To centre each user's ratings you write `R - R.mean(axis=1)`. On a 500 users x 500 movies test matrix it runs with no error, but the results are wrong. Why?",
+                 ["axis=1 is the wrong axis for users",
+                  "The `(500,)` row means line up with the columns, not the rows, and because the matrix is square no error warns you. Use `keepdims=True`",
+                  "Ratings must be floats first",
+                  "Broadcasting doesn't work on square matrices"], 1,
+                 "A `(500,)` array is matched against the last axis, so movie j gets user j's mean subtracted. On a non-square matrix you'd get an error; on a square one it silently does the wrong thing. `keepdims=True` gives `(500, 1)`, which subtracts per row."),
+        scenario("A sales matrix has shape `(50 stores, 365 days)`. The manager wants each store's total for the year. What do you write?",
+                 ["`sales.sum(axis=0)`", "`sales.sum(axis=1)`", "`sales.sum()`", "`sales.sum(axis=-2)`"], 1,
+                 "The axis you pass is the one that disappears. Collapsing the days (axis 1) leaves one total per store, shape `(50,)`. `axis=0` adds across stores and gives one number per day."),
+        fill("Build a table of price differences between every pair of products: row i, column j holds `prices[i] - prices[j]`. Fill the blank.",
+             r"""
+             import numpy as np
+             prices = np.array([100, 150, 120])
+             diff = prices____ - prices
+             print(diff.shape, diff[1].tolist())
+             """,
+             ["[:, None]", "[None, :]", "[:, None, None]"], 0,
+             "`prices[:, None]` is a column `(3, 1)`; subtracting the row `(3,)` stretches both into `(3, 3)`. Row 1 is 150 minus each price: [50, 0, 30]. `[None, :]` keeps a single row, so there is no row 1.",
+             expect="(3, 3) [50, 0, 30]"),
+    ],
+    "ai-np-masks": [
+        predict(
+            """
+            import numpy as np
+            late = np.array([True, False, True, True, False])
+            print(late.mean(), int((~late).sum()), np.where(late)[0].tolist())
+            """,
+            ["0.6 2 [0, 2, 3]", "3 2 [0, 2, 3]", "0.6 3 [1, 4]", "0.6 2 [True, True, True]"], 0,
+            "True counts as 1, so the mean of a mask is the share of Trues (3 of 5). `~` flips the mask, leaving 2 on-time orders. `np.where(mask)` with one argument gives the positions of the Trues."),
+        predict(
+            """
+            import numpy as np
+            att = np.array([[1, 1, 0], [1, 1, 1]])   # 2 students x 3 days
+            print(att.all(axis=1).tolist(), att.any(axis=0).tolist(), bool(att.all()))
+            """,
+            ["[False, True] [True, True, True] False",
+             "[True, True, False] [True, True] False",
+             "[False, True] [True, True, True] True",
+             "[False, True] [True, True, False] False"], 0,
+            "`all(axis=1)` asks per student: present every day? Only student 2. `any(axis=0)` asks per day: was anyone present? Yes each day. Without an axis, `all()` checks every value, and one 0 makes it False."),
+        scenario("You filter sensor readings with `r[r > 20 & r < 40]` and get 'The truth value of an array is ambiguous', even though you used `&`. Why?",
+                 ["`&` doesn't work on arrays; use `and`",
+                  "`&` binds tighter than `>`, so Python reads `r > (20 & r) < 40`. Wrap each condition: `r[(r > 20) & (r < 40)]`",
+                  "The array has NaN values",
+                  "You need `np.where` for two conditions"], 1,
+                 "Operator precedence: `&` is applied before comparisons, which turns the line into a chained comparison on arrays. Brackets around each condition fix it; `and` would fail for a different reason."),
+        scenario("You need the share of orders above ₹1,000 in an array of 1 crore order amounts. Which expression gives it?",
+                 ["`a[a > 1000].mean()`", "`(a > 1000).mean()`", "`len(a > 1000) / len(a)`", "`(a > 1000).sum()`"], 1,
+                 "The mean of a True/False mask is the fraction of Trues. `a[a > 1000].mean()` is the average amount of the big orders, a different question, and `len(a > 1000)` is just the array length."),
+        fill("Get the positions (day numbers) of days hotter than 40 °C. Fill the blank.",
+             r"""
+             import numpy as np
+             temps = np.array([31, 45, 29, 47, 30])
+             hot_days = ____
+             print(hot_days.tolist())
+             """,
+             ["np.where(temps > 40)[0]", "np.where(temps > 40, temps, 0)", "temps[temps > 40]", "np.argmax(temps > 40)"], 0,
+             "`np.where(cond)` with one argument returns index arrays, one per axis, so `[0]` gives the day numbers. Masking returns the temperatures themselves, and `argmax` stops at the first hot day.",
+             expect="[1, 3]"),
+    ],
+    "ai-np-vectorisation": [
+        predict(
+            """
+            import numpy as np
+            prices = np.array([100, 98, 105, 103, 110])
+            print(np.maximum.accumulate(prices).tolist(), int(np.maximum.reduce(prices)))
+            """,
+            ["[100, 100, 105, 105, 110] 110",
+             "[100, 98, 105, 103, 110] 110",
+             "[100, 198, 303, 406, 516] 516",
+             "[110, 110, 110, 110, 110] 110"], 0,
+            "Every ufunc has `.accumulate` (running result) and `.reduce` (final result). For `maximum` that's the running high so far, the kind of 'peak price till today' feature you'd otherwise loop for."),
+        scenario("A teammate wraps a Python scoring function with `np.vectorize` and expects C-like speed on 1 crore rows. It's barely faster than their loop. Why?",
+                 ["`np.vectorize` still calls the Python function once per element; rewrite it with array operations like `np.where`",
+                  "They forgot to set `dtype=float32`",
+                  "`np.vectorize` only works on 2-D arrays",
+                  "Vectorised code is only faster on GPUs"], 0,
+                 "`np.vectorize` is a convenience that gives loop code an array interface, nothing more. Speed comes from whole-array operations that run in compiled code."),
+        scenario("You compute distances between 1 lakh users and 1 lakh items with 64-dim embeddings using `A[:, None, :] - B[None, :, :]`. The notebook dies instantly. What's the problem and a fix?",
+                 ["Broadcasting doesn't work with 64 dimensions",
+                  "The intermediate array is 1 lakh x 1 lakh x 64 floats, about 5 TB. Process users in chunks, or use the dot-product form of the distance",
+                  "The arrays must be float16",
+                  "You should loop in Python instead"], 1,
+                 "Broadcasting builds the full difference array before summing. That's fine for small data and impossible here. Chunking keeps each piece small, and |a|² + |b|² - 2a·b never builds the 3-D array."),
+        fill("Replace the loop `total = 0; for p, q in zip(price, qty): total += p * q` with one vectorised expression. Fill the blank.",
+             r"""
+             import numpy as np
+             price = np.array([200.0, 50.0, 120.0])
+             qty = np.array([1, 4, 2])
+             total = ____
+             print(float(total))
+             """,
+             ["(price * qty).sum()", "price.sum() * qty.sum()", "(price + qty).sum()", "price.max() * qty.max()"], 0,
+             "Multiply matching items, then add: 200 + 200 + 240 = 640. `price @ qty` gives the same. Summing each array first multiplies every price by every quantity, which isn't the bill.",
+             expect="640.0"),
+    ],
+    "ai-np-reshape": [
+        predict(
+            """
+            import numpy as np
+            m = np.arange(4).reshape(2, 2)
+            r = m.ravel()
+            f = m.flatten()
+            r[0] = 99
+            f[1] = -1
+            print(m.tolist())
+            """,
+            ["[[99, 1], [2, 3]]", "[[99, -1], [2, 3]]", "[[0, -1], [2, 3]]", "[[0, 1], [2, 3]]"], 0,
+            "`ravel` returns a view when it can, so writing to it changes `m`. `flatten` always copies, so changing it leaves `m` alone."),
+        predict(
+            """
+            import numpy as np
+            x = np.zeros((28, 28))
+            print(x[None].shape, np.expand_dims(x, -1).shape, x[:, None, :].shape)
+            """,
+            ["(1, 28, 28) (28, 28, 1) (28, 1, 28)",
+             "(28, 28, 1) (1, 28, 28) (28, 1, 28)",
+             "(1, 28, 28) (28, 28, 1) (1, 28, 28)",
+             "(28, 28) (28, 28) (28, 28)"], 0,
+            "`None` adds a size-1 axis exactly where you put it: in front gives a batch of one, `expand_dims(x, -1)` adds a channel at the end, and in the middle it splits the rows from the columns."),
+        scenario("Your image batch is channels-last `(32, 224, 224, 3)`, but the PyTorch model wants `(32, 3, 224, 224)`. A teammate uses `.reshape(32, 3, 224, 224)`. It runs, and accuracy collapses. Why?",
+                 ["Reshape is fine; the model needs retraining",
+                  "Reshape keeps the memory order and just regroups the numbers, scrambling pixels across channels. Use `.transpose(0, 3, 1, 2)`",
+                  "The values must be divided by 255 first",
+                  "Reshape changes the total number of values"], 1,
+                 "Reshape doesn't move data, it only changes how the same sequence is cut up, so R, G and B values get mixed into wrong places. Transpose reorders the axes and keeps each pixel's values together."),
+        scenario("You have three 1-D arrays of 500 values each: `age`, `income`, `tenure`. You need a feature matrix `X` of shape `(500, 3)`. What do you use?",
+                 ["`np.vstack([age, income, tenure])`",
+                  "`np.column_stack([age, income, tenure])`",
+                  "`np.concatenate([age, income, tenure])`",
+                  "`np.hstack([age, income, tenure])`"], 1,
+                 "`column_stack` (or `np.stack(..., axis=1)`) puts each array in its own column. `vstack` gives `(3, 500)`, one row per feature, and `concatenate` or `hstack` on 1-D arrays makes one long `(1500,)` array."),
+        fill("Join a `(2, 3)` block of numeric features and a `(2, 2)` block of one-hot columns side by side. Fill the axis.",
+             r"""
+             import numpy as np
+             a = np.ones((2, 3))
+             b = np.zeros((2, 2))
+             X = np.concatenate([a, b], axis=____)
+             print(X.shape)
+             """,
+             ["1", "0", "2"], 0,
+             "Side by side means along the columns, axis 1, giving `(2, 5)`. Axis 0 would stack rows and needs the same number of columns, so it fails, and there's no axis 2 in 2-D arrays.",
+             expect="(2, 5)"),
+    ],
+    "ai-np-linalg-random": [
+        predict(
+            """
+            import numpy as np
+            rng = np.random.default_rng(0)
+            dice = rng.integers(1, 7, size=1000)
+            picks = rng.choice(10, size=10, replace=False)
+            print(int(dice.min()), int(dice.max()), len(set(picks.tolist())))
+            """,
+            ["1 6 10", "1 7 10", "0 6 10", "1 6 8"], 0,
+            "`integers(low, high)` excludes `high`, so `(1, 7)` is a fair die. `choice` without replacement never repeats, so 10 picks from 10 values are all different."),
+        predict(
+            """
+            import numpy as np
+            A = np.array([[1.0, 2.0], [2.0, 4.0]])
+            print(np.linalg.solve(A, np.array([3.0, 6.0])))
+            """,
+            ["Error: LinAlgError", "[1. 1.]", "[3. 0.]", "Error: ZeroDivisionError"], 0,
+            "The second row is twice the first, so the matrix is singular: no unique answer exists, and `solve` raises `LinAlgError`. In ML this happens when one feature is an exact multiple of another; `lstsq` still returns a least-squares answer."),
+        scenario("A notebook fits linear regression with `w = np.linalg.inv(X.T @ X) @ X.T @ y`. With two nearly identical features, the weights jump wildly between runs. What's better?",
+                 ["Round X to fewer decimals",
+                  "Use `np.linalg.lstsq(X, y)` (or `solve`) instead of building the inverse",
+                  "Use float16 to speed it up",
+                  "Call `inv` twice for accuracy"], 1,
+                 "Computing an explicit inverse amplifies rounding errors when the matrix is nearly singular. `lstsq` and `solve` are designed for this and are more accurate and faster."),
+        scenario("Your training script uses `np.random.rand` everywhere. After you import a helper library, two experiments with different settings give suspiciously identical random splits. The library calls `np.random.seed(0)` inside. What's the robust fix?",
+                 ["Call `np.random.seed` again after every import",
+                  "Create your own `rng = np.random.default_rng(seed)` and pass it around, so no other code can reset your random stream",
+                  "Stop using random splits",
+                  "Seed with the current time"], 1,
+                 "The legacy functions share one global state that any code can reset. A Generator object is yours alone, so results depend only on the seed you chose."),
+        fill("Shuffle features and labels together so each row keeps its own label. Fill the blank.",
+             r"""
+             import numpy as np
+             rng = np.random.default_rng(0)
+             X = np.array([[1], [2], [3], [4]])
+             y = np.array([10, 20, 30, 40])
+             idx = rng.permutation(len(X))
+             Xs, ys = X[idx], ____
+             print(bool((ys == Xs[:, 0] * 10).all()), sorted(ys.tolist()))
+             """,
+             ["y[idx]", "rng.permutation(y)", "y", "y[rng.permutation(len(y))]"], 0,
+             "Indexing both arrays with the same shuffled positions keeps every pair together. A second, separate shuffle of `y` gives labels that no longer match their rows, which quietly ruins training.",
+             expect="True [10, 20, 30, 40]"),
+    ],
+}
+
+for _tid, _checks in _MORE_CHECKS.items():
+    EXTRAS.setdefault(_tid, {}).setdefault("checks", []).extend(_checks)
