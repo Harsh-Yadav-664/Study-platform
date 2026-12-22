@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
-import { inLang } from "@/lib/i18n/server";
+import { getLang, inLang } from "@/lib/i18n/server";
+import { actionMessageHi } from "./errors-hi";
 import { getServerSession } from "@/server/auth";
 import { checkRateLimit } from "@/server/rateLimit";
 
@@ -25,6 +26,13 @@ export async function requestHost(): Promise<string | null> {
 }
 
 export async function run<T>(fn: () => Promise<T>): Promise<ActionResult<T>> {
+  const res = await runRaw(fn);
+  if (res.ok) return res;
+  const lang = await getLang().catch(() => "en" as const);
+  return lang === "hi" ? { ...res, error: actionMessageHi(res.error) } : res;
+}
+
+async function runRaw<T>(fn: () => Promise<T>): Promise<ActionResult<T>> {
   try {
     return { ok: true, data: await inLang(fn) };
   } catch (err) {

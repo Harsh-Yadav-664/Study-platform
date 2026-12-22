@@ -24,7 +24,7 @@ async function JobPlanPageBody() {
         {T("jb.intro")}
       </p>
       <PageIntro page="planJob" className="mt-5" />
-      <TrackSwitch base="/plan" tabs={roadmapTrackTabs()} current="jd" extra={[JOB_TAB]} />
+      <TrackSwitch base="/plan" tabs={roadmapTrackTabs()} current="jd" extra={[JOB_TAB]} lang={contentLang()} />
 
       <div className="mt-8">
         <JobPlanner hasPlan={v.settings !== null} />

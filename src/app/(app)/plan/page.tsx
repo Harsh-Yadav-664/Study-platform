@@ -25,7 +25,7 @@ async function PlanPageBody({ searchParams }: { searchParams: Promise<{ track?: 
         {T("pl.intro")}
       </p>
       <PageIntro page="plan" className="mt-5" />
-      <TrackSwitch base="/plan" tabs={roadmapTrackTabs()} current={track} extra={[JOB_TAB]} />
+      <TrackSwitch base="/plan" tabs={roadmapTrackTabs()} current={track} extra={[JOB_TAB]} lang={contentLang()} />
 
       <div className="mt-8">
         <PlanSetup

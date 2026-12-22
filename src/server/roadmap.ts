@@ -100,7 +100,18 @@ function stateOf(p: rs.TopicProgressRow | undefined, deadline: Date | null): Top
   return p.briefRead || p.deepRead ? "reading" : "new";
 }
 
-const DAY_LABEL = (i: number) => (i === 0 ? "Today" : i === 1 ? "Tomorrow" : `Day ${i + 1}`);
+const DAY_LABEL = (i: number) =>
+  contentLang() === "hi"
+    ? i === 0
+      ? "आज"
+      : i === 1
+        ? "कल"
+        : `दिन ${i + 1}`
+    : i === 0
+      ? "Today"
+      : i === 1
+        ? "Tomorrow"
+        : `Day ${i + 1}`;
 
 /** The topics a plan covers: a track's whole roadmap, or the topics saved with a job plan. */
 function planScope(key: PlanKey, row: rs.StudyPlanRow | null): TopicWithStage[] {
@@ -189,7 +200,7 @@ function studyViewFor(state: LearnerState, key: PlanKey): StudyView {
   return {
     key,
     track: key === "jd" ? null : key,
-    title: key === "jd" ? settings?.label ?? "Job plan" : getTrack(key).title,
+    title: key === "jd" ? settings?.label ?? (contentLang() === "hi" ? "Job plan" : "Job plan") : getTrack(key).title,
     settings: settings
       ? {
           goal: settings.goal as Goal,

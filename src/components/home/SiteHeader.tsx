@@ -70,10 +70,10 @@ export async function SiteFooter() {
         </Link>
         <span className="sm:ml-auto flex items-center gap-x-6">
           <Link href="/privacy" className="link-quiet">
-            Privacy
+            {t(lang, "site.privacy")}
           </Link>
           <Link href="/terms" className="link-quiet">
-            Terms
+            {t(lang, "site.terms")}
           </Link>
           <LanguageSwitch lang={lang} className="sm:hidden" />
         </span>

@@ -2,8 +2,8 @@ import { en, type DictKey } from "./en";
 import { hi } from "./hi";
 
 /**
- * Interface language. English is the default; Hindi covers the shell (menus, buttons, page guides).
- * Lessons stay English, with on-demand AI translation per topic.
+ * Interface language. English is the default. In Hindi the shell comes from ./hi.ts and the teaching
+ * content (lessons, checks, hints) from the Hindi store in src/content/i18n.
  * Pure and safe to import from client and server code. The cookie reader is in ./server.
  */
 export type Lang = "en" | "hi";

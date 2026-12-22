@@ -1,12 +1,12 @@
 /**
  * English strings for the site's shell: navigation, header, page intros and the buttons around them.
- * Lessons themselves are English content and are not in here.
+ * Lesson content has its own Hindi store (src/content/i18n), not in here.
  * Every key must also be in hi.ts (the type there enforces it, and tests/i18n.test.ts checks it).
  */
 export const en = {
   /* ---------- language ---------- */
   "lang.label": "Language",
-  "lang.note": "Lessons are in English. Hindi covers menus, buttons and page guides, and any topic can be translated to Hindi by AI.",
+  "lang.note": "In Hindi, lessons, questions, hints and the coach are in Hindi. Code and tech words stay in English, the way people say them at work.",
   "lang.toEnglish": "Switch to English",
   "lang.toHindi": "Switch to Hindi",
 
@@ -949,6 +949,37 @@ export const en = {
   "gd.why2": "changes",
   "gd.why3": ".",
   "gd.trips": "This trips up most people in interviews. On LogicForge it's step one of the topic on copying and aliasing.",
+
+  /* ---------- syllabus and footer ---------- */
+  "sy.everyTopic": "Every topic, in order.",
+  "sy.intro": "{topics} topics in {stages} stages, {cards} interview questions and {checks} quick checks. Each topic has a brief view and an in-depth view, so the same list works for three days or three months.",
+  "sy.open": "Open it and start learning",
+  "sy.noCheck": "No check needed. Every topic opens with its lesson and questions.",
+  "sy.subject": "Subject",
+  "sy.stages": "Stages",
+  "sy.nTopics": "{n} topics",
+  "sy.dontRead": "You don't have to read all of it.",
+  "sy.checkShows": "The check shows which parts you can skip.",
+  "sy.openDay": "Open my day",
+  "sy.findFree": "Find my level, free",
+  "sy.openNoCheck": "Open the roadmap, no check",
+  "site.privacy": "Privacy",
+  "site.terms": "Terms",
+
+  /* ---------- errors ---------- */
+  "err.broke": "Something broke",
+  "err.didnt": "That didn't",
+  "err.load": "load.",
+  "err.saved": "Your progress is saved. Try again, and if it keeps happening, come back in a few minutes.",
+  "err.home": "Go home",
+  "err.roadmap": "See the roadmap",
+  "err.ref": "Reference",
+  "nf.page": "This page",
+  "nf.notHere": "isn't here.",
+  "nf.note": "The link may be old, or a letter is off. Pick up from one of these.",
+
+  /* ---------- misc ---------- */
+  "ai.another": "Another set",
 } as const;
 
 export type DictKey = keyof typeof en;
