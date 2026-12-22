@@ -5,41 +5,18 @@ import { OpenRoadmap } from "@/components/OpenRoadmap";
 import { roadmapTotals, stages } from "@/content/roadmap";
 import { getServerSession } from "@/server/auth";
 import { inLang } from "@/lib/i18n/server";
+import { contentLang } from "@/content/i18n/lang";
+import { fill, homeCopy } from "@/components/home/copy";
 
 export const dynamic = "force-dynamic";
 
-const FAQ = [
-  {
-    q: "Can I see the roadmap without taking the check?",
-    a: "Yes. Press “Open the Python roadmap” and every topic is there in order, no questions asked. Take the check later if you want the roadmap fitted to you.",
-  },
-  {
-    q: "I've never written code. Is this for me?",
-    a: "Yes. The roadmap begins at installing Python and your first variable. On the check, press “start me at zero” and nothing is assumed.",
-  },
-  {
-    q: "I build things with AI but don't understand the code. Will this help?",
-    a: "That's who it was built for first. Every topic has “an AI wrote this” questions: you read realistic AI code and find the bug before it ships.",
-  },
-  {
-    q: "Do I need to install anything?",
-    a: "No. Code runs in your browser. Installing Python on your own machine is the first topic, for when you're ready.",
-  },
-  {
-    q: "What happens to the job description I paste?",
-    a: "It's matched against a fixed list of skills on our server and thrown away. It isn't stored and it isn't sent to an AI.",
-  },
-  {
-    q: "Do I need an account?",
-    a: "No. You start as a guest. Add an email whenever you want to keep your progress, and everything moves across.",
-  },
-];
 
 const i = (n: number) => ({ ["--i" as string]: n });
 
 async function LandingBody() {
   const session = await getServerSession();
   const signedIn = Boolean(session);
+  const c = homeCopy(contentLang());
   const py = roadmapTotals("python");
   const ml = roadmapTotals("ai-ml");
   const pyStages = stages("python");
@@ -49,14 +26,14 @@ async function LandingBody() {
   const practice = signedIn ? "/practice" : "/start";
 
   const FEATURES = [
-    { id: "f-roadmap", title: "The full roadmap", note: "Open it now, no test" },
-    { id: "f-fitted", title: "A path fitted to you", note: "5-minute check" },
-    { id: "f-time", title: "3 days or 3 months", note: "Plans that fit your time" },
-    { id: "f-job", title: "Plan from a job ad", note: "See your gaps" },
-    { id: "f-hints", title: "Hints, then the answer", note: "You choose when" },
-    { id: "f-theory", title: "Theory, diagrams, videos", note: "Inside every topic" },
-    { id: "f-ai", title: "Find the bug in AI code", note: "The skill nobody teaches" },
-    { id: "f-interview", title: "Interview practice", note: "Reworded, timed, no help" },
+    { id: "f-roadmap", title: c.feat0t, note: c.feat0n },
+    { id: "f-fitted", title: c.feat1t, note: c.feat1n },
+    { id: "f-time", title: c.feat2t, note: c.feat2n },
+    { id: "f-job", title: c.feat3t, note: c.feat3n },
+    { id: "f-hints", title: c.feat4t, note: c.feat4n },
+    { id: "f-theory", title: c.feat5t, note: c.feat5n },
+    { id: "f-ai", title: c.feat6t, note: c.feat6n },
+    { id: "f-interview", title: c.feat7t, note: c.feat7n },
   ];
 
   return (
@@ -67,27 +44,26 @@ async function LandingBody() {
       <section className="mx-auto max-w-[1200px] px-5 md:px-8 pt-10 md:pt-16 pb-12 grid lg:grid-cols-[1.15fr_1fr] gap-10 lg:gap-14 items-center">
         <div className="stagger">
           <p className="text-[13px] sm:text-[15px] font-mono uppercase tracking-[0.12em] text-red" style={i(0)}>
-            Python, from zero to interview-ready
+            {c.kicker}
           </p>
           <h1 className="display text-[42px] sm:text-[54px] md:text-[64px] mt-4" style={i(1)}>
-            Every Python topic. <em>Fitted to you, or all of it.</em>
+            {c.h1a} <em>{c.h1b}</em>
           </h1>
           <p className="mt-6 text-[19px] md:text-[20px] text-ink-2 max-w-[52ch] leading-relaxed" style={i(2)}>
-            Open the full roadmap right now, or take a 5-minute check and skip what you already know. Then size it to three days or three
-            months.
+            {c.lead}
           </p>
           <div className="mt-8 grid sm:grid-cols-[auto_auto] gap-3 sm:gap-4 justify-start" style={i(3)}>
             <OpenRoadmap signedIn={signedIn} className="btn text-[18px] px-7 py-3.5 text-center">
-              Open the Python roadmap
+              {c.openPy}
             </OpenRoadmap>
             <Link href={check} className="btn btn-paper text-[18px] px-7 py-3.5 text-center">
-              Find my level in 5 min
+              {c.findLevel}
             </Link>
           </div>
           <p className="mt-4 text-[15.5px] text-ink-3" style={i(4)}>
-            No test needed to look around. No account, nothing to install.{" "}
+            {c.noTest}{" "}
             <Link href={startJob} className="link-quiet">
-              Or plan from a job ad
+              {c.orJob}
             </Link>
           </p>
         </div>
@@ -98,7 +74,7 @@ async function LandingBody() {
       <section className="border-y-[1.5px] border-ink bg-ink text-paper">
         <div className="mx-auto max-w-[1200px] px-5 md:px-8 py-10 md:py-12">
           <h2 className="display text-[30px] md:text-[38px]">
-            What you get. <em className="!text-ember">All of it, one click away.</em>
+            {c.getA} <em className="!text-ember">{c.getB}</em>
           </h2>
           <div className="mt-7 grid grid-cols-2 lg:grid-cols-4 gap-3">
             {FEATURES.map((f, k) => (
@@ -116,8 +92,7 @@ async function LandingBody() {
             ))}
           </div>
           <p className="mt-7 font-mono text-[14.5px] text-paper/75">
-            {py.topics} Python topics · {py.cards} interview questions · {py.twists} rewordings · {py.checks} quick checks ·{" "}
-            {py.diagrams} diagrams · {py.videos} video clips
+            {fill(c.counts, { topics: py.topics, cards: py.cards, twists: py.twists, checks: py.checks, diagrams: py.diagrams, videos: py.videos })}
           </p>
         </div>
       </section>
@@ -126,36 +101,36 @@ async function LandingBody() {
       <Feature
         id="f-roadmap"
         n="01"
-        label="The full roadmap"
+        label={c.f1label}
         title={
           <>
-            See everything. <em>No test first.</em>
+            {c.f1a} <em>{c.f1b}</em>
           </>
         }
-        body={`All ${py.topics} Python topics in ${py.stages} stages, in the order they build on each other: from installing Python to coding rounds, real projects and how Python works inside.`}
-        points={["Open it in one click, as a guest", "Each topic has a 5-minute brief and an in-depth view", "Took the check? Switch between your path and the full list any time"]}
+        body={fill(c.f1body, { topics: py.topics, stages: py.stages })}
+        points={c.f1p}
         cta={
           <OpenRoadmap signedIn={signedIn} className="btn text-[17px] px-6 py-3">
-            Open the Python roadmap →
+            {c.openPyArrow}
           </OpenRoadmap>
         }
         visual={
           <div className="sheet p-5 md:p-6">
             <div className="grid grid-cols-2 border-[1.5px] border-ink text-[15px]">
-              <span className="px-3 py-2.5 text-ink-2">My path</span>
-              <span className="px-3 py-2.5 bg-ink text-paper border-l-[1.5px] border-ink font-semibold">Full roadmap</span>
+              <span className="px-3 py-2.5 text-ink-2">{c.myPath}</span>
+              <span className="px-3 py-2.5 bg-ink text-paper border-l-[1.5px] border-ink font-semibold">{c.fullRm}</span>
             </div>
             <ol className="mt-4 divide-y divide-dashed divide-rule">
               {pyStages.slice(0, 8).map((s) => (
                 <li key={s.id} className="flex items-baseline gap-3 py-2 text-[16px]">
                   <span className="font-display italic text-red w-6">{s.no}</span>
                   <span className="font-medium">{s.title}</span>
-                  <span className="ml-auto font-mono text-[13px] text-ink-3 whitespace-nowrap">{s.topics.length} topics</span>
+                  <span className="ml-auto font-mono text-[13px] text-ink-3 whitespace-nowrap">{fill(c.nTopics, { n: s.topics.length })}</span>
                 </li>
               ))}
             </ol>
             <Link href="/syllabus" className="mt-3 inline-block text-[15px] link-quiet">
-              + {pyStages.length - 8} more stages. See every topic
+              {fill(c.moreStages, { n: pyStages.length - 8 })}
             </Link>
           </div>
         }
@@ -167,30 +142,24 @@ async function LandingBody() {
         n="02"
         flip
         band
-        label="Your own path"
+        label={c.f2label}
         title={
           <>
-            Skip what you know. <em>Learn only the gaps.</em>
+            {c.f2a} <em>{c.f2b}</em>
           </>
         }
-        body="Ten quick questions that get harder when you're right and easier when you're not. What you already know turns into a quick skim, so your time goes to what you don't."
-        points={["Familiar skills are proven with two solo questions, then skipped", "Never coded? Start at zero, nothing assumed", "A slower route kicks in when a step fights back"]}
+        body={c.f2body}
+        points={c.f2p}
         cta={
           <Link href={check} className="btn text-[17px] px-6 py-3">
-            Take the 5-minute check →
+            {c.takeCheck}
           </Link>
         }
         visual={
           <div className="sheet p-5 md:p-6">
-            <p className="font-mono text-[13px] text-ink-3">YOUR PATH AFTER THE CHECK</p>
+            <p className="font-mono text-[13px] text-ink-3">{c.pathAfter}</p>
             <div className="mt-4 space-y-3">
-              {[
-                ["Variables and types", "known", "skim · 2 min"],
-                ["Loops and range", "known", "skim · 2 min"],
-                ["Dictionaries", "shaky", "prove it"],
-                ["Mutability and copying", "not_learned", "learn · 18 min"],
-                ["Decorators", "not_learned", "learn · 22 min"],
-              ].map(([t, s, note]) => (
+              {c.demoPath.map(([t, s, note]) => (
                 <div key={t} className="flex items-center gap-3 text-[16.5px]">
                   <span className={`sw sw-${s}`} />
                   <span className={s === "known" ? "text-ink-3 line-through decoration-ink-4" : "font-medium"}>{t}</span>
@@ -199,9 +168,9 @@ async function LandingBody() {
               ))}
             </div>
             <div className="mt-5 flex flex-wrap gap-2 text-[14px]">
-              <span className="border border-ink px-2.5 py-1 bg-moss-soft">2 proven</span>
-              <span className="border border-ink px-2.5 py-1 bg-mustard-soft">1 to prove</span>
-              <span className="border border-ink px-2.5 py-1 bg-red-soft">2 to learn</span>
+              <span className="border border-ink px-2.5 py-1 bg-moss-soft">{c.proven2}</span>
+              <span className="border border-ink px-2.5 py-1 bg-mustard-soft">{c.toProve1}</span>
+              <span className="border border-ink px-2.5 py-1 bg-red-soft">{c.toLearn2}</span>
             </div>
           </div>
         }
@@ -211,26 +180,22 @@ async function LandingBody() {
       <Feature
         id="f-time"
         n="03"
-        label="Plans that fit your time"
+        label={c.f3label}
         title={
           <>
-            Three days or three months. <em>Same topics.</em>
+            {c.f3a} <em>{c.f3b}</em>
           </>
         }
-        body="Give it your days and minutes a day. Less time makes each topic briefer, never skipped. Miss a day and the rest of the plan re-fits to the days left."
-        points={["Every day lists exactly what to read and practise", "Topics you proved come back as short recall", "Works with your own path, the full roadmap or a job ad"]}
+        body={c.f3body}
+        points={c.f3p}
         cta={
           <Link href={startPlan} className="btn text-[17px] px-6 py-3">
-            Plan my days →
+            {c.planDays}
           </Link>
         }
         visual={
           <div className="sheet p-5 md:p-6 space-y-5">
-            {[
-              ["3 days", "1 h a day", 18, "brief view, key checks"],
-              ["3 weeks", "45 min a day", 55, "brief + interview questions"],
-              ["3 months", "30 min a day", 100, "in depth, every check"],
-            ].map(([d, m, w, note]) => (
+            {c.demoTime.map(([d, m, w, note]) => (
               <div key={String(d)}>
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                   <span className="text-[18px]">
@@ -244,7 +209,7 @@ async function LandingBody() {
               </div>
             ))}
             <p className="border-t border-dashed border-rule pt-4 text-[15px] text-ink-2">
-              <b className="text-ink">Day 4 of 21:</b> Dictionaries (brief, 6 min) · Sets (brief, 5 min) · 3 interview questions
+              <b className="text-ink">{c.day4}</b> {c.day4body}
             </p>
           </div>
         }
@@ -256,33 +221,29 @@ async function LandingBody() {
         n="04"
         flip
         band
-        label="From a job ad"
+        label={c.f4label}
         title={
           <>
-            Paste the job ad. <em>Get the plan for it.</em>
+            {c.f4a} <em>{c.f4b}</em>
           </>
         }
-        body="See what you already cover, what to firm up and what's new, then get a day-by-day plan that ends before the interview. Skills we don't teach yet are named, not hidden."
-        points={["Matched on our server against a fixed skill list", "Your text isn't stored or sent to an AI", "Pick how many days you have and it plans to fit"]}
+        body={c.f4body}
+        points={c.f4p}
         cta={
           <Link href={startJob} className="btn text-[17px] px-6 py-3">
-            Paste a job ad →
+            {c.pasteJob}
           </Link>
         }
         visual={
           <div className="sheet p-5 md:p-6">
-            <p className="font-mono text-[13px] text-ink-3">BACKEND DEVELOPER · REQUIREMENTS</p>
+            <p className="font-mono text-[13px] text-ink-3">{c.jdHead}</p>
             <p className="mt-3 font-mono text-[15px] leading-relaxed text-ink-2">
               …strong <mark className="bg-moss-soft px-0.5">Python</mark>, <mark className="bg-moss-soft px-0.5">REST APIs</mark>,{" "}
               <mark className="bg-mustard-soft px-0.5">pytest</mark>, <mark className="bg-red-soft px-0.5">asyncio</mark>,{" "}
               <mark className="bg-mustard-soft px-0.5">SQL</mark> and <mark className="bg-red-soft px-0.5">Docker</mark>…
             </p>
             <div className="mt-5 grid grid-cols-3 gap-2 text-center">
-              {[
-                ["2", "covered", "bg-moss-soft"],
-                ["2", "to firm up", "bg-mustard-soft"],
-                ["2", "new", "bg-red-soft"],
-              ].map(([n, l, bg]) => (
+              {c.demoJd.map(([n, l, bg]) => (
                 <div key={l} className={`border-[1.5px] border-ink py-3 ${bg}`}>
                   <p className="font-display text-[30px] leading-none">{n}</p>
                   <p className="mt-1 text-[14px]">{l}</p>
@@ -290,7 +251,7 @@ async function LandingBody() {
               ))}
             </div>
             <p className="mt-4 text-[15px] text-ink-2">
-              <b className="text-ink">Plan:</b> 14 days, 45 min a day, the gaps first.
+              <b className="text-ink">{c.planL}</b> {c.planBody}
             </p>
           </div>
         }
@@ -300,29 +261,24 @@ async function LandingBody() {
       <Feature
         id="f-hints"
         n="05"
-        label="Stuck? You decide how much help"
+        label={c.f5label}
         title={
           <>
-            A nudge, then the approaches. <em>The answer only if you ask.</em>
+            {c.f5a} <em>{c.f5b}</em>
           </>
         }
-        body="Most sites show the solution and you feel like you learned it. Here help comes one step at a time, and we count what you solved on your own."
-        points={["Hints arrive one at a time, smallest first", "Then the best ways to approach it, compared", "Then the full solution, only when you choose it"]}
+        body={c.f5body}
+        points={c.f5p}
         cta={
           <Link href={practice} className="btn text-[17px] px-6 py-3">
-            Try a practice problem →
+            {c.tryPractice}
           </Link>
         }
         visual={
           <div className="sheet p-5 md:p-6">
-            <p className="font-semibold text-[17px]">Return the first number that appears twice.</p>
+            <p className="font-semibold text-[17px]">{c.dupQ}</p>
             <ol className="mt-4 space-y-3">
-              {[
-                ["Hint 1", "What do you need to remember about numbers you've already seen?", true],
-                ["Hint 2", "A set answers “have I seen this?” in one step.", true],
-                ["Approaches", "Nested loops, O(n²) · Sort first, O(n log n) · A set, O(n)", false],
-                ["Solution", "Shown only when you choose it", false],
-              ].map(([t, body, open], k) => (
+              {c.demoHints.map(([t, body, open], k) => (
                 <li key={String(t)} className={`border-[1.5px] border-ink p-3 ${open ? "bg-paper-2" : "bg-paper-3 text-ink-3"}`}>
                   <p className="flex items-center gap-2 font-mono text-[13px] uppercase tracking-wide">
                     <span className={`w-5 h-5 grid place-items-center border border-ink text-[12px] ${open ? "bg-ink text-paper" : ""}`}>{k + 1}</span>
@@ -342,32 +298,31 @@ async function LandingBody() {
         n="06"
         flip
         band
-        label="Theory, diagrams and videos"
+        label={c.f6label}
         title={
           <>
-            Read it, see it, <em>watch it.</em>
+            {c.f6a} <em>{c.f6b}</em>
           </>
         }
-        body={`Every topic explains the idea in plain words, brief or in depth. ${py.diagrams} diagrams show what's happening in memory, and ${py.videos} short clips from well-known Python talks play right inside the lesson.`}
-        points={["Theory sits beside the question. Open it when you want it", "Diagrams for the ideas that words make hard", "Video clips load only when you press play"]}
+        body={fill(c.f6body, { diagrams: py.diagrams, videos: py.videos })}
+        points={c.f6p}
         cta={
           <OpenRoadmap signedIn={signedIn} className="btn text-[17px] px-6 py-3">
-            Open a topic →
+            {c.openTopic}
           </OpenRoadmap>
         }
         visual={
           <div className="sheet p-5 md:p-6">
             <div className="flex flex-wrap gap-2">
               <span className="pill" aria-pressed="true">
-                Brief · 5 min
+                {c.brief5}
               </span>
-              <span className="pill">In depth · 22 min</span>
+              <span className="pill">{c.deep22}</span>
             </div>
             <p className="mt-4 text-[16px] text-ink-2">
-              <b className="text-ink">Names point at objects.</b> <code className="font-mono text-[14.5px]">b = a</code> doesn&apos;t copy the list.
-              It adds a second name for the same one.
+              <b className="text-ink">{c.namesPoint}</b> <code className="font-mono text-[14.5px]">b = a</code> {c.namesBody}
             </p>
-            <svg viewBox="0 0 320 110" fill="var(--color-ink)" className="mt-4 w-full max-w-[360px]" role="img" aria-label="Two names, a and b, pointing at one list">
+            <svg viewBox="0 0 320 110" fill="var(--color-ink)" className="mt-4 w-full max-w-[360px]" role="img" aria-label={c.svgLabel}>
               <rect x="8" y="14" width="44" height="30" fill="var(--color-paper-2)" stroke="var(--color-ink)" strokeWidth="1.5" />
               <text x="30" y="34" textAnchor="middle" fontFamily="var(--font-mono)" fontSize="15">a</text>
               <rect x="8" y="66" width="44" height="30" fill="var(--color-paper-2)" stroke="var(--color-ink)" strokeWidth="1.5" />
@@ -382,8 +337,8 @@ async function LandingBody() {
                 ▶
               </span>
               <span className="text-[15px]">
-                <span className="block font-semibold">Facts and myths about Python names and values</span>
-                <span className="block text-paper/70 text-[13.5px]">Talk clip · plays inside the lesson</span>
+                <span className="block font-semibold">{c.talkTitle}</span>
+                <span className="block text-paper/70 text-[13.5px]">{c.talkNote}</span>
               </span>
             </div>
           </div>
@@ -394,31 +349,33 @@ async function LandingBody() {
       <Feature
         id="f-ai"
         n="07"
-        label="An AI wrote this"
+        label={c.f7label}
         title={
           <>
-            Read AI code. <em>Find the bug before it ships.</em>
+            {c.f7a} <em>{c.f7b}</em>
           </>
         }
-        body={`If you build with AI, this is the skill that matters most and the one nobody teaches. ${py.reviews} questions show realistic AI-written code with one quiet bug for you to catch.`}
-        points={["Real slips: shared defaults, off-by-one, silent type changes", "Explained after you answer, never before", "A whole drill set when you want more"]}
+        body={fill(c.f7body, { reviews: py.reviews })}
+        points={c.f7p}
         cta={
           <Link href={signedIn ? "/drills/ai-code" : "/start"} className="btn text-[17px] px-6 py-3">
-            Review AI code →
+            {c.reviewAi}
           </Link>
         }
         visual={
           <div className="sheet p-5 md:p-6">
-            <p className="font-mono text-[13px] text-ink-3">AN AI WROTE THIS. WHAT GOES WRONG?</p>
+            <p className="font-mono text-[13px] text-ink-3">{c.aiHead}</p>
             <pre className="codeblock mt-3 text-[14.5px]">
               {"def add(item, items=[]):\n    items.append(item)\n    return items\n\nadd(1)\nprint(add(2))"}
             </pre>
             <div className="mt-4 grid gap-2">
               <span className="choice">
-                <span className="letter">A</span>Prints [2]
+                <span className="letter">A</span>
+                {c.optA}
               </span>
               <span className="choice" data-state="right">
-                <span className="letter">B</span>Prints [1, 2]: every call shares one list
+                <span className="letter">B</span>
+                {c.optB}
               </span>
             </div>
           </div>
@@ -431,36 +388,36 @@ async function LandingBody() {
         n="08"
         flip
         band
-        label="Interview practice"
+        label={c.f8label}
         title={
           <>
-            Questions reworded. <em>A room with no help.</em>
+            {c.f8a} <em>{c.f8b}</em>
           </>
         }
-        body={`${py.cards} interview questions and ${py.twists} other wordings of them, so you learn the idea and not the sentence. When you're ready, the interview room gives you 30 minutes and three questions with no hints.`}
-        points={["Questions come back right before you'd forget them", "Your repeat mistakes are named, with drills for each", "A report on what held up after every interview"]}
+        body={fill(c.f8body, { cards: py.cards, twists: py.twists })}
+        points={c.f8p}
         cta={
           <Link href={signedIn ? "/questions" : "/start"} className="btn text-[17px] px-6 py-3">
-            Practise interview questions →
+            {c.practiseQs}
           </Link>
         }
         visual={
           <div className="sheet p-5 md:p-6">
-            <p className="font-semibold text-[17px]">Are dictionaries ordered?</p>
+            <p className="font-semibold text-[17px]">{c.dictQ}</p>
             <p className="mt-2 text-[15.5px] text-ink-2">
-              <span className="font-mono text-[13px] text-ink-3">ASKED ANOTHER WAY · </span>
-              What could break if your code relies on dict order?
+              <span className="font-mono text-[13px] text-ink-3">{c.askedOther}</span>
+              {c.dictTwist}
             </p>
             <div className="mt-5 border-[1.5px] border-ink bg-paper-3 p-4 flex items-center gap-4">
               <p className="font-mono text-[34px] leading-none">29:41</p>
               <p className="text-[15px] text-ink-2">
-                <b className="text-ink">Interview room</b>
+                <b className="text-ink">{c.ivRoom}</b>
                 <br />
-                Question 1 of 3 · no hints
+                {c.q1of3}
               </p>
             </div>
             <p className="mt-4 text-[15px]">
-              <b>Off-by-one in range()</b> <span className="text-ink-3">· 4 times this week · 3 drills</span>
+              <b>{c.offByOne}</b> <span className="text-ink-3">{c.offByOneNote}</span>
             </p>
           </div>
         }
@@ -471,10 +428,10 @@ async function LandingBody() {
         <div className="mx-auto max-w-[1200px] px-5 md:px-8 py-16 md:py-20">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <h2 className="display text-[34px] md:text-[46px]">
-              Everything Python, <em>in one place.</em>
+              {c.everyA} <em>{c.everyB}</em>
             </h2>
             <OpenRoadmap signedIn={signedIn} className="btn btn-paper text-[16.5px]">
-              Open all {py.topics} topics →
+              {fill(c.openAll, { n: py.topics })}
             </OpenRoadmap>
           </div>
           <div className="mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -485,7 +442,7 @@ async function LandingBody() {
                   <span className="font-semibold text-[16.5px]">{s.title}</span>
                 </p>
                 <p className="mt-1.5 text-[14.5px] text-ink-3 line-clamp-2">{s.topics.map((t) => t.title).join(" · ")}</p>
-                <p className="mt-2 font-mono text-[13px] text-ink-3">{s.topics.length} topics</p>
+                <p className="mt-2 font-mono text-[13px] text-ink-3">{fill(c.nTopics, { n: s.topics.length })}</p>
               </Link>
             ))}
           </div>
@@ -495,25 +452,26 @@ async function LandingBody() {
       {/* ---------- tracks ---------- */}
       <section className="mx-auto max-w-[1200px] px-5 md:px-8 py-16 md:py-20">
         <h2 className="display text-[34px] md:text-[46px]">
-          Python first. <em>More on the way.</em>
+          {c.pyFirstA} <em>{c.pyFirstB}</em>
         </h2>
         <div className="mt-10 grid md:grid-cols-3 gap-5">
           <TrackCard
-            title="Python"
-            state="Complete"
-            body={`${py.topics} topics from zero through internals, coding rounds and real projects, plus hands-on lessons and an interview room.`}
+            title={c.tPy}
+            state={c.complete}
+            done
+            body={fill(c.tPyBody, { n: py.topics })}
             href="/syllabus"
           />
           <TrackCard
-            title="AI and ML"
-            state="Growing"
-            body={`${ml.topics} topics: maths, NumPy, pandas, models, deep learning and LLM apps.`}
+            title={c.tMl}
+            state={c.growing}
+            body={fill(c.tMlBody, { n: ml.topics })}
             href="/syllabus?track=ai-ml"
           />
           <TrackCard
-            title="DSA in Python"
-            state="Practice ready"
-            body="Hands-on lessons on the patterns behind most coding rounds. Its full roadmap isn't written yet."
+            title={c.tDsa}
+            state={c.practiceReady}
+            body={c.tDsaBody}
             href={practice}
           />
         </div>
@@ -522,9 +480,9 @@ async function LandingBody() {
       {/* ---------- FAQ ---------- */}
       <section id="faq" className="border-t-[1.5px] border-ink bg-paper-3 scroll-mt-16">
         <div className="mx-auto max-w-[900px] px-5 md:px-8 py-16 md:py-20">
-          <h2 className="display text-[34px] md:text-[46px]">Before you start</h2>
+          <h2 className="display text-[34px] md:text-[46px]">{c.beforeStart}</h2>
           <div className="mt-8 border-t-[1.5px] border-ink">
-            {FAQ.map((f) => (
+            {c.faq.map((f) => (
               <details key={f.q} className="theory-item border-b border-dashed border-rule py-1">
                 <summary className="py-4 text-[18px] font-semibold cursor-pointer">{f.q}</summary>
                 <p className="pb-4 text-[17px] text-ink-2 max-w-[64ch]">{f.a}</p>
@@ -538,14 +496,14 @@ async function LandingBody() {
       <section className="mx-auto max-w-[1200px] px-5 md:px-8 py-16">
         <div className="sheet p-7 md:p-10">
           <p className="display text-[30px] md:text-[40px] max-w-[24ch]">
-            Look around first, <em>or find your level now.</em>
+            {c.lookA} <em>{c.lookB}</em>
           </p>
           <div className="mt-7 flex flex-col sm:flex-row gap-3 sm:gap-4">
             <OpenRoadmap signedIn={signedIn} className="btn text-[17px] px-6 py-3 text-center">
-              Open the Python roadmap
+              {c.openPy}
             </OpenRoadmap>
             <Link href={check} className="btn btn-paper text-[17px] px-6 py-3 text-center">
-              Find my level in 5 min
+              {c.findLevel}
             </Link>
           </div>
         </div>
@@ -608,12 +566,12 @@ function Feature({
   );
 }
 
-function TrackCard({ title, state, body, href }: { title: string; state: string; body: string; href: string }) {
+function TrackCard({ title, state, body, href, done }: { title: string; state: string; body: string; href: string; done?: boolean }) {
   return (
     <Link href={href} className="sheet p-6 lift block">
       <div className="flex items-center justify-between gap-3">
         <h3 className="display text-[26px]">{title}</h3>
-        <span className={`font-mono text-[13px] px-2 py-0.5 border border-ink ${state === "Complete" ? "bg-moss-soft" : "bg-paper-3"}`}>
+        <span className={`font-mono text-[13px] px-2 py-0.5 border border-ink ${done ? "bg-moss-soft" : "bg-paper-3"}`}>
           {state}
         </span>
       </div>

@@ -4,8 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { authClient } from "@/lib/auth-client";
+import { useT } from "@/lib/i18n/client";
 
 export function LoginForm({ google, canReset = false }: { google: boolean; canReset?: boolean }) {
+  const tr = useT();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -14,7 +16,7 @@ export function LoginForm({ google, canReset = false }: { google: boolean; canRe
   return (
     <main className="mx-auto max-w-[460px] px-5 py-16">
       <h1 className="display text-[40px]">
-        Welcome <em>back.</em>
+        {tr("li.welcome")} <em>{tr("li.back")}</em>
       </h1>
       <form
         className="mt-6 grid gap-3"
@@ -22,21 +24,21 @@ export function LoginForm({ google, canReset = false }: { google: boolean; canRe
           e.preventDefault();
           start(async () => {
             const r = await authClient.signIn.email({ email, password });
-            if (r.error) return setMsg(r.error.message ?? "Couldn't sign in.");
+            if (r.error) return setMsg(r.error.message ?? tr("li.fail"));
             router.push("/today");
             router.refresh();
           });
         }}
       >
-        <input className="field" type="email" required placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} aria-label="Email" />
-        <input className="field" type="password" required placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} aria-label="Password" />
+        <input className="field" type="email" required placeholder={tr("set.email")} value={email} onChange={(e) => setEmail(e.target.value)} aria-label={tr("set.email")} />
+        <input className="field" type="password" required placeholder={tr("set.password")} value={password} onChange={(e) => setPassword(e.target.value)} aria-label={tr("set.password")} />
         <div className="flex flex-wrap items-center gap-4 mt-2">
           <button className="btn" disabled={pending}>
-            {pending ? "Signing in…" : "Sign in"}
+            {pending ? tr("li.signingIn") : tr("pw.signIn")}
           </button>
           {canReset && (
             <Link href="/forgot-password" className="link-quiet text-[15px]">
-              Forgot password?
+              {tr("li.forgot")}
             </Link>
           )}
         </div>
@@ -46,12 +48,16 @@ export function LoginForm({ google, canReset = false }: { google: boolean; canRe
           className="btn btn-paper mt-4"
           onClick={() => start(async () => void (await authClient.signIn.social({ provider: "google", callbackURL: "/today" })))}
         >
-          Continue with Google
+          {tr("li.google")}
         </button>
       )}
       {msg && <p className="mt-4 border-l-4 border-red pl-3">{msg}</p>}
       <p className="mt-8 text-[15px] text-ink-3">
-        New here? <Link href="/start" className="link-quiet">Start without an account</Link>.
+        {tr("li.newHere")}{" "}
+        <Link href="/start" className="link-quiet">
+          {tr("li.noAccount")}
+        </Link>
+        .
       </p>
     </main>
   );
