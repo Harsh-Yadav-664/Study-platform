@@ -74,6 +74,11 @@ function inline(text: string, keyBase: string, linker?: Linker): ReactNode[] {
 
 const BLOCK_START = /^\s*([-*] |\d+\. |#{1,4} |```)/;
 
+/** One line of inline markdown (`code`, **bold**, *italic*) with no paragraph around it. */
+export function InlineMd({ text }: { text: string }) {
+  return <>{inline(text, "im")}</>;
+}
+
 export function slug(text: string): string {
   return text
     .toLowerCase()

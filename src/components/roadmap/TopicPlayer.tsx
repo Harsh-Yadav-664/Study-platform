@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { markTopicRead } from "@/server/actions/roadmap";
 import type { TopicView } from "@/server/roadmap";
-import { Markdown, headings } from "../Markdown";
+import { InlineMd, Markdown, headings } from "../Markdown";
 import { ReadAloud } from "../ReadAloud";
 import { Diagram } from "../media/Diagram";
 import { VideoClip } from "../media/VideoClip";
@@ -97,11 +97,11 @@ export function TopicPlayer({ t }: { t: TopicView }) {
             <div className="sheet p-4 mt-6 grid gap-3 sm:grid-cols-2" aria-label={tr("topic.hook")}>
               <div>
                 <p className="kicker">{tr("topic.pictureIt")}</p>
-                <p className="mt-1 text-[15.5px] text-ink-2">{t.hook.picture}</p>
+                <Markdown text={t.hook.picture} className="mt-1 text-[15.5px] text-ink-2 hook-md" />
               </div>
               <div>
                 <p className="kicker text-red">{tr("topic.remember")}</p>
-                <p className="mt-1 text-[15.5px] font-semibold">{t.hook.remember}</p>
+                <Markdown text={t.hook.remember} className="mt-1 text-[15.5px] font-semibold hook-md" />
               </div>
             </div>
           )}
@@ -221,7 +221,9 @@ function CoversList({ covers }: { covers: string[] }) {
           <span className="text-red" aria-hidden>
             ·
           </span>
-          <span>{c}</span>
+          <span className="prose-inline">
+            <InlineMd text={c} />
+          </span>
         </li>
       ))}
     </ul>

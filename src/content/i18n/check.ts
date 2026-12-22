@@ -10,7 +10,7 @@ export function textHash(s: string): string {
   return (h >>> 0).toString(16).padStart(8, "0");
 }
 
-const FENCE = /```[\s\S]*?```/g;
+const FENCE = /^[ \t]*```[^\n]*\n[\s\S]*?^[ \t]*```[ \t]*$/gm;
 const INLINE = /`[^`\n]+`/g;
 const DEVANAGARI = /[\u0900-\u097F]/;
 

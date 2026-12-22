@@ -150,7 +150,9 @@ body {
 }
 /* Devanagari breaks apart with wide letter-spacing and a mono font. */
 html[lang^="hi"] .kicker,
-html[lang^="hi"] .hi-plain {
+html[lang^="hi"] .hi-plain,
+html[lang^="hi"] .font-mono.uppercase,
+html[lang^="hi"] .tag {
   font-family: var(--font-sans);
   letter-spacing: 0.01em;
   text-transform: none;
@@ -882,4 +884,23 @@ html[lang="hi-IN"] .margin-note {
   .break-inside-avoid {
     break-inside: avoid;
   }
+}
+
+/* Memory hooks are one or two sentences: no paragraph gap, but inline code still renders. */
+.hook-md p {
+  margin: 0;
+}
+
+/* Keep things the page scrolls to (a lesson's question) clear of the two-row sticky header on phones. */
+@media (max-width: 767px) {
+  html {
+    scroll-padding-top: 9rem;
+  }
+}
+
+.prose-inline code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  background: var(--color-code-inline);
+  padding: 0 0.25em;
 }
