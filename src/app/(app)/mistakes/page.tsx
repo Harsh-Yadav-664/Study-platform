@@ -3,33 +3,34 @@ import Link from "next/link";
 import { CodeBlock } from "@/components/Markdown";
 import { requireEnrolledUser } from "@/server/page-auth";
 import { getMistakeNotebook } from "@/server/mistakes";
+import { pageT } from "@/lib/i18n/page";
 import { inLang } from "@/lib/i18n/server";
 
-function ago(iso: string): string {
+function ago(iso: string, F: ReturnType<typeof pageT>["F"], T: ReturnType<typeof pageT>["T"]): string {
   const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
-  return days <= 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
+  return days <= 0 ? T("ms.today") : days === 1 ? T("ms.yesterday") : F("ms.daysAgo", { n: days });
 }
 
 async function MistakesPageBody() {
   const { user } = await requireEnrolledUser("/mistakes");
   const v = await getMistakeNotebook(user.id);
+  const { T, F } = pageT();
   return (
     <div className="mx-auto max-w-[900px] px-5 md:px-8 py-10">
-      <p className="kicker">Mistake notebook</p>
+      <p className="kicker">{T("ms.notebook")}</p>
       <h1 className="display text-[36px] md:text-[42px] mt-2">
-        The slips that come back. <em>Fixed one at a time.</em>
+        {T("ms.title")} <em>{T("ms.titleEm")}</em>
       </h1>
       <p className="mt-3 text-[16px] text-ink-2 max-w-[62ch]">
-        Every wrong answer is read for the habit behind it. The ones you repeat most are at the top, each with a short exercise
-        aimed at that habit.
+        {T("ms.intro")}
       </p>
       <PageIntro page="mistakes" className="mt-5" />
 
       {v.entries.length === 0 ? (
         <div className="mt-10 dashed p-6">
-          <p className="text-[16px]">Nothing here yet. Slips show up after a few exercises, and that&apos;s a good thing: they tell us what to practise.</p>
+          <p className="text-[16px]">{T("ms.empty")}</p>
           <Link href="/today" className="btn mt-4">
-            Back to today
+            {T("lesson.backToday")}
           </Link>
         </div>
       ) : (
@@ -39,12 +40,12 @@ async function MistakesPageBody() {
               <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
                 <span className="font-mono text-[14px] text-red">{e.count}×</span>
                 <h2 className="display text-[22px] flex-1 min-w-[12rem]">{e.label}</h2>
-                <span className="font-mono text-[13px] text-ink-3">last {ago(e.lastSeen)}</span>
+                <span className="font-mono text-[13px] text-ink-3">{F("ms.last", { when: ago(e.lastSeen, F, T) })}</span>
               </div>
               {e.why && <p className="mt-2 text-[16px] text-ink-2 max-w-[64ch]">{e.why}</p>}
               {e.example && (
                 <details className="mt-4">
-                  <summary className="text-[14.5px] text-ink-3 cursor-pointer">Your code, the last time</summary>
+                  <summary className="text-[14.5px] text-ink-3 cursor-pointer">{T("ms.yourCode")}</summary>
                   <p className="mt-2 text-[14px] text-ink-3">{e.example.prompt}</p>
                   <CodeBlock code={e.example.code} className="mt-2 text-[14px]" />
                 </details>
@@ -52,12 +53,12 @@ async function MistakesPageBody() {
               <div className="mt-4 flex flex-wrap items-center gap-4">
                 {e.canPractise && (
                   <Link href={`/mistakes/${e.tag}`} className="btn btn-sm">
-                    Fix it
+                    {T("ms.fixIt")}
                   </Link>
                 )}
                 {e.skill && (
                   <Link href={`/learn/${e.skill.id}`} className="link-quiet text-[14.5px]">
-                    Lesson: {e.skill.title}
+                    {F("ms.lesson", { title: e.skill.title })}
                   </Link>
                 )}
               </div>

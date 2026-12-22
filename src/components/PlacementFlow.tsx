@@ -127,10 +127,10 @@ export function PlacementFlow({ pathTitle }: { pathTitle: string }) {
           </h2>
           <p className="mt-2 text-[16.5px] text-ink-2">{t("check.pathBody")}</p>
           <div className="mt-4">
-            <RoadmapSwitch current={null} placed />
+            <RoadmapSwitch current={null} placed lang={lang} />
           </div>
           <div className="mt-4">
-            <PlanDoors withRoadmap={false} />
+            <PlanDoors withRoadmap={false} lang={lang} />
           </div>
         </div>
       </div>
