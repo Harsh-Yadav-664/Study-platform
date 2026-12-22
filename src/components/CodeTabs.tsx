@@ -67,7 +67,7 @@ export function CodeTabs({ variants, run = false }: { variants: { lang: CodeLang
     setState({ kind: "running" });
     if (cur.lang === "python") {
       const r = await runInBrowser(cur.code, [], /\bimport (numpy|pandas)|\bfrom (numpy|pandas)/.test(cur.code));
-      if (r.kind === "timeout") return setState({ kind: "done", out: "", err: tr("run.timeout"), tone: "bad" });
+      if (r.kind === "timeout") return setState({ kind: "done", out: "", err: tr("ex.timeout"), tone: "bad" });
       if (r.kind === "error") return setState({ kind: "error", message: r.message });
       const e = r.result.error;
       return setState({ kind: "done", out: r.result.stdout, err: e ? `${e.type}: ${e.message}` : "", tone: e ? "bad" : "ok" });
@@ -75,9 +75,9 @@ export function CodeTabs({ variants, run = false }: { variants: { lang: CodeLang
     const res = await runExample({ lang: cur.lang, code: cur.code });
     if (!res.ok) return setState({ kind: "error", message: res.error });
     const d = res.data;
-    if (d.status === "timeout") return setState({ kind: "done", out: "", err: tr("run.timeout"), tone: "bad" });
-    if (d.status === "compile") return setState({ kind: "done", out: "", err: `${tr("run.compileError")}\n${d.stderr}`, tone: "bad" });
-    setState({ kind: "done", out: d.stdout, err: d.status === "runtime" ? d.stderr || tr("run.crashed") : "", tone: d.status === "ok" ? "ok" : "bad" });
+    if (d.status === "timeout") return setState({ kind: "done", out: "", err: tr("ex.timeout"), tone: "bad" });
+    if (d.status === "compile") return setState({ kind: "done", out: "", err: `${tr("ex.compileError")}\n${d.stderr}`, tone: "bad" });
+    setState({ kind: "done", out: d.stdout, err: d.status === "runtime" ? d.stderr || tr("ex.crashed") : "", tone: d.status === "ok" ? "ok" : "bad" });
   }
 
   const showLabel = tabs || (cur.lang !== null && cur.lang !== "python");
@@ -100,14 +100,14 @@ export function CodeTabs({ variants, run = false }: { variants: { lang: CodeLang
                       if (v.lang) savePref(v.lang);
                     }}
                   >
-                    {v.lang ? LANG_LABEL[v.lang] : tr("run.code")}
+                    {v.lang ? LANG_LABEL[v.lang] : tr("ex.code")}
                   </button>
                 ))
               : showLabel && cur.lang && <span className="tag text-[12px]">{LANG_LABEL[cur.lang]}</span>}
           </div>
           {run && cur.lang && (
             <button type="button" className="link-quiet text-[13.5px] inline-flex items-center gap-1" onClick={onRun} disabled={state.kind === "running"}>
-              <Play size={13} aria-hidden /> {state.kind === "running" ? tr("run.running") : tr("run.run")}
+              <Play size={13} aria-hidden /> {state.kind === "running" ? tr("ex.running") : tr("ex.run")}
             </button>
           )}
         </div>
@@ -116,8 +116,8 @@ export function CodeTabs({ variants, run = false }: { variants: { lang: CodeLang
         {cur.code}
       </pre>
       {state.kind === "done" && (
-        <pre className={`codeblock !my-0 !mt-1 text-[13.5px] ${state.tone === "bad" ? "text-red" : ""}`} aria-live="polite" aria-label={tr("run.output")}>
-          {[state.out.trimEnd(), state.err.trim()].filter(Boolean).join("\n") || tr("run.noOutput")}
+        <pre className={`codeblock !my-0 !mt-1 text-[13.5px] ${state.tone === "bad" ? "text-red" : ""}`} aria-live="polite" aria-label={tr("ex.output")}>
+          {[state.out.trimEnd(), state.err.trim()].filter(Boolean).join("\n") || tr("ex.noOutput")}
         </pre>
       )}
       {state.kind === "error" && (

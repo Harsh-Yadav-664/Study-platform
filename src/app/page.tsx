@@ -2,7 +2,8 @@ import Link from "next/link";
 import { GuessDemo } from "@/components/home/GuessDemo";
 import { SiteFooter, SiteHeader } from "@/components/home/SiteHeader";
 import { OpenRoadmap } from "@/components/OpenRoadmap";
-import { roadmapTotals, stages } from "@/content/roadmap";
+import { hasRoadmap, roadmapTotals, stages } from "@/content/roadmap";
+import { getTrack } from "@/content/tracks";
 import { getServerSession } from "@/server/auth";
 import { inLang } from "@/lib/i18n/server";
 import { contentLang } from "@/content/i18n/lang";
@@ -471,9 +472,25 @@ async function LandingBody() {
           <TrackCard
             title={c.tDsa}
             state={c.practiceReady}
-            body={c.tDsaBody}
-            href={practice}
+            body={fill(c.tDsaBody, { n: roadmapTotals("dsa").topics })}
+            href={hasRoadmap("dsa") ? "/syllabus?track=dsa" : practice}
           />
+        </div>
+        <div className="mt-5 grid md:grid-cols-3 gap-5">
+          {(["cpp", "java", "cp"] as const)
+            .filter((id) => hasRoadmap(id))
+            .map((id) => {
+              const tr = getTrack(id);
+              return (
+                <TrackCard
+                  key={id}
+                  title={tr.title}
+                  state={c.beingWritten}
+                  body={fill(c.tNewBody, { blurb: tr.blurb, n: roadmapTotals(id).topics })}
+                  href={`/syllabus?track=${id}`}
+                />
+              );
+            })}
         </div>
       </section>
 

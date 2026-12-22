@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allTopics, getCheck, getCard, checkId, cardId, roadmapTotals } from "@/content/roadmap";
+import { allTopics, getCheck, getCard, checkId, cardId, roadmapTotals, roadmapTracks } from "@/content/roadmap";
 import { buildStudyPlan, costOf, nextRecallGapDays, recallDue, type PlanTopic } from "@/server/learner/studyPlan";
 import { toPlanTopics } from "@/server/learner/planTopics";
 
@@ -32,7 +32,8 @@ describe("roadmap content", () => {
     expect(t.cards).toBeGreaterThanOrEqual(t.topics * 3);
     expect(t.twists).toBeGreaterThan(t.topics * 2);
     for (const tp of allTopics("ai-ml")) expect(tp.id.startsWith("ai-")).toBe(true);
-    expect(allTopics().length).toBe(roadmapTotals("python").topics + t.topics);
+    const everyTrack = roadmapTracks().reduce((n, tr) => n + roadmapTotals(tr).topics, 0);
+    expect(allTopics().length).toBe(everyTrack);
   });
 });
 

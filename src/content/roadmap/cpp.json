@@ -1,0 +1,1068 @@
+{
+ "version": 1,
+ "track": "cpp",
+ "language": "cpp",
+ "stages": [
+  {
+   "no": 0,
+   "id": "cpp-start",
+   "title": "Getting started with C++",
+   "goal": "Write, compile and run a real C++ program, and know what the compiler and linker do.",
+   "topics": [
+    {
+     "id": "cpp-start-why",
+     "title": "What C++ is and where it is used",
+     "tier": "core",
+     "yield": 2,
+     "briefMin": 3,
+     "deepMin": 12,
+     "covers": [
+      "A compiled, statically typed language with zero-cost abstractions",
+      "Where it runs: games, browsers, databases, trading systems, embedded, ML runtimes",
+      "C++ vs C vs Java vs Python: control, speed and safety trade-offs",
+      "The standards: C++98, 11, 14, 17, 20, 23 and what 'modern C++' means",
+      "Undefined behaviour: the compiler trusts you",
+      "What C++ interviews test: memory, objects, the STL, performance"
+     ],
+     "brief": "- C++ is **compiled** to machine code ahead of time and **statically typed**: types are checked before the program runs.\n- Its promise is **zero-cost abstractions**: a `std::vector` or a lambda costs about what the hand-written version would.\n- It runs where speed or control matters: game engines, browsers (Chrome), databases, trading systems, embedded devices, and the runtimes under ML libraries (PyTorch's core).\n- Versions are named by year: C++11 started **modern C++** (move semantics, `auto`, smart pointers); then 14, 17, 20, 23. This track targets **C++20**.\n- You manage lifetimes. There is no garbage collector, so memory bugs are possible.\n- Breaking a rule (reading past an array, signed overflow) is **undefined behaviour**: anything may happen, including \"it works on my machine\".\n- **Trap:** \"C++ is C with classes.\" Modern C++ code looks and behaves very differently from C.",
+     "deep": "### Compiled, typed, and close to the machine\nA Python program is run by an interpreter; a C++ program is turned into a native executable before it ever runs. The compiler sees every type, so `int count = \"five\";` is rejected at build time, not discovered by a user at 2 a.m. The resulting binary talks to the operating system directly, with no virtual machine in between. That is the main reason C++ is used where every microsecond or every kilobyte counts.\n\n### Zero-cost abstractions\nBjarne Stroustrup's rule for the language is: what you don't use, you don't pay for, and what you do use, you couldn't hand-code any better. So you get high-level tools (classes, templates, `std::vector`, `std::sort`, lambdas) that compile down to the same instructions you would write by hand. Compare:\n\n```cpp\nstd::vector<int> v{5, 2, 9};\nstd::sort(v.begin(), v.end());   // as fast as a hand-written sort, usually faster\n```\n\n### Where you meet it\n- **Games and graphics:** Unreal Engine, most console games.\n- **Browsers and databases:** Chrome, Firefox, MySQL, MongoDB, RocksDB.\n- **Finance:** trading systems and exchanges, where latency is money.\n- **Systems and embedded:** cars, routers, cameras, compilers (LLVM).\n- **AI infrastructure:** the fast cores of PyTorch, TensorFlow and llama.cpp are C++.\n- **Contests:** most competitive programmers use C++ for speed and its standard library.\n\n### C++ next to C, Java and Python\nC gives you the machine with very few tools. Java gives you safety and a garbage collector, paid for with a runtime. Python gives you speed of writing, paid for with speed of running. C++ sits close to C in control and close to Java in expressiveness, but the safety is your job: nothing stops you from keeping a pointer to memory that has been freed.\n\n### Standards and \"modern C++\"\nThe language is defined by an ISO standard named after its year. C++98 was the first. **C++11** changed how people write it: `auto`, range-for loops, lambdas, `std::unique_ptr`, move semantics. C++17 added `std::optional` and structured bindings; C++20 added concepts, ranges and `std::format`; C++23 added `std::print` and `std::expected`. Tutorials that start with `char*` strings and manual `new`/`delete` everywhere are teaching 1998.\n\n### Undefined behaviour\nThe standard lists things a program must never do: read an array out of bounds, overflow a signed integer, use an object after it is destroyed. If you do, the behaviour is **undefined**: the compiler may assume it never happens and optimise accordingly, so the bug can show up somewhere else, or only in release builds. Tools like AddressSanitizer exist because of this.\n\n### What interviews look for\nProduct companies and especially trading firms ask C++ to check that you understand **memory** (stack, heap, lifetimes), **objects** (constructors, destructors, copying and moving), the **STL** and its costs, and **performance**. This track builds those in that order.\n\nUse it when: you need predictable speed, low memory use, or control over hardware, or you're interviewing for systems, game, embedded or trading roles.",
+     "interview": [
+      {
+       "q": "Why would a team choose C++ over Java or Python?",
+       "a": "For predictable performance and control: no garbage-collection pauses, direct memory layout, and zero-cost abstractions that compile to tight machine code. The cost is that the programmer is responsible for lifetimes and safety.",
+       "twists": [
+        "A trading firm says Java's GC is 'not deterministic enough'. What do they mean?",
+        "Name one thing C++ makes your job, that Java does for you."
+       ],
+       "trap": false
+      },
+      {
+       "q": "What does 'zero-cost abstraction' mean?",
+       "a": "Using a high-level feature costs no more at run time than the equivalent hand-written low-level code. `std::vector` indexing compiles to plain pointer arithmetic; a templated function is as fast as one written for each type.",
+       "twists": [
+        "Is `std::function` a zero-cost abstraction? Why not always?"
+       ],
+       "trap": false
+      },
+      {
+       "q": "What is undefined behaviour?",
+       "a": "Code the standard gives no meaning, like signed integer overflow or reading out of bounds. The compiler may assume it never happens, so the program can do anything: crash, give wrong answers, or appear to work until the optimisation level changes.",
+       "twists": [
+        "Your program works with -O0 and gives a wrong answer with -O2. What's the first thing you suspect?",
+        "Is unsigned integer overflow undefined in C++?"
+       ],
+       "trap": true
+      },
+      {
+       "q": "What does 'modern C++' mean?",
+       "a": "C++11 and later: RAII with smart pointers instead of manual delete, `auto`, range-for, lambdas, move semantics, and the standard library used instead of raw arrays and C strings.",
+       "twists": [
+        "A tutorial uses `char name[50]` and `new int[n]` everywhere. What would you change?"
+       ],
+       "trap": false
+      }
+     ],
+     "checks": [
+      {
+       "kind": "concept",
+       "prompt": "Which statement about C++ is true?",
+       "code": null,
+       "options": [
+        "It compiles to native machine code before it runs",
+        "It always runs inside a virtual machine like the JVM",
+        "It frees unused memory automatically with a garbage collector",
+        "It checks types only while the program runs"
+       ],
+       "answer": 0,
+       "why": "C++ is compiled ahead of time to native code and checks types at compile time. There's no GC and no VM."
+      },
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "unsigned int x = 0;\nx = x - 1;\nstd::cout << (x > 1000000u) << \"\\n\";",
+       "options": [
+        "1",
+        "0",
+        "-1",
+        "Error: CompileError"
+       ],
+       "answer": 0,
+       "why": "Unsigned arithmetic wraps around: 0 - 1 becomes the largest unsigned value, so the comparison is true and prints 1. (Signed overflow would be undefined.)"
+      },
+      {
+       "kind": "concept",
+       "prompt": "Which of these is undefined behaviour in C++?",
+       "code": null,
+       "options": [
+        "Overflowing a signed `int`",
+        "Overflowing an `unsigned int`",
+        "Dividing two `double`s that gives infinity",
+        "Comparing two pointers into the same array"
+       ],
+       "answer": 0,
+       "why": "Signed overflow is undefined; unsigned wraps by definition; floating-point division follows IEEE rules."
+      },
+      {
+       "kind": "scenario",
+       "prompt": "Your team builds a market-data handler that must react in microseconds, every time, with no pauses. Which property of C++ matters most here?",
+       "code": null,
+       "options": [
+        "No garbage collector, so there are no collection pauses",
+        "C++ code is shorter than Python code",
+        "C++ checks array bounds automatically",
+        "C++ programs start faster because they are interpreted"
+       ],
+       "answer": 0,
+       "why": "Deterministic latency is the point: with no GC, the program decides when memory work happens."
+      },
+      {
+       "kind": "concept",
+       "prompt": "Which version is usually said to start 'modern C++'?",
+       "code": null,
+       "options": [
+        "C++11",
+        "C++98",
+        "C++03",
+        "C++26"
+       ],
+       "answer": 0,
+       "why": "C++11 brought auto, lambdas, smart pointers, move semantics and range-for, which changed how C++ is written."
+      },
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "std::vector<int> v{3, 1, 2};\nstd::sort(v.begin(), v.end());\nfor (int x : v) std::cout << x;\nstd::cout << \"\\n\";",
+       "options": [
+        "123",
+        "312",
+        "321",
+        "Error: CompileError"
+       ],
+       "answer": 0,
+       "why": "`std::sort` sorts ascending; the range-for prints each element."
+      },
+      {
+       "kind": "review",
+       "prompt": "An AI wrote this to read the last score. What's wrong?",
+       "code": "int scores[3] = {70, 85, 90};\nint last = scores[3];\nstd::cout << last << \"\\n\";",
+       "options": [
+        "Line 2: index 3 is past the end; reading it is undefined behaviour",
+        "Line 1: arrays need `new`",
+        "Line 3: `std::cout` can't print an int",
+        "Nothing is wrong"
+       ],
+       "answer": 0,
+       "why": "Valid indices are 0 to 2. C++ doesn't check; reading `scores[3]` is undefined and may print garbage or crash."
+      },
+      {
+       "kind": "scenario",
+       "prompt": "A tutorial you found teaches C++ with `char name[50]`, `strcpy` and `new`/`delete` everywhere. What should you take from it?",
+       "code": null,
+       "options": [
+        "It teaches 1990s style; prefer std::string, std::vector and smart pointers",
+        "It's the fastest style, so copy it",
+        "These features were removed in C++20",
+        "It's fine as long as you compile with -O2"
+       ],
+       "answer": 0,
+       "why": "Those features still exist, but modern C++ uses std::string, containers and RAII so memory is managed for you."
+      },
+      {
+       "kind": "fill",
+       "prompt": "Fill in the blank so the program prints `6`.",
+       "code": "std::vector<int> v{1, 2, 3};\nint total = 0;\nfor (int x : v) total ____ x;\nstd::cout << total << \"\\n\";",
+       "options": [
+        "+=",
+        "=",
+        "-=",
+        "*="
+       ],
+       "answer": 0,
+       "why": "`+=` adds each element to the running total: 1 + 2 + 3 = 6.",
+       "expect": "6"
+      },
+      {
+       "kind": "concept",
+       "prompt": "What does `std::vector` give you over a plain C array?",
+       "code": null,
+       "options": [
+        "It knows its size and can grow",
+        "It is always faster",
+        "It checks bounds on `[]`",
+        "It lives in a garbage-collected heap"
+       ],
+       "answer": 0,
+       "why": "A vector tracks size and grows as needed. `[]` is still unchecked (use `.at()` for checks), and it is not garbage collected."
+      },
+      {
+       "kind": "order",
+       "prompt": "Put the lines in order so the program prints `C++20`.",
+       "code": null,
+       "options": [
+        "#include <iostream>",
+        "int main() {",
+        "    std::cout << \"C++\" << 20 << \"\\n\";",
+        "    return 0;",
+        "}"
+       ],
+       "answer": 0,
+       "why": "Includes first, then `main`, its body, and the closing brace.",
+       "expect": "C++20"
+      }
+     ],
+     "skill": null,
+     "docs": null,
+     "hook": {
+      "picture": "C++ is a race car with no automatic gearbox and no traction control. In the right hands it is the fastest thing on the track; one careless move and it spins. Modern C++ adds the safety features back without slowing the car.",
+      "remember": "C++ gives you speed and control; your job is to manage lifetimes safely."
+     },
+     "media": []
+    },
+    {
+     "id": "cpp-start-toolchain",
+     "title": "From source file to running program",
+     "tier": "core",
+     "yield": 3,
+     "briefMin": 4,
+     "deepMin": 15,
+     "covers": [
+      "Preprocessor, compiler, assembler, linker: the four steps",
+      "Translation units, header files and #include",
+      "Object files and linking; 'undefined reference' vs compile errors",
+      "g++ and clang++ command lines: -std=c++20, -O2, -Wall -Wextra, -g",
+      "Warnings are bugs waiting",
+      "Compiler Explorer to see generated code"
+     ],
+     "brief": "- Building is four steps: the **preprocessor** pastes in `#include`s and expands macros, the **compiler** turns each `.cpp` into assembly, the **assembler** makes an **object file** (`.o`), and the **linker** joins object files and libraries into one executable.\n- Each `.cpp` file is compiled alone as a **translation unit**. Headers (`.h`/`.hpp`) share declarations between them.\n- A **compile error** means the code in one file is wrong. An **\"undefined reference\"** is a **link error**: something was declared but its definition was never compiled in.\n- A good everyday command: `g++ -std=c++20 -O2 -Wall -Wextra -o app main.cpp`. Add `-g` for debugging, `-fsanitize=address,undefined` to catch memory bugs.\n- Treat warnings as errors in waiting; many point at real bugs.\n- **Trap:** putting a function's *definition* in a header included by two `.cpp` files gives \"multiple definition\" at link time unless it's `inline`.",
+     "deep": "### The four steps\nWhen you run `g++ main.cpp -o app`, four programs run in a row:\n\n1. **Preprocessor.** Handles lines starting with `#`. `#include <vector>` is replaced by the whole text of that header; `#define` macros are expanded; `#ifdef` blocks are kept or dropped. The output is one big file of plain C++.\n2. **Compiler.** Parses that file, checks types, optimises, and produces assembly for your CPU. Type errors and syntax errors come from here.\n3. **Assembler.** Turns assembly into machine code in an **object file** (`main.o`). It has holes where it calls functions defined elsewhere.\n4. **Linker.** Takes all object files and libraries, fills each hole with the address of the real function, and writes the executable.\n\nYou can stop after each step: `-E` (preprocess only), `-S` (assembly), `-c` (object file).\n\n### Translation units and headers\nEvery `.cpp` is compiled on its own, knowing nothing about the others. To call a function from another file, the compiler only needs its **declaration**; the **definition** can live elsewhere. Headers carry declarations:\n\n```cpp\n// math.hpp\n#pragma once\nint square(int x);          // declaration\n\n// math.cpp\n#include \"math.hpp\"\nint square(int x) { return x * x; }   // definition\n\n// main.cpp\n#include <iostream>\n#include \"math.hpp\"\nint main() { std::cout << square(7) << \"\\n\"; }\n```\n\nBuild with `g++ main.cpp math.cpp -o app`, or separately with `g++ -c main.cpp`, `g++ -c math.cpp`, `g++ main.o math.o -o app`. Separate compilation is why big projects rebuild only the files that changed.\n\n### Reading errors\n- `error: 'sqaure' was not declared in this scope` is a **compile** error: a typo or a missing `#include`.\n- `undefined reference to 'square(int)'` is a **link** error: you declared it but didn't compile `math.cpp` in, or the signatures differ.\n- `multiple definition of 'square'` is a link error too: a non-inline definition in a header got compiled into two object files.\n\nRead the **first** error; later ones are often caused by it.\n\n### Flags worth knowing\n- `-std=c++20` picks the language version.\n- `-O0` (default) for debugging, `-O2` for real builds, `-O3` for aggressive optimisation.\n- `-Wall -Wextra` turn on the useful warnings; `-Werror` makes them errors in CI.\n- `-g` keeps debug information for gdb.\n- `-fsanitize=address,undefined` adds run-time checks for memory bugs and undefined behaviour.\n\n### See what the compiler made\nCompiler Explorer (godbolt.org) shows the assembly for any snippet side by side. It's the fastest way to settle \"is this really free?\" questions, which interviewers at performance-focused firms love.\n\nUse it when: an error message mentions \"undefined reference\", a build is slow, or you need to prove what an abstraction costs.",
+     "interview": [
+      {
+       "q": "What happens when you compile a C++ program?",
+       "a": "The preprocessor expands includes and macros, the compiler turns each translation unit into assembly and then the assembler into object files, and the linker combines object files and libraries into an executable, resolving each symbol to its definition.",
+       "twists": [
+        "Which step reports 'undefined reference to foo()'?",
+        "Which step expands `#define MAX 10`?"
+       ],
+       "trap": false
+      },
+      {
+       "q": "What's the difference between a declaration and a definition?",
+       "a": "A declaration says a name exists and its type (`int square(int);`). A definition creates it: a function body or the storage of a variable. A name can be declared many times but defined only once in the program (the one definition rule).",
+       "twists": [
+        "Why can a header contain `int square(int);` but not `int square(int x) { return x*x; }` without `inline`?"
+       ],
+       "trap": true
+      },
+      {
+       "q": "Why are C++ builds split into object files?",
+       "a": "So each translation unit compiles independently and only changed files are rebuilt; the linker then joins them. It also allows linking prebuilt libraries without their source.",
+       "twists": [
+        "You change one header included by 200 files. Why does the whole project rebuild?"
+       ],
+       "trap": false
+      },
+      {
+       "q": "Which compiler flags do you use day to day?",
+       "a": "`-std=c++20` for the language version, `-Wall -Wextra` for warnings, `-O2` for release builds, `-g` for debugging, and `-fsanitize=address,undefined` while testing to catch memory errors and undefined behaviour.",
+       "twists": [
+        "What does -O2 change that could make a bug appear only in release builds?"
+       ],
+       "trap": false
+      }
+     ],
+     "checks": [
+      {
+       "kind": "concept",
+       "prompt": "You get `undefined reference to 'parse(std::string)'`. Which step failed?",
+       "code": null,
+       "options": [
+        "The linker: a definition of parse was never compiled in",
+        "The preprocessor: a header is missing",
+        "The compiler: parse has a syntax error",
+        "The program at run time"
+       ],
+       "answer": 0,
+       "why": "'Undefined reference' is a link error. The declaration was seen, but no object file had the definition."
+      },
+      {
+       "kind": "concept",
+       "prompt": "What does the preprocessor do with `#include <vector>`?",
+       "code": null,
+       "options": [
+        "Pastes the header's text into the file",
+        "Links the vector library",
+        "Downloads the vector package",
+        "Compiles vector.cpp separately"
+       ],
+       "answer": 0,
+       "why": "Includes are textual: the header's contents are copied in before compilation."
+      },
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "#define SQUARE(x) x * x\nstd::cout << SQUARE(1 + 2) << \"\\n\";",
+       "options": [
+        "5",
+        "9",
+        "3",
+        "Error: CompileError"
+       ],
+       "answer": 0,
+       "why": "Macros paste text: `1 + 2 * 1 + 2` is 5, not 9. This is why macros need parentheses, or better, a constexpr function."
+      },
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "#include <iostream>\nconstexpr int square(int x) { return x * x; }\nint main() {\n    std::cout << square(1 + 2) << \"\\n\";\n}",
+       "options": [
+        "9",
+        "5",
+        "3",
+        "Error: CompileError"
+       ],
+       "answer": 0,
+       "why": "A function gets its argument as a value: square(3) is 9. Functions don't have the macro's paste problem."
+      },
+      {
+       "kind": "scenario",
+       "prompt": "You put `int helper() { return 42; }` in `util.hpp` and include it from `a.cpp` and `b.cpp`. The build fails at the very end. Why?",
+       "code": null,
+       "options": [
+        "The function is defined in two object files: a multiple-definition link error",
+        "Headers can't contain functions at all",
+        "`helper` needs to be declared static in main",
+        "You forgot -std=c++20"
+       ],
+       "answer": 0,
+       "why": "Each .cpp gets its own copy of the definition. Mark it `inline` or move the body to a single .cpp."
+      },
+      {
+       "kind": "concept",
+       "prompt": "Which flag set is a good default while learning?",
+       "code": null,
+       "options": [
+        "-std=c++20 -Wall -Wextra -g",
+        "-O3 -w",
+        "-std=c++98",
+        "-fpermissive"
+       ],
+       "answer": 0,
+       "why": "Warnings on, debug info on, a modern standard. -w hides warnings and -fpermissive accepts broken code."
+      },
+      {
+       "kind": "review",
+       "prompt": "An AI says this header is fine to include everywhere. What's the problem?",
+       "code": "// config.hpp\nint retries = 3;\nint timeout_ms() { return 500; }",
+       "options": [
+        "Both a variable and a function are defined in a header: two .cpp files including it break the link",
+        "Headers can't declare ints",
+        "500 must be a constexpr",
+        "Nothing is wrong"
+       ],
+       "answer": 0,
+       "why": "Definitions in headers need `inline` (or `constexpr`/`static`) to avoid multiple definitions."
+      },
+      {
+       "kind": "concept",
+       "prompt": "Which g++ flag stops after making an object file, without linking?",
+       "code": null,
+       "options": [
+        "-c",
+        "-E",
+        "-S",
+        "-g"
+       ],
+       "answer": 0,
+       "why": "`-c` compiles and assembles but doesn't link. `-E` stops after preprocessing, `-S` after making assembly, `-g` adds debug info."
+      },
+      {
+       "kind": "scenario",
+       "prompt": "The program prints the right answer when built with -O0 but a wrong one with -O2. What do you try first?",
+       "code": null,
+       "options": [
+        "Rebuild with -fsanitize=address,undefined and run the failing input",
+        "Ship the -O0 build",
+        "Report a compiler bug",
+        "Add more print statements until it works"
+       ],
+       "answer": 0,
+       "why": "Optimisation-dependent bugs are usually undefined behaviour in your code. Sanitizers find most of them fast."
+      },
+      {
+       "kind": "concept",
+       "prompt": "Why are object files linked instead of compiling the whole project as one file?",
+       "code": null,
+       "options": [
+        "Only changed files need recompiling, which keeps big builds fast",
+        "Linking makes code run faster than compiling",
+        "C++ forbids more than one function per file",
+        "Object files are portable across CPUs"
+       ],
+       "answer": 0,
+       "why": "Separate compilation is about build speed and reusing libraries."
+      },
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "#include <iostream>\nint twice(int x);\nint main() { std::cout << twice(21) << \"\\n\"; }\nint twice(int x) { return 2 * x; }",
+       "options": [
+        "42",
+        "21",
+        "Error: CompileError",
+        "0"
+       ],
+       "answer": 0,
+       "why": "The declaration above `main` is enough to call it; the definition later in the same file is linked in."
+      }
+     ],
+     "skill": null,
+     "docs": null,
+     "hook": {
+      "picture": "Building C++ is a kitchen line: the prep cook (preprocessor) chops and pastes in recipes, the chef (compiler) cooks each dish on its own, and the waiter (linker) puts every dish on one tray. 'Undefined reference' is the waiter finding a dish nobody cooked.",
+      "remember": "Compile errors are inside one file; 'undefined reference' means a definition never got linked in."
+     },
+     "media": [
+      {
+       "kind": "diagram",
+       "title": "From main.cpp to a program",
+       "caption": "Each .cpp file is preprocessed and compiled on its own into an object file; the linker joins them with libraries. Compile errors come from the middle steps, 'undefined reference' from the linker.",
+       "boxes": [
+        {
+         "id": "src",
+         "label": "main.cpp",
+         "sub": "your source",
+         "col": 0,
+         "row": 0,
+         "tone": "name"
+        },
+        {
+         "id": "pre",
+         "label": "preprocessor",
+         "sub": "#include, #define",
+         "col": 1,
+         "row": 0,
+         "tone": "plain"
+        },
+        {
+         "id": "cc",
+         "label": "compiler",
+         "sub": "types, optimise",
+         "col": 2,
+         "row": 0,
+         "tone": "plain"
+        },
+        {
+         "id": "obj",
+         "label": "main.o",
+         "sub": "object file",
+         "col": 3,
+         "row": 0,
+         "tone": "object"
+        },
+        {
+         "id": "src2",
+         "label": "math.cpp",
+         "sub": "another file",
+         "col": 0,
+         "row": 1,
+         "tone": "name"
+        },
+        {
+         "id": "obj2",
+         "label": "math.o",
+         "sub": "object file",
+         "col": 3,
+         "row": 1,
+         "tone": "object"
+        },
+        {
+         "id": "lib",
+         "label": "libstdc++",
+         "sub": "standard library",
+         "col": 3,
+         "row": 2,
+         "tone": "muted"
+        },
+        {
+         "id": "ld",
+         "label": "linker",
+         "sub": "resolves symbols",
+         "col": 4,
+         "row": 1,
+         "tone": "accent"
+        },
+        {
+         "id": "exe",
+         "label": "app",
+         "sub": "the executable",
+         "col": 4,
+         "row": 2,
+         "tone": "accent"
+        }
+       ],
+       "arrows": [
+        {
+         "from": "src",
+         "to": "pre",
+         "label": null,
+         "dashed": false
+        },
+        {
+         "from": "pre",
+         "to": "cc",
+         "label": null,
+         "dashed": false
+        },
+        {
+         "from": "cc",
+         "to": "obj",
+         "label": null,
+         "dashed": false
+        },
+        {
+         "from": "src2",
+         "to": "obj2",
+         "label": "same steps",
+         "dashed": true
+        },
+        {
+         "from": "obj",
+         "to": "ld",
+         "label": null,
+         "dashed": false
+        },
+        {
+         "from": "obj2",
+         "to": "ld",
+         "label": null,
+         "dashed": false
+        },
+        {
+         "from": "lib",
+         "to": "ld",
+         "label": null,
+         "dashed": false
+        },
+        {
+         "from": "ld",
+         "to": "exe",
+         "label": null,
+         "dashed": false
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "cpp-start-first-program",
+     "title": "Your first program: main, output and input",
+     "tier": "core",
+     "yield": 3,
+     "briefMin": 4,
+     "deepMin": 15,
+     "covers": [
+      "int main() and its return value",
+      "std::cout, std::cin, std::endl vs \"\\n\"",
+      "Namespaces and std::; why `using namespace std;` is avoided in headers",
+      "Reading numbers and whole lines (std::getline) and the leftover-newline trap",
+      "Formatting output: std::setw, std::setprecision, C++20 std::format",
+      "Fast input for big data: ios::sync_with_stdio(false), cin.tie(nullptr)"
+     ],
+     "brief": "- Every program starts at `int main()`. Returning `0` means success; reaching the end of `main` returns 0 for you.\n- Print with `std::cout << \"Total: \" << n << \"\\n\";` and read with `std::cin >> n;`.\n- `std::endl` prints a newline **and flushes** the stream, which is slow in loops. Prefer `\"\\n\"`.\n- `std::` is the standard library's **namespace**. `using namespace std;` is fine in a small `.cpp` or a contest, never in a header.\n- `std::cin >> x` stops at whitespace. For a whole line use `std::getline(std::cin, line)`. After `cin >> n`, the newline is still waiting, so a following `getline` reads an empty line.\n- Format with `std::setprecision(2) << std::fixed` from `<iomanip>`, or C++20 `std::format(\"{:.2f}\", x)`.\n- For huge inputs add `std::ios::sync_with_stdio(false); std::cin.tie(nullptr);` at the start of `main`.\n- **Trap:** mixing `cin >> n` and `getline` without skipping the leftover newline.",
+     "deep": "### The smallest real program\n```cpp\n#include <iostream>\n\nint main() {\n    std::cout << \"Hello, C++\\n\";\n    return 0;\n}\n```\n\n`#include <iostream>` brings in the stream objects. `main` is where the operating system starts your program; its `int` return value is the exit status (0 means success, anything else is an error code a script can check). In `main` only, falling off the end returns 0.\n\n### Output\n`std::cout` is the standard output stream; `<<` pushes values into it, left to right, and works for numbers, strings and characters:\n\n```cpp\nint apples = 3;\ndouble price = 12.5;\nstd::cout << apples << \" apples cost \" << apples * price << \"\\n\";   // 3 apples cost 37.5\n```\n\n`std::endl` writes `'\\n'` and then **flushes**, forcing the buffered text out to the terminal or file. Flushing thousands of times is a classic reason a contest solution gets \"time limit exceeded\". Use `\"\\n\"` and let the stream flush when it needs to. `std::cerr` is the error stream and is unbuffered.\n\n### Namespaces\nEverything in the standard library lives in the namespace `std`, so its names don't clash with yours. You can write `std::cout` each time, or `using namespace std;` to drop the prefix. In a header that line leaks into every file that includes it, which can cause confusing clashes, so keep it to small `.cpp` files and contest code. A middle ground is `using std::cout;`.\n\n### Input\n`std::cin >> x` skips leading whitespace and reads one value of `x`'s type. It stops at the next space or newline, so reading a name like \"Asha Rao\" into a `std::string` gives only \"Asha\".\n\n```cpp\nint age;\nstd::string name;\nstd::cin >> age;              // input: 21⏎Asha Rao⏎\nstd::getline(std::cin, name); // reads \"\" : the ⏎ after 21 was still waiting\n```\n\nFix it by discarding the rest of the line first: `std::cin >> std::ws;` (skip whitespace) or `std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\\n');`. Check that reading worked with `if (!(std::cin >> age))`.\n\n### Formatting\nFrom `<iomanip>`: `std::fixed << std::setprecision(2)` prints `3.14159` as `3.14`; `std::setw(5)` pads the next value to width 5. C++20 adds `std::format` from `<format>`, which works like Python's f-strings:\n\n```cpp\nstd::cout << std::format(\"{} scored {:.1f}%\\n\", \"Ravi\", 87.456);  // Ravi scored 87.5%\n```\n\nC++23 adds `std::print`, which formats and prints in one call.\n\n### Fast I/O\nBy default C++ streams stay in sync with C's `printf`/`scanf` and flush `cout` before every `cin` read. For a million numbers that costs a lot. Two lines at the start of `main` remove it:\n\n```cpp\nstd::ios::sync_with_stdio(false);\nstd::cin.tie(nullptr);\n```\n\nAfter this, don't mix `printf` and `cout` in the same program.\n\nUse it when: every program. Default to `\"\\n\"`, check input succeeded, and add the fast-I/O lines whenever input can be large.",
+     "interview": [
+      {
+       "q": "What's the difference between `std::endl` and `\"\\n\"`?",
+       "a": "Both end the line, but `std::endl` also flushes the stream. Flushing on every line is slow when output is large, so `\"\\n\"` is preferred; flush explicitly only when the output must appear immediately.",
+       "twists": [
+        "A solution printing 10⁶ lines with endl gets TLE. What one change likely fixes it?"
+       ],
+       "trap": false
+      },
+      {
+       "q": "Why is `using namespace std;` discouraged?",
+       "a": "It pulls every standard name into the current scope, risking clashes (your `count`, `distance` or `data` vs the library's) and, in a header, forces that on every file that includes it.",
+       "twists": [
+        "Is it acceptable in a contest solution? In a header file?"
+       ],
+       "trap": true
+      },
+      {
+       "q": "Why does `getline` return an empty string after `cin >> n`?",
+       "a": "`cin >> n` leaves the newline that followed the number in the buffer, and `getline` reads up to that newline, giving an empty line. Skip it with `cin >> std::ws` or `cin.ignore(...)` first.",
+       "twists": [
+        "The user types `5` then `Ravi Kumar`. Write the two lines that read both correctly."
+       ],
+       "trap": false
+      },
+      {
+       "q": "What do `sync_with_stdio(false)` and `cin.tie(nullptr)` do?",
+       "a": "The first stops C++ streams syncing with C stdio, removing a lot of overhead; the second stops `cin` flushing `cout` before each read. Together they make stream I/O fast enough for large inputs, as long as you don't mix C and C++ I/O.",
+       "twists": [
+        "After adding them, output from printf and cout appears out of order. Why?"
+       ],
+       "trap": false
+      },
+      {
+       "q": "What does `main`'s return value mean?",
+       "a": "It's the process exit status: 0 for success, non-zero for failure, which shells and CI scripts check. Reaching the end of `main` without a return gives 0.",
+       "twists": [
+        "What exit status does a program have that ends `main` without `return`?"
+       ],
+       "trap": false
+      }
+     ],
+     "checks": [
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "int a = 7, b = 2;\nstd::cout << a / b << \" \" << a % b << \"\\n\";",
+       "options": [
+        "3 1",
+        "3.5 1",
+        "3 0",
+        "4 1"
+       ],
+       "answer": 0,
+       "why": "Integer division drops the fraction: 7 / 2 is 3, remainder 1."
+      },
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "std::cout << std::fixed << std::setprecision(2) << 3.14159 << \"\\n\";",
+       "options": [
+        "3.14",
+        "3.1",
+        "3.14159",
+        "3.142"
+       ],
+       "answer": 0,
+       "why": "`fixed` with precision 2 means exactly two digits after the point."
+      },
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "std::istringstream in(\"21\\nAsha Rao\\n\");\nint age;\nstd::string name;\nin >> age;\nstd::getline(in, name);\nstd::cout << \"[\" << name << \"]\\n\";",
+       "options": [
+        "[]",
+        "[Asha Rao]",
+        "[Asha]",
+        "[21]"
+       ],
+       "answer": 0,
+       "why": "The newline after 21 is still in the stream, so getline reads an empty line."
+      },
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "std::istringstream in(\"21\\nAsha Rao\\n\");\nint age;\nstd::string name;\nin >> age >> std::ws;\nstd::getline(in, name);\nstd::cout << \"[\" << name << \"]\\n\";",
+       "options": [
+        "[Asha Rao]",
+        "[]",
+        "[Asha]",
+        "[ Asha Rao]"
+       ],
+       "answer": 0,
+       "why": "`std::ws` skips the leftover whitespace, so getline reads the whole next line."
+      },
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "std::istringstream in(\"Asha Rao\");\nstd::string name;\nin >> name;\nstd::cout << name << \"\\n\";",
+       "options": [
+        "Asha",
+        "Asha Rao",
+        "Rao",
+        "Error: CompileError"
+       ],
+       "answer": 0,
+       "why": "`>>` into a string stops at the first whitespace."
+      },
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "std::cout << std::format(\"{} scored {:.1f}\", \"Ravi\", 87.456) << \"\\n\";",
+       "options": [
+        "Ravi scored 87.5",
+        "Ravi scored 87.4",
+        "Ravi scored 87.456",
+        "{} scored {:.1f}"
+       ],
+       "answer": 0,
+       "why": "`{:.1f}` rounds to one decimal place: 87.456 becomes 87.5."
+      },
+      {
+       "kind": "review",
+       "prompt": "An AI wrote this to print a million numbers fast. Why does it time out?",
+       "code": "int main() {\n    for (int i = 0; i < 1000000; i++)\n        std::cout << i << std::endl;\n}",
+       "options": [
+        "Line 3: `std::endl` flushes on every line; use \"\\n\" (and fast I/O)",
+        "Line 2: `int` can't hold 1000000",
+        "Line 1: main must return a value",
+        "Nothing; this is as fast as C++ gets"
+       ],
+       "answer": 0,
+       "why": "A million flushes is a million trips to the OS. `\"\\n\"` keeps the output buffered."
+      },
+      {
+       "kind": "scenario",
+       "prompt": "A file `scores.txt` has 2 million numbers. Your C++ reader with `cin >>` is slower than your friend's. What do you add first?",
+       "code": null,
+       "options": [
+        "`std::ios::sync_with_stdio(false); std::cin.tie(nullptr);` at the start of main",
+        "`using namespace std;`",
+        "`std::endl` after each read",
+        "A call to `system(\"pause\")`"
+       ],
+       "answer": 0,
+       "why": "Unsyncing from C stdio and untying cin from cout is the standard fix for slow stream input."
+      },
+      {
+       "kind": "concept",
+       "prompt": "Where is `using namespace std;` a bad idea?",
+       "code": null,
+       "options": [
+        "In a header file",
+        "In a short contest solution",
+        "Inside a function body in a .cpp",
+        "In a test file"
+       ],
+       "answer": 0,
+       "why": "A header passes the using-directive to every includer, causing name clashes far away."
+      },
+      {
+       "kind": "fill",
+       "prompt": "Fill in the blank so the program prints `5 items`.",
+       "code": "int n = 5;\nstd::cout << n ____ \" items\\n\";",
+       "options": [
+        "<<",
+        ">>",
+        "+",
+        ","
+       ],
+       "answer": 0,
+       "why": "`<<` inserts into an output stream; `>>` is for input.",
+       "expect": "5 items"
+      },
+      {
+       "kind": "order",
+       "prompt": "Put the lines in order: read two numbers from the stream and print their sum (prints `30`).",
+       "code": null,
+       "options": [
+        "std::istringstream in(\"10 20\");",
+        "int a, b;",
+        "in >> a >> b;",
+        "std::cout << a + b << \"\\n\";"
+       ],
+       "answer": 0,
+       "why": "Create the stream, declare the variables, read into them, then print.",
+       "expect": "30"
+      },
+      {
+       "kind": "concept",
+       "prompt": "What does a non-zero return from `main` usually mean?",
+       "code": null,
+       "options": [
+        "The program failed; scripts can check it",
+        "The program printed something",
+        "The program used too much memory",
+        "Nothing; it is ignored"
+       ],
+       "answer": 0,
+       "why": "The return value is the exit status. Shells, CI and scripts treat non-zero as failure."
+      }
+     ],
+     "skill": null,
+     "docs": null,
+     "hook": {
+      "picture": "`cin >>` is a cashier who takes one item at a time and stops at every gap. `getline` takes the whole basket up to the end of the line, even if the basket is empty because the last customer left their bag (the newline) behind.",
+      "remember": "Use \"\\n\" not endl, and skip the leftover newline before getline."
+     },
+     "media": []
+    },
+    {
+     "id": "cpp-start-types-intro",
+     "title": "Variables and the built-in types",
+     "tier": "core",
+     "yield": 3,
+     "briefMin": 4,
+     "deepMin": 16,
+     "covers": [
+      "int, long long, double, char, bool and their usual sizes",
+      "Signed vs unsigned and the mixed-comparison trap",
+      "Initialisation forms: =, (), {} and narrowing checks with braces",
+      "auto and when it helps",
+      "Integer overflow: undefined for signed, wraps for unsigned",
+      "Integer division and casting to double"
+     ],
+     "brief": "- Common types: `int` (usually 32-bit, about ±2.1×10⁹), `long long` (64-bit, about ±9.2×10¹⁸), `double` (64-bit floating point), `char` (1 byte), `bool`.\n- Exact sizes are platform-dependent; use `<cstdint>` types like `int64_t` when it matters.\n- `unsigned` types can't be negative and **wrap around**; `signed` overflow is **undefined behaviour**.\n- Comparing signed with unsigned converts the signed one: `-1 < 1u` is **false**.\n- Prefer brace initialisation `int x{3.7};`: it refuses narrowing (compile error), while `int x = 3.7;` silently gives 3.\n- `auto x = expr;` takes the type of `expr`. `auto big = 10'000'000'000;` is a `long`/`long long`; `auto n = 5;` is an `int`.\n- `7 / 2` is `3`. Cast first for a real answer: `7.0 / 2` or `static_cast<double>(a) / b`.\n- **Trap:** `int a = 100000, b = 100000; long long c = a * b;` overflows before the assignment, because `a * b` is computed as `int`.",
+     "deep": "### The built-in types\n- `bool`: 1 byte, `true` or `false`.\n- `char`: 1 byte, a character or a small integer.\n- `int`: usually 4 bytes, about -2.1×10⁹ to 2.1×10⁹.\n- `long long`: 8 bytes, about ±9.2×10¹⁸.\n- `double`: 8 bytes, about 15-16 significant digits.\n\nThe standard only fixes minimums (`int` is at least 16 bits), so when a size matters, use `int32_t`, `int64_t`, `uint8_t` from `<cstdint>`. `sizeof(x)` tells you the size in bytes on your platform.\n\n### Signed, unsigned and wraparound\nAn `unsigned int` holds 0 to about 4.29×10⁹ and **wraps**: `0u - 1` is 4294967295. A signed `int` that overflows is **undefined behaviour**: the compiler may assume it never happens.\n\nThe nasty part is mixed arithmetic. When a signed and an unsigned value meet, the signed one is converted to unsigned:\n\n```cpp\nstd::vector<int> v;                // empty\nfor (int i = 0; i < v.size() - 1; i++) { ... }   // v.size() - 1 wraps to a huge number\n```\n\n`v.size()` is unsigned (`size_t`), so `0 - 1` becomes about 1.8×10¹⁹ and the loop reads memory that doesn't exist. Write `i + 1 < v.size()` or cast the size to a signed type. Compiling with `-Wall -Wextra` warns about signed/unsigned comparisons.\n\n### Initialisation\nC++ has several ways to give a variable its first value:\n\n```cpp\nint a = 3.7;    // copy-init: silently becomes 3\nint b(3.7);     // direct-init: also 3\nint c{3.7};     // brace-init: compile error, narrowing\nint d{};        // value-init: 0\nint e;          // uninitialised: reading it is undefined\n```\n\nBraces catch accidental narrowing, so many style guides prefer them. A local variable without an initialiser holds garbage; always initialise.\n\n### auto\n`auto` deduces the type from the initialiser. It removes noise (`auto it = scores.begin();`) and prevents silent conversions (`auto total = price * qty;` keeps the real type). But it follows the literal: `auto n = 5;` is an `int`, and `auto x = 0;` used later for big sums will overflow. Use `auto total = 0LL;` or say the type.\n\n### Overflow before assignment\n```cpp\nint a = 100000, b = 100000;\nlong long wrong = a * b;                       // int * int overflows first: undefined\nlong long right = 1LL * a * b;                 // 10000000000\n```\n\nThe type of `a * b` is decided by `a` and `b`, not by where you store it. In contests this single bug costs more points than almost anything else, which is why many people use `long long` by default for sums and products.\n\n### Integer division\n`7 / 2` is `3` and `-7 / 2` is `-3` (division truncates towards zero). `%` keeps the sign of the left side: `-7 % 3` is `-1`. For a real result convert one side first: `static_cast<double>(7) / 2` is `3.5`. `static_cast<double>(7 / 2)` is `3.0`, because the division already happened.\n\nUse it when: picking a type for every variable. Default to `int` for small counts, `long long` for sums, products and ids, `double` for measurements, and initialise everything.",
+     "interview": [
+      {
+       "q": "Why can `-1 < 1u` be false?",
+       "a": "In a comparison between signed and unsigned of the same rank, the signed value is converted to unsigned. -1 becomes the largest unsigned value, which is greater than 1.",
+       "twists": [
+        "Why does `for (int i = 0; i < v.size() - 1; ++i)` crash on an empty vector?",
+        "What warning flag catches this?"
+       ],
+       "trap": true
+      },
+      {
+       "q": "Is integer overflow undefined behaviour?",
+       "a": "Signed overflow is undefined; unsigned overflow is defined and wraps modulo 2ⁿ. Because signed overflow is undefined, compilers can optimise assuming it never happens.",
+       "twists": [
+        "`long long x = a * b;` with two ints that multiply past 2³¹. Is the result safe?"
+       ],
+       "trap": true
+      },
+      {
+       "q": "Why prefer brace initialisation?",
+       "a": "`T x{value};` rejects narrowing conversions at compile time (like double to int), works for every type including aggregates and containers, and `T x{};` gives a zero/default value instead of garbage.",
+       "twists": [
+        "What does `int n{2.5};` do? And `int n = 2.5;`?"
+       ],
+       "trap": false
+      },
+      {
+       "q": "What's the range of `int` and when do you need `long long`?",
+       "a": "`int` is usually 32-bit, about ±2.1×10⁹. Anything that can exceed that (sums of many values, products, timestamps in ms, ids) needs `long long` (64-bit, about ±9.2×10¹⁸).",
+       "twists": [
+        "n ≤ 10⁵ and each value ≤ 10⁹. Can you store the sum in an int?"
+       ],
+       "trap": false
+      },
+      {
+       "q": "What does `auto` deduce for `auto x = 5;` and why might that matter?",
+       "a": "`int`, because 5 is an int literal. If `x` later accumulates large sums it overflows; write `auto x = 0LL;` or name the type.",
+       "twists": [
+        "What type is `auto y = 5 / 2.0;`?"
+       ],
+       "trap": false
+      }
+     ],
+     "checks": [
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "int a = 100000, b = 100000;\nlong long c = 1LL * a * b;\nstd::cout << c << \"\\n\";",
+       "options": [
+        "10000000000",
+        "1410065408",
+        "-727379968",
+        "Error: CompileError"
+       ],
+       "answer": 0,
+       "why": "`1LL *` makes the multiplication happen in long long, so there's no overflow."
+      },
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "std::cout << (-1 < 1u) << \"\\n\";",
+       "options": [
+        "0",
+        "1",
+        "-1",
+        "Error: CompileError"
+       ],
+       "answer": 0,
+       "why": "-1 is converted to unsigned and becomes huge, so the comparison is false (prints 0)."
+      },
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "std::cout << 7 / 2 << \" \" << -7 / 2 << \" \" << -7 % 3 << \"\\n\";",
+       "options": [
+        "3 -3 -1",
+        "3 -4 2",
+        "3.5 -3.5 -1",
+        "4 -3 1"
+       ],
+       "answer": 0,
+       "why": "Division truncates towards zero; % keeps the sign of the left operand."
+      },
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "int x = 7, y = 2;\nstd::cout << static_cast<double>(x) / y << \" \" << static_cast<double>(x / y) << \"\\n\";",
+       "options": [
+        "3.5 3",
+        "3.5 3.5",
+        "3 3",
+        "3 3.5"
+       ],
+       "answer": 0,
+       "why": "Casting before dividing gives 3.5; casting after gives 3 (shown as 3)."
+      },
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "std::cout << sizeof(char) << \" \" << sizeof(long long) << \"\\n\";",
+       "options": [
+        "1 8",
+        "1 4",
+        "2 8",
+        "4 8"
+       ],
+       "answer": 0,
+       "why": "char is always 1 byte; long long is 8 bytes on mainstream platforms."
+      },
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "int d{};\ndouble r{};\nstd::cout << d << \" \" << r << \"\\n\";",
+       "options": [
+        "0 0",
+        "garbage",
+        "Error: CompileError",
+        "1 1"
+       ],
+       "answer": 0,
+       "why": "Empty braces value-initialise to zero."
+      },
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "int n{2.5};\nstd::cout << n << \"\\n\";",
+       "options": [
+        "Error: CompileError",
+        "2",
+        "3",
+        "2.5"
+       ],
+       "answer": 0,
+       "why": "Brace initialisation refuses narrowing from double to int."
+      },
+      {
+       "kind": "review",
+       "prompt": "An AI wrote this to sum ages. On an empty vector it crashes. Which line is the bug?",
+       "code": "long long total = 0;\nfor (int i = 0; i <= ages.size() - 1; i++)\n    total += ages[i];",
+       "options": [
+        "Line 2: `ages.size() - 1` wraps to a huge unsigned number when the vector is empty",
+        "Line 1: total should be an int",
+        "Line 3: `+=` doesn't work on long long",
+        "Nothing is wrong"
+       ],
+       "answer": 0,
+       "why": "size() is unsigned. Use `i < ages.size()` or a range-for loop."
+      },
+      {
+       "kind": "scenario",
+       "prompt": "A contest says n ≤ 2·10⁵ and each a[i] ≤ 10⁹. You store the sum of all a[i] in an `int`. What happens on big tests?",
+       "code": null,
+       "options": [
+        "The sum can reach 2·10¹⁴ and overflow; use long long",
+        "It works because int is 64-bit",
+        "The compiler converts it to long long automatically",
+        "It throws an overflow exception"
+       ],
+       "answer": 0,
+       "why": "int tops out near 2.1·10⁹. Signed overflow is undefined and gives wrong answers."
+      },
+      {
+       "kind": "fill",
+       "prompt": "Fill in the type so the product fits.",
+       "code": "____ a = 3000000000LL;\nstd::cout << a * 2 << \"\\n\";",
+       "options": [
+        "long long",
+        "int",
+        "short",
+        "char"
+       ],
+       "answer": 0,
+       "why": "3·10⁹ doesn't fit in int; long long holds it and the product.",
+       "expect": "6000000000"
+      },
+      {
+       "kind": "concept",
+       "prompt": "What type does `auto x = 5 / 2.0;` give x?",
+       "code": null,
+       "options": [
+        "double",
+        "int",
+        "float",
+        "long"
+       ],
+       "answer": 0,
+       "why": "One operand is a double, so the result is double (2.5)."
+      },
+      {
+       "kind": "order",
+       "prompt": "Put the lines in order so it prints the average `2.5`.",
+       "code": null,
+       "options": [
+        "int total = 10;",
+        "int count = 4;",
+        "double avg = static_cast<double>(total) / count;",
+        "std::cout << avg << \"\\n\";"
+       ],
+       "answer": 0,
+       "why": "Declare the inputs, convert before dividing, then print.",
+       "expect": "2.5"
+      }
+     ],
+     "skill": null,
+     "docs": null,
+     "hook": {
+      "picture": "An unsigned counter is a car odometer: roll it back from 000000 and it shows 999999. A signed int that overflows is a speedometer that snaps: the standard says nothing about what you'll see.",
+      "remember": "Use long long for sums and products, and never compare signed with unsigned without thinking."
+     },
+     "media": [
+      {
+       "kind": "diagram",
+       "title": "Signed overflow vs unsigned wraparound",
+       "caption": "Unsigned values wrap from 0 to the maximum by definition. Signed overflow is undefined: the compiler may assume it never happens.",
+       "boxes": [
+        {
+         "id": "u0",
+         "label": "0u",
+         "sub": "unsigned",
+         "col": 0,
+         "row": 0,
+         "tone": "name"
+        },
+        {
+         "id": "umax",
+         "label": "4294967295u",
+         "sub": "0u - 1 wraps here",
+         "col": 2,
+         "row": 0,
+         "tone": "object"
+        },
+        {
+         "id": "smax",
+         "label": "INT_MAX",
+         "sub": "2147483647",
+         "col": 0,
+         "row": 1,
+         "tone": "name"
+        },
+        {
+         "id": "ub",
+         "label": "undefined",
+         "sub": "INT_MAX + 1",
+         "col": 2,
+         "row": 1,
+         "tone": "accent"
+        }
+       ],
+       "arrows": [
+        {
+         "from": "u0",
+         "to": "umax",
+         "label": "- 1",
+         "dashed": false
+        },
+        {
+         "from": "smax",
+         "to": "ub",
+         "label": "+ 1",
+         "dashed": true
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

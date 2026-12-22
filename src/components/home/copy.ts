@@ -192,10 +192,12 @@ const en = {
   growing: "Growing",
   tMlBody:
     "{n} topics: maths, NumPy, pandas, models, deep learning and LLM apps.",
-  tDsa: "DSA in Python",
+  tDsa: "DSA",
   practiceReady: "Practice ready",
   tDsaBody:
-    "Hands-on lessons on the patterns behind most coding rounds. Its full roadmap isn't written yet.",
+    "Hands-on lessons on the patterns behind most coding rounds, and a roadmap with code in Python, C++ and Java: {n} topics so far.",
+  beingWritten: "Being written",
+  tNewBody: "{blurb} {n} topics so far, more every week.",
   beforeStart: "Before you start",
   lookA: "Look around first,",
   lookB: "or find your level now.",
@@ -426,10 +428,12 @@ const hi: HomeCopy = {
   growing: "बढ़ रहा है",
   tMlBody:
     "{n} topics: maths, NumPy, pandas, models, deep learning और LLM apps।",
-  tDsa: "Python में DSA",
+  tDsa: "DSA",
   practiceReady: "Practice तैयार",
   tDsaBody:
-    "ज़्यादातर coding rounds के पीछे के patterns पर हाथ से करने वाले lessons। इसका पूरा roadmap अभी लिखा नहीं गया।",
+    "ज़्यादातर coding rounds के पीछे के patterns पर हाथ से करने वाले lessons, और Python, C++ व Java code वाला roadmap: अभी तक {n} topics।",
+  beingWritten: "लिखा जा रहा है",
+  tNewBody: "{blurb} अभी तक {n} topics, हर हफ़्ते और।",
   beforeStart: "शुरू करने से पहले",
   lookA: "पहले घूमकर देखें,",
   lookB: "या अभी अपना level जानें।",

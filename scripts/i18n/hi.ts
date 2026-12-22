@@ -62,7 +62,7 @@ function groups(): Group[] {
   return gs;
 }
 
-const BUCKETS = ["roadmap-python", "roadmap-ai-ml", "skills", "meta"];
+const BUCKETS = ["roadmap-python", "roadmap-ai-ml", "roadmap-dsa", "roadmap-cpp", "roadmap-java", "roadmap-cp", "skills", "meta"];
 
 function loadStore(bucket: string): Store {
   try {

@@ -17,11 +17,9 @@ interface Ran {
 /** One process with no server env (no secrets), its own temp dir, a time limit and capped output. */
 function exec(cmd: string, args: string[], cwd: string, stdin: string, timeoutMs: number): Promise<Ran> {
   return new Promise((resolve) => {
-    const child = spawn(cmd, args, {
-      cwd,
-      env: { PATH: process.env.PATH ?? "/usr/bin:/bin", HOME: cwd, LANG: "C.UTF-8" },
-      stdio: ["pipe", "pipe", "pipe"],
-    });
+    // Only these three variables: no server secrets reach the learner's program.
+    const env = { PATH: process.env.PATH ?? "/usr/bin:/bin", HOME: cwd, LANG: "C.UTF-8" } as unknown as NodeJS.ProcessEnv;
+    const child = spawn(cmd, args, { cwd, env });
     let stdout = "";
     let stderr = "";
     let timedOut = false;
@@ -32,11 +30,11 @@ function exec(cmd: string, args: string[], cwd: string, stdin: string, timeoutMs
       timedOut = true;
       child.kill("SIGKILL");
     }, timeoutMs);
-    child.on("error", (e) => {
+    child.on("error", (e: Error) => {
       clearTimeout(timer);
       resolve({ stdout, stderr: stderr + e.message, code: -1, timedOut });
     });
-    child.on("close", (code) => {
+    child.on("close", (code: number | null) => {
       clearTimeout(timer);
       resolve({ stdout, stderr, code: code ?? -1, timedOut });
     });

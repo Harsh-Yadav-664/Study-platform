@@ -23,6 +23,13 @@ jobs:
         with:
           python-version: "3.12"
 
+      # The C++ and Java roadmaps' checks are compiled and run at build time (g++ ships with the runner).
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
       - name: Install dependencies
         run: |
           npm ci
