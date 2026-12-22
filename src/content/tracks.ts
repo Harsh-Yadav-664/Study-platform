@@ -23,6 +23,8 @@ export interface TrackDef {
   roadmap: boolean;
   /** Hindi title and blurb, shown when the learner reads in Hindi */
   hi: { title: string; blurb: string };
+  /** Topics in content-src/roadmaps/<id>/OUTLINE.md, for a track still being written */
+  planned?: number;
   /** Skill paths that belong to this track, the main one first (it becomes the learner's path on focus) */
   paths: PathId[];
 }
@@ -46,6 +48,7 @@ export const TRACKS: TrackDef[] = [
   },
   {
     id: "dsa",
+    planned: 90,
     title: "DSA",
     blurb: "Every data structure and pattern coding rounds ask, startup to FAANG, with code in Python, C++ and Java.",
     roadmap: true,
@@ -57,6 +60,7 @@ export const TRACKS: TrackDef[] = [
   },
   {
     id: "cpp",
+    planned: 96,
     title: "C++",
     blurb: "From your first program to memory, RAII, templates, the STL inside out, concurrency and low-latency C++.",
     roadmap: true,
@@ -68,6 +72,7 @@ export const TRACKS: TrackDef[] = [
   },
   {
     id: "java",
+    planned: 90,
     title: "Java",
     blurb: "Core Java to the JVM, garbage collection, collections internals, concurrency and modern Java 21.",
     roadmap: true,
@@ -79,6 +84,7 @@ export const TRACKS: TrackDef[] = [
   },
   {
     id: "cp",
+    planned: 89,
     title: "Competitive programming",
     blurb: "Contest C++ from Div 3 to ICPC: number theory, DP, graphs, strings, range data structures and quant-style puzzles.",
     roadmap: true,

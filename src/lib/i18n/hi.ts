@@ -811,6 +811,7 @@ export const hi: Record<DictKey, string> = {
   "tk.titleEm": "जब चाहें बदलें।",
   "tk.intro": "आपका focus वह track है जिस पर Roadmap और Plan खुलते हैं। Today पर फिर भी आपके सारे plans दिखते हैं, और track बदलने पर हर track की progress वैसी ही रहती है।",
   "tk.focus": "आपका focus",
+  "tk.writing": "अभी लिखा जा रहा है: {m} में से {n} topics तैयार हैं।",
   "tk.rmDone": "{total} में से {done} roadmap topics पूरे",
   "tk.skills": "{total} में से {proven} practice skills साबित",
   "tk.plan": "Plan: {days} में से {left} दिन बाकी, रोज़ {min} मिनट।",

@@ -16,6 +16,8 @@ export function liveTracks() {
 }
 
 export interface TrackCard {
+  /** Topics planned in the outline while the track is still being written, else null */
+  planned: number | null;
   id: TrackId;
   title: string;
   blurb: string;
@@ -47,6 +49,7 @@ export async function getTracksView(userId: string): Promise<{ focus: TrackId; t
         blurb: t.blurb,
         focused: t.id === focus,
         canFocus: t.paths.length > 0,
+        planned: t.planned && topics.length < t.planned ? t.planned : null,
         roadmap: hasRoadmap(t.id) ? { done: topics.filter((x) => progress.get(x.id)?.completedAt).length, total: topics.length } : null,
         skills: { proven: skills.filter((s) => mastery[s.id]?.status === "known").length, total: skills.length },
         plan: plan ? { days: plan.days, minutesPerDay: plan.minutesPerDay, daysLeft: rs.planDaysLeft(plan) } : null,

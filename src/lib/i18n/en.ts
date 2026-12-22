@@ -810,6 +810,7 @@ export const en = {
   "tk.titleEm": "Switch whenever you like.",
   "tk.intro": "Your focus is the track that Roadmap and Plan open on. Today still shows every plan you've made, and your progress on each track stays put when you switch.",
   "tk.focus": "Your focus",
+  "tk.writing": "Being written: {n} of {m} topics are ready so far.",
   "tk.rmDone": "{done} of {total} roadmap topics done",
   "tk.skills": "{proven} of {total} practice skills proven",
   "tk.plan": "Plan: {left} of {days} days left, {min} min a day.",

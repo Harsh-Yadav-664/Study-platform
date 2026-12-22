@@ -30,6 +30,9 @@ async function TracksPageBody() {
               {t.focused && <span className="tag">{T("tk.focus")}</span>}
             </div>
             <p className="text-[15.5px] text-ink-2">{t.blurb}</p>
+            {t.planned && t.roadmap && (
+              <p className="text-[14.5px] text-red">{F("tk.writing", { n: t.roadmap.total, m: t.planned })}</p>
+            )}
 
             {t.roadmap && (
               <div>
