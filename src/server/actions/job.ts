@@ -1,6 +1,8 @@
 "use server";
 
 import { z } from "zod";
+import { contentLang } from "@/content/i18n/lang";
+import { t, tf } from "@/lib/i18n";
 import { allTopicsRaw, getTopic } from "@/content/roadmap";
 import { getSkill } from "@/content/registry";
 import { getTrack } from "@/content/tracks";
@@ -56,7 +58,9 @@ export async function analyzeJob(input: z.infer<typeof analyzeSchema>): Promise<
     if (!parsed.success) {
       const tooLong = parsed.error.issues.some((i) => i.code === "too_big");
       throw new ActionError(
-        tooLong ? `That's longer than ${JD_MAX_CHARS.toLocaleString("en-IN")} characters. Paste just the requirements part.` : "Paste a bit more of the job description.",
+        tooLong
+          ? tf(contentLang(), "job.tooLong", { n: JD_MAX_CHARS.toLocaleString("en-IN") })
+          : t(contentLang(), "job.tooShort"),
         "invalid"
       );
     }
@@ -74,10 +78,56 @@ export async function analyzeJob(input: z.infer<typeof analyzeSchema>): Promise<
         return s ? [{ id, title: s.title, status: status(id) }] : [];
       });
       const covered = topics.filter((t) => t.state !== "new").length + skills.filter((s) => s.status === "known").length;
-      return { id: m.id, label: m.label, hits: m.hits, topics, skills, covered, total: topics.length + skills.length };
+      return { id: m.id, label: areaLabel(m.id, m.label), hits: m.hits, topics, skills, covered, total: topics.length + skills.length };
     });
-    return { areas, pending: a.pending, untaught: a.untaught };
+    const loc = (u: { id: string; label: string; hits: string[] }) => ({ ...u, label: areaLabel(u.id, u.label) });
+    return { areas, pending: a.pending.map(loc), untaught: a.untaught.map(loc) };
   });
+}
+
+/** Area names in Hindi, by area id (the English is in src/lib/jd.ts). */
+const JD_LABEL_HI: Record<string, string> = {
+  "python-core": "Core Python",
+  oop: "Object-oriented design",
+  "python-advanced": "Advanced Python",
+  concurrency: "Async और concurrency",
+  testing: "Testing",
+  "code-quality": "Typing और code quality",
+  "web-apis": "Web APIs और backends",
+  packaging: "Environments और packaging",
+  scripting: "Scripting और automation",
+  performance: "Performance और debugging",
+  dsa: "Data structures और algorithms",
+  "coding-interviews": "Coding interviews",
+  databases: "Python से databases",
+  shipping: "Shipping: Docker, CI और deploys",
+  security: "Secure coding",
+  scraping: "Web scraping",
+  maths: "ML के लिए maths और statistics",
+  "data-wrangling": "NumPy और pandas",
+  eda: "Data को explore और visualise करना",
+  ml: "Machine learning models",
+  features: "Data prep और feature engineering",
+  evaluation: "Model evaluation",
+  "deep-learning": "Deep learning",
+  nlp: "NLP और transformers",
+  "llm-apps": "LLM apps, RAG और agents",
+  mlops: "MLOps और deployment",
+  sql: "Advanced SQL और data modelling",
+  nosql: "NoSQL stores",
+  containers: "Kubernetes और orchestration",
+  cloud: "Cloud platforms",
+  "big-data": "Big data और pipelines",
+  git: "Git और version control",
+  linux: "Linux और shell",
+  frontend: "Front-end web",
+  "other-languages": "दूसरी languages",
+  "system-design": "System design",
+  bi: "BI और spreadsheets",
+};
+
+function areaLabel(id: string, en: string): string {
+  return contentLang() === "hi" ? (JD_LABEL_HI[id] ?? en) : en;
 }
 
 const AREA_IDS = JD_AREAS.map((a) => a.id) as [string, ...string[]];
