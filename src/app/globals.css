@@ -32,9 +32,9 @@
   --color-code-inline: #ebe3d2;
   --color-backdrop: rgb(28 27 24 / 0.28);
   --color-sheet-shade: rgb(0 0 0 / 0.15);
-  --font-display: "Fraunces", Georgia, serif;
-  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --font-display: "Fraunces", "IBM Plex Sans Devanagari", Georgia, serif;
+  --font-sans: "IBM Plex Sans", "IBM Plex Sans Devanagari", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", "IBM Plex Sans Devanagari", ui-monospace, Menlo, monospace;
 }
 
 :root {
@@ -819,4 +819,13 @@ html[lang^="hi"] .hi-plain {
 .theme-switching,
 .theme-switching * {
   transition: none !important;
+}
+
+/* Hindi: Devanagari needs a little more line height, and italics that Fraunces fakes look wrong on it. */
+html[lang="hi-IN"] body {
+  line-height: 1.7;
+}
+html[lang="hi-IN"] .display em,
+html[lang="hi-IN"] .margin-note {
+  font-style: normal;
 }

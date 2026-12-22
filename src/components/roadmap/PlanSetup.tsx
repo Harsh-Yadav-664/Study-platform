@@ -5,8 +5,8 @@ import { useState, useTransition } from "react";
 import { saveStudyPlan } from "@/server/actions/roadmap";
 import type { TrackId } from "@/content/tracks";
 import type { Goal } from "@/server/learner/studyPlan";
-import { useLang, useT } from "@/lib/i18n/client";
-import { tf, type DictKey } from "@/lib/i18n";
+import { useT } from "@/lib/i18n/client";
+import type { DictKey } from "@/lib/i18n";
 
 export const DAY_PRESETS = [3, 7, 14, 30, 90];
 export const MIN_PRESETS = [30, 60, 120, 240];

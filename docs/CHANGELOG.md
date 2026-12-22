@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-22 (v8, teaching in Hindi)
+
+- **Lessons teach in Hindi, not just the menus.** Picking हिंदी now serves every roadmap topic (brief, in-depth, covers, memory hook, diagram labels, video notes), every quick check (question, options, explanation), interview cards and their twisted wordings, and the hands-on lessons (idea, analogy, trace notes, prompts, hints, option feedback, approaches, visible test names, model answers) in simple spoken Hindi, with tech words kept in English letters. Code, outputs and answers never change.
+- **Stored, not translated on the fly.** Hindi lives in `src/content/i18n/hi/*.json`, each string tied to a hash of its English. Edited English falls back to English until it is translated again. `npm run hindi:status` shows coverage; `npm run content:validate` checks every stored string (code blocks identical, the same inline code, Hindi present, length limits). Workflow and style guide: docs/HINDI.md. The on-demand AI translation button now shows only on topics that still have English left.
+- **Explain-it-back answers in Hindi count.** Each rubric word group has Hindi and Roman-Hindi equivalents, and the grader keeps Devanagari.
+- **Coach in Hindi.** The AI coach answers in simple Hindi for Hindi readers, and in Hindi/Hinglish for anyone who writes to it that way. The built-in coach, mistake names and questions, and Python error meanings are in Hindi too.
+- **Read-aloud in Hindi** uses a hi-IN voice for Hindi text and an English voice for any string still in English; code is mentioned in Hindi, not read out.
+- **The whole interface in Hindi:** home page, today, roadmap, topic page, lessons and exercises, reviews, proof, map, mistakes, plans, job-ad planner, interview room, settings, sign-in, errors and server messages. Wording made consistent (topic, plan, practice in English letters instead of mixed transliterations). Legal pages stay English, with a Hindi note saying why.
+- Devanagari font (IBM Plex Sans Devanagari) and slightly taller line height in Hindi.
+
 ## 2026-12-18 (v7, more questions, sharper search, setup explains itself)
 
 - **916 more checks.** Every Python and AI/ML topic now has 11 or 12 checks (Python 1,251, AI and ML 1,076), so the 5-question mix repeats far less. Most new ones are real-world scenarios, then predict, fill the blank, put in order and concept. Existing check ids are unchanged, so saved progress still lines up.

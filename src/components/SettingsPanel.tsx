@@ -6,7 +6,7 @@ import type { PathId } from "@/content/schema";
 import { authClient } from "@/lib/auth-client";
 import { saveSetup } from "@/server/actions";
 import { useLang, useT } from "@/lib/i18n/client";
-import { tf, type DictKey } from "@/lib/i18n";
+import { tf } from "@/lib/i18n";
 
 export function SettingsPanel({
   isGuest,

@@ -12,7 +12,6 @@ import { ItemRunner } from "./ItemRunner";
 export function StartInterviewButton() {
   const router = useRouter();
   const tr = useT();
-  const lang = useLang();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   return (
