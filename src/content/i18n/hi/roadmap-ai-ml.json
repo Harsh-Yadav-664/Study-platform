@@ -1,1 +1,330 @@
-{}
+{
+ "ai-int-explain-project.brief": {
+  "h": "a6b42d1a",
+  "hi": "- लगभग दो मिनट में सुनाएँ: **problem → data → baseline → approach → result → limits → अगला कदम**।\n- ये मुँहज़बानी याद रखें: rows, features, **class balance**, आपने split कैसे किया, **baseline score**, final score।\n- **metric** का बचाव करें: *इस* problem के लिए accuracy नहीं, recall या PR-AUC क्यों।\n- हर result के साथ एक **baseline** और वही test set होना चाहिए: \"0.83 PR-AUC, जबकि TF-IDF + logistic regression का 0.71\"।\n- **absolute** numbers बताएँ; \"30% बेहतर\" सुनते ही सवाल आएगा \"किसका 30%?\"\n- **limits** खुद बता दें, इससे पहले कि वे उन्हें ढूँढें।\n- interviewer इन चीज़ों को खोदकर देखते हैं: **leakage**, **test set पर tuning**, baseline न होना, imbalanced data पर accuracy, एक lucky split।\n- **AI से लिखा code** इस्तेमाल करना ठीक है। लेकिन जो line आपने ship की, उसे समझा न पाना ठीक नहीं है।\n- **Trap (आम गलती):** ऐसा बड़ा number जिसे आप समझा न सकें, जैसे 97% negatives वाले data पर \"98% accuracy\"।"
+ },
+ "ai-int-explain-project.c0.o0": {
+  "h": "917fcecb",
+  "hi": "मान लें कि accuracy इसे छिपा देती है: 'हमेशा कोई कमी नहीं' कहने से ही 97% आता है; उस baseline के मुकाबले कमी वाले students पर recall और precision बताएँ"
+ },
+ "ai-int-explain-project.c0.o1": {
+  "h": "599468f4",
+  "hi": "कहें कि 98% फिर भी 97% से ज़्यादा है, तो model काम करता है"
+ },
+ "ai-int-explain-project.c0.o2": {
+  "h": "e54afd1c",
+  "hi": "कहें कि test set अलग रखा गया था, इसलिए accuracy भरोसेमंद है"
+ },
+ "ai-int-explain-project.c0.o3": {
+  "h": "b5ec0e08",
+  "hi": "कहें कि आप एक deep network पर switch कर लेंगे"
+ },
+ "ai-int-explain-project.c0.prompt": {
+  "h": "bb6def34",
+  "hi": "आप कहते हैं कि attendance की कमी पहचानने वाला आपका model 98% accuracy तक पहुँचता है। interviewer class balance पूछता है,\nऔर आपको याद आता है कि 97% students की attendance में कोई कमी नहीं थी। सबसे अच्छा जवाब क्या है?"
+ },
+ "ai-int-explain-project.c0.why": {
+  "h": "687a5f19",
+  "hi": "कुछ न करने वाले baseline से सिर्फ़ एक point का सुधार लगभग कुछ नहीं बताता। यह बात मान लेना और minority class के metrics देना दिखाता है कि आप evaluation समझते हैं; सीधी accuracy का बचाव करना दिखाता है कि आप नहीं समझते।"
+ },
+ "ai-int-explain-project.c1.o0": {
+  "h": "71aefa46",
+  "hi": "'यह 30% का relative सुधार था, जो काफ़ी बड़ा है'"
+ },
+ "ai-int-explain-project.c1.o1": {
+  "h": "65026145",
+  "hi": "'उसी test set पर F1 0.62 से 0.81 हुआ; एक TF-IDF baseline का score 0.62 था'"
+ },
+ "ai-int-explain-project.c1.o2": {
+  "h": "860d6103",
+  "hi": "'यहाँ accuracy और F1 लगभग एक ही चीज़ हैं'"
+ },
+ "ai-int-explain-project.c1.o3": {
+  "h": "898d31e9",
+  "hi": "'मुझे exact numbers याद नहीं हैं'"
+ },
+ "ai-int-explain-project.c1.prompt": {
+  "h": "a1503083",
+  "hi": "आपके resume में लिखा है \"model accuracy को 30% बेहतर किया\"। interviewer पूछता है, \"किसका 30%?\" आपका F1 0.62\nसे 0.81 हुआ था। आप क्या कहेंगे?"
+ },
+ "ai-int-explain-project.c1.why": {
+  "h": "7bfdcad4",
+  "hi": "उसी test set पर पहले और बाद के absolute numbers, साथ में baseline क्या था, यही सवाल का जवाब है। relative percentages शुरुआती number छिपा देते हैं, और F1 को accuracy कहना अगले कड़े सवाल को न्योता देता है।"
+ },
+ "ai-int-explain-project.c10.prompt": {
+  "h": "f8406a94",
+  "hi": "यह क्या print करेगा?"
+ },
+ "ai-int-explain-project.c10.why": {
+  "h": "b9415f81",
+  "hi": "उन्हीं splits पर fold-by-fold तुलना करें तो नया model सारे 5 folds जीतता है, औसत सुधार 0.016 के साथ। यह दो overall means से ज़्यादा मज़बूत सबूत है, क्योंकि हर fold एक बराबरी का आमना-सामना है।"
+ },
+ "ai-int-explain-project.c2.o0": {
+  "h": "b0336883",
+  "hi": "कहें कि आप आदत से इसे हमेशा इस्तेमाल करते हैं"
+ },
+ "ai-int-explain-project.c2.o1": {
+  "h": "d1ee5632",
+  "hi": "बात बदलकर अपने model architecture पर ले जाएँ"
+ },
+ "ai-int-explain-project.c2.o2": {
+  "h": "ab4f1814",
+  "hi": "कहें कि assistant ने suggest किया था, फिर समझाएँ कि यह train और test में class ratio एक जैसा रखता है, जो 5% positives के साथ ज़रूरी है"
+ },
+ "ai-int-explain-project.c2.o3": {
+  "h": "095047bd",
+  "hi": "कहें कि dataset के लिए यह ज़रूरी था"
+ },
+ "ai-int-explain-project.c2.prompt": {
+  "h": "f21463d9",
+  "hi": "interviewer पूछता है कि आपके split में `stratify=y` क्यों है। वह line एक AI assistant ने लिखी थी और आपने कभी उसे\nसमझने की कोशिश नहीं की। सबसे अच्छा जवाब क्या है?"
+ },
+ "ai-int-explain-project.c2.why": {
+  "h": "81540dd8",
+  "hi": "ईमानदारी के साथ सही explanation सबसे मज़बूत जवाब है। झूठ अगले follow-up पर ही खुल जाता है, और असली सीख यह है कि interview से पहले आप ship की गई हर line समझ लें।"
+ },
+ "ai-int-explain-project.c3.prompt": {
+  "h": "f8406a94",
+  "hi": "यह क्या print करेगा?"
+ },
+ "ai-int-explain-project.c3.why": {
+  "h": "2e941860",
+  "hi": "सबसे common label 'real' है, और हर बार यही predict करना 200 में से 191 बार सही होता है। यही वह accuracy है जिसे किसी भी model को साफ़ तौर पर पीछे छोड़ना होगा।"
+ },
+ "ai-int-explain-project.c4.prompt": {
+  "h": "9a7c9300",
+  "hi": "cross-validation का result mean ± spread के रूप में बताइए।"
+ },
+ "ai-int-explain-project.c4.why": {
+  "h": "022cef67",
+  "hi": "folds का mean ही estimate है और standard deviation दिखाता है कि वह कितना stable है। सबसे अच्छा fold (`max`) बताना cherry-picking है, यानी अपने फ़ायदे वाला number चुनकर दिखाना।"
+ },
+ "ai-int-explain-project.c5.o0": {
+  "h": "bf6a941d",
+  "hi": "Line 3: `max_iter=1000` बहुत ज़्यादा है"
+ },
+ "ai-int-explain-project.c5.o1": {
+  "h": "c188bbde",
+  "hi": "Line 2: C की values linear scale पर होनी चाहिए"
+ },
+ "ai-int-explain-project.c5.o2": {
+  "h": "bd8e842b",
+  "hi": "कुछ भी गलत नहीं है"
+ },
+ "ai-int-explain-project.c5.o3": {
+  "h": "cfd507dc",
+  "hi": "Lines 4-7: C को test score से चुना गया और वही score report हुआ, इसलिए result ज़रूरत से ज़्यादा अच्छा दिखता है"
+ },
+ "ai-int-explain-project.c5.prompt": {
+  "h": "9ce40874",
+  "hi": "आपके project के final results section के लिए यह एक AI ने लिखा। interviewer को इसमें क्या आपत्ति होगी?"
+ },
+ "ai-int-explain-project.c5.why": {
+  "h": "2efce975",
+  "hi": "test set पर कई settings में से सबसे अच्छी चुनना और फिर उसी को report करना test set पर tuning है। C को validation set या cross-validation से चुनें, फिर test set पर सिर्फ़ एक बार evaluate करें। C के लिए log scale standard है।"
+ },
+ "ai-int-explain-project.c6.prompt": {
+  "h": "48dbe27f",
+  "hi": "दो मिनट की project कहानी के हिस्सों को सही क्रम में लगाइए।"
+ },
+ "ai-int-explain-project.c6.why": {
+  "h": "01aa2f36",
+  "hi": "हर हिस्सा अगले की नींव रखता है: metric class balance के बाद ही समझ में आता है, और final score का मतलब baseline के बाद ही बनता है।"
+ },
+ "ai-int-explain-project.c7.o0": {
+  "h": "d4e29ad9",
+  "hi": "मेरा final model baseline से सिर्फ़ 3 points ऊपर है"
+ },
+ "ai-int-explain-project.c7.o1": {
+  "h": "ae022afd",
+  "hi": "मैंने train/test split से पहले पूरे dataset को scale किया"
+ },
+ "ai-int-explain-project.c7.o2": {
+  "h": "c3cc6e8d",
+  "hi": "मेरा plotting code एक AI assistant ने लिखा"
+ },
+ "ai-int-explain-project.c7.o3": {
+  "h": "c2b3d619",
+  "hi": "data एक ही source से आता है"
+ },
+ "ai-int-explain-project.c7.prompt": {
+  "h": "507add4b",
+  "hi": "project write-up का कौन सा वाक्य interviewer को सबसे ज़्यादा परेशान करेगा?"
+ },
+ "ai-int-explain-project.c7.why": {
+  "h": "941ab254",
+  "hi": "सारी rows पर scaler fit करने से test के statistics training में leak हो जाते हैं, इसलिए हर report किया गया number शक के घेरे में आ जाता है। छोटा पर ईमानदार सुधार, बताई गई limit या AI से लिखा plotting code red flags नहीं हैं।"
+ },
+ "ai-int-explain-project.c8.o0": {
+  "h": "78824a88",
+  "hi": "क्योंकि 0.81, 0.79 से ज़्यादा है"
+ },
+ "ai-int-explain-project.c8.o1": {
+  "h": "1f52f589",
+  "hi": "मैंने दोनों को उन्हीं cross-validation folds पर compare किया: नया model हर fold में जीता और mean सुधार folds के spread से बड़ा था"
+ },
+ "ai-int-explain-project.c8.o2": {
+  "h": "163cad00",
+  "hi": "क्योंकि मैंने नए model को ज़्यादा देर तक train किया"
+ },
+ "ai-int-explain-project.c8.o3": {
+  "h": "ff22ffe5",
+  "hi": "क्योंकि मैंने उसे test set पर एक बार test किया"
+ },
+ "ai-int-explain-project.c8.prompt": {
+  "h": "fb7ba60b",
+  "hi": "आप कहते हैं कि आपका नया model baseline से बेहतर है: एक test split पर F1 0.81, जबकि baseline का 0.79। interviewer पूछता है, 'आपको कैसे पता कि यह किस्मत नहीं है?' सबसे मज़बूत जवाब क्या है?"
+ },
+ "ai-int-explain-project.c8.why": {
+  "h": "dcb4fe56",
+  "hi": "एक split पर 0.02 का सुधार noise हो सकता है। उन्हीं folds पर, spread के साथ तुलना करने से पता चलता है कि सुधार टिकता है या नहीं। interviewer यही सुनना चाहते हैं।"
+ },
+ "ai-int-explain-project.c9.o0": {
+  "h": "c5307c9b",
+  "hi": "कुछ नहीं; model accurate है"
+ },
+ "ai-int-explain-project.c9.o1": {
+  "h": "b2955674",
+  "hi": "ठोस limits बताएँ: एक college और एक साल, तो दूसरे colleges और आगे के सालों में फ़र्क हो सकता है; labels में noise हो सकता है; फिर बताएँ कि आप क्या करेंगे, जैसे दूसरे college के data पर test और drift की monitoring"
+ },
+ "ai-int-explain-project.c9.o2": {
+  "h": "b25c1e86",
+  "hi": "मैं इसे ज़्यादा epochs के साथ दोबारा train करूँगा"
+ },
+ "ai-int-explain-project.c9.o3": {
+  "h": "ce1fb8e0",
+  "hi": "कहें कि आपको अपनी team से पूछना पड़ेगा"
+ },
+ "ai-int-explain-project.c9.prompt": {
+  "h": "c8020663",
+  "hi": "interviewer पूछता है, 'अगर यह कल live हो जाए तो क्या टूटेगा?' आपका data एक ही college के 2025 के records से आया था। एक मज़बूत जवाब क्या है?"
+ },
+ "ai-int-explain-project.c9.why": {
+  "h": "5214b694",
+  "hi": "ईमानदार और साफ़-साफ़ बताई गई limits दिखाती हैं कि आप अपना model समझते हैं। हर limit के साथ अगला कदम बताना दिखाता है कि असली job में आप इसे संभाल लेंगे। यह दावा करना कि कुछ नहीं टूटेगा, एक red flag है।"
+ },
+ "ai-int-explain-project.cv0": {
+  "h": "4edb9188",
+  "hi": "दो मिनट की कहानी: problem, data, baseline, approach, result, limits, अगला कदम"
+ },
+ "ai-int-explain-project.cv1": {
+  "h": "54ebf06a",
+  "hi": "जो numbers आपको मुँहज़बानी याद होने चाहिए: rows, features, class balance, split, baseline score, final score, latency या cost"
+ },
+ "ai-int-explain-project.cv2": {
+  "h": "f10206a7",
+  "hi": "इस problem के लिए चुने गए metric का बचाव करना"
+ },
+ "ai-int-explain-project.cv3": {
+  "h": "85e9fbff",
+  "hi": "baseline का बचाव करना और दिखाना कि सुधार असली है (वही split, cross-validation spread, test set सिर्फ़ एक बार इस्तेमाल)"
+ },
+ "ai-int-explain-project.cv4": {
+  "h": "17175cda",
+  "hi": "absolute और relative सुधार में फ़र्क"
+ },
+ "ai-int-explain-project.cv5": {
+  "h": "a129984b",
+  "hi": "ईमानदारी से limits बताना और आगे आप क्या करेंगे"
+ },
+ "ai-int-explain-project.cv6": {
+  "h": "15505ca5",
+  "hi": "red flags जिन्हें interviewer खोदकर देखते हैं: leakage, test set पर tuning, baseline न होना, imbalanced data पर accuracy, एक lucky split"
+ },
+ "ai-int-explain-project.cv7": {
+  "h": "be69fd61",
+  "hi": "AI से लिखे code के बारे में बात करना: आपने क्या लिखा, क्या जाँचा, क्या समझा सकते हैं"
+ },
+ "ai-int-explain-project.cv8": {
+  "h": "bcdf8acb",
+  "hi": "project की एक पेज की sheet तैयार करना और follow-up सवालों की practice करना"
+ },
+ "ai-int-explain-project.deep": {
+  "h": "da758387",
+  "hi": "जब interviewer कहता है \"अपने project के बारे में बताइए\", तो वह तीन चीज़ें जाँच रहा होता है: आपने सच में यह किया, आप समझते हैं कि यह काम क्यों करता है, और असली data के साथ आप पर भरोसा किया जा सकता है। हर follow-up सवाल इनमें से एक चीज़ को test करता है। इनकी तैयारी कर लें, तो project आपके interview का सबसे मज़बूत हिस्सा बन जाता है।\n\n### दो मिनट की कहानी\nएक पूरा उदाहरण, नकली job posting पकड़ने वाले detector के लिए:\n\n> \"Job portals पर नकली listings होती हैं जो applicants का personal data इकट्ठा करती हैं। मैंने लगभग 18,000 postings पर एक classifier बनाया, जिनमें 4.8% को fake label किया गया था। क्योंकि fake बहुत कम हैं, मैंने PR-AUC और 90% precision पर recall नापा: हमेशा 'real' predict करने से ही 95% accuracy आ जाती है। TF-IDF plus logistic regression वाला baseline 0.71 PR-AUC तक पहुँचा। Company profile और salary fields से जुड़े features जोड़कर और gradient boosting पर switch करके यह 0.83 तक पहुँचा, उस test set पर जिसे मैंने सिर्फ़ एक बार, आख़िर में evaluate किया। सबसे बड़ी limit यह है कि data एक ही site से है और कुछ साल पुराना है, इसलिए scam की भाषा अब बदल चुकी है। अगला कदम: मैं इसे नई postings पर test करूँगा।\"\n\nProblem, data, metric और क्यों, baseline, क्या बदला, result, limit, अगला कदम। जब तक वे न पूछें, इससे ज़्यादा कुछ नहीं।\n\n### जो numbers मुँहज़बानी याद हों\nएक पेज की sheet लिखें और उसे याद कर लें: rows और features, class balance, आपने split कैसे किया (stratified? time के हिसाब से? group के हिसाब से?), metric के साथ baseline और final score, cross-validation का mean और spread, training time, ज़रूरत हो तो prediction latency या cost, और सबसे बड़ा एक सुधार। कुछ न करने वाला (do-nothing) baseline खुद जाँचें:\n\n```python\nimport pandas as pd\ny = pd.Series([\"real\"] * 191 + [\"fake\"] * 9)\nprint((y == y.mode()[0]).mean())   # 0.955: 'always real' already scores 95.5%\n```\n\n### अपने फ़ैसलों का बचाव\n- **Metric:** इसे गलतियों की कीमत से जोड़ें। \"एक fake छूट जाए तो applicant का data चला जाता है, गलत alarm हो तो recruiter को एक review करना पड़ता है, इसलिए मैंने fixed precision पर recall को ज़्यादा अहमियत दी।\"\n- **Baseline:** उसी split पर एक simple model। इसके बिना किसी सुधार का कोई मतलब नहीं।\n- **क्या सुधार असली है?** cross-validation का mean और spread बताएँ (0.80 ± 0.02), कुछ अलग seeds आज़माएँ, और test set सिर्फ़ एक बार इस्तेमाल करें। एक split पर 0.4 point का सुधार सिर्फ़ noise है।\n- **Absolute vs relative:** \"F1 0.62 से 0.81 हुआ\" साफ़ है। \"31% बेहतर\" शुरुआती number छिपा देता है।\n\n### Red flags जिन्हें वे खोदकर देखते हैं\n- **Leakage:** \"कौन से features prediction के समय आपको पता नहीं होंगे?\" \"आपने scaler को कब fit किया?\" इसका जवाब तैयार रखें: preprocessing एक pipeline के अंदर, हर fold के लिए अलग से fit।\n- **Test set पर tuning:** \"आपने hyperparameters कैसे चुने?\" सही जवाब में validation set या cross-validation का नाम आता है।\n- **Baseline न होना:** \"एक simple model का score क्या था?\"\n- **Imbalanced data पर accuracy:** \"class balance क्या है?\"\n- **एक lucky split:** \"वह number कितना stable है?\"\n\nतैयारी करते समय अगर अपने ही project में इनमें से कोई चीज़ मिले, तो उसे ठीक करें, या साफ़-साफ़ बता दें: \"शुरू में मैंने test set पर tuning की थी; बाद में cross-validation से दोबारा किया और score 0.86 से गिरकर 0.83 हो गया।\" अपनी गलती खुद पकड़ना maturity दिखाता है।\n\n### AI से लिखे code के बारे में बात करना\nआजकल बहुत से projects में ऐसा code होता है जो किसी assistant ने लिखा, और interviewer यह जानते हैं। सीधी बात करें: बताएँ कि कौन से हिस्से assistant ने लिखे, कौन से आपने, और आपने उन्हें कैसे जाँचा (tests, baseline से तुलना, हर line पढ़कर)। पैमाना यह है कि आपने जो भी line ship की, उसे और उसके वहाँ होने की वजह को आप समझा सकें। अगर वे किसी ऐसी चीज़ की तरफ़ इशारा करें जिसे आप समझा नहीं सकते, तो ईमानदारी से मान लें, बताएँ कि आपके हिसाब से यह क्या करता है, और आप इसे कैसे जाँचेंगे। यह दावा करना कि सब आपने लिखा और फिर `stratify=y` न समझा पाना, यह कहने से कहीं बुरा है कि यह assistant ने suggest किया था।\n\n### Limits और अगले कदम\nअसली limits बताएँ: छोटा या पुराना data, एक ही source, production में कोई test नहीं, users से पूछे बिना चुना गया metric। हर limit के साथ बताएँ कि आगे आप क्या करेंगे। interviewer उन candidates पर भरोसा करते हैं जो जानते हैं कि उनका model कहाँ टूटता है।\n\n**कब इस्तेमाल करें:** resume में लिखे किसी भी project की तैयारी करते समय, interviews शुरू होने से पहले वाले हफ़्ते में।"
+ },
+ "ai-int-explain-project.hook.picture": {
+  "h": "57bf0b12",
+  "hi": "अपना project समझाना वैसा ही है जैसे कोई batsman coach के साथ अपनी innings का review करे। 'मैंने 80 बनाए' काफ़ी नहीं है। coach pitch के बारे में पूछता है, bowlers के बारे में, risky shots के बारे में, और उस छूटे हुए catch के बारे में जिसने आपको बचा लिया। जो batsman हर number जानता है और किस्मत वाले पलों को मान लेता है, वही दोबारा चुना जाता है।"
+ },
+ "ai-int-explain-project.hook.remember": {
+  "h": "23fd1fdb",
+  "hi": "अपने numbers जानें, baseline से तुलना करें, और limits खुद बता दें इससे पहले कि वे उन्हें ढूँढें।"
+ },
+ "ai-int-explain-project.q0.a": {
+  "h": "ee073f38",
+  "hi": "लगभग दो मिनट में: problem और यह क्यों मायने रखता है, data (size, source, class balance), metric और क्यों, baseline score, आपने क्या बदला, अलग रखे गए test set पर final score, सबसे बड़ी limit और अगला कदम।"
+ },
+ "ai-int-explain-project.q0.q": {
+  "h": "0dc8af34",
+  "hi": "अपने ML project के बारे में शुरू से समझाइए।"
+ },
+ "ai-int-explain-project.q0.w0": {
+  "h": "773c2f81",
+  "hi": "आपके पास दो मिनट की जगह सिर्फ़ 60 seconds हैं। आप क्या हटाएँगे, और क्या रहना ही चाहिए?"
+ },
+ "ai-int-explain-project.q1.a": {
+  "h": "e9d2328d",
+  "hi": "इस problem में हर तरह की गलती की कीमत की वजह से: कम मिलने वाले और महँगे positives के लिए fixed precision पर recall या PR-AUC; बराबर कीमत वाली balanced classes के लिए accuracy या F1 ठीक हो सकते हैं। दिखाएँ कि आप जानते हैं metric क्या छिपा देता है।"
+ },
+ "ai-int-explain-project.q1.q": {
+  "h": "6cc80f7c",
+  "hi": "आपने वही metric क्यों चुना?"
+ },
+ "ai-int-explain-project.q1.w0": {
+  "h": "6e1ccd63",
+  "hi": "आपकी write-up में 4% positives वाले data पर 96% accuracy लिखी है। आप इसका बचाव कैसे करेंगे?"
+ },
+ "ai-int-explain-project.q2.a": {
+  "h": "84be5e9a",
+  "hi": "यह उसी split पर एक simple baseline से बेहतर है, सुधार सारे cross-validation folds और seeds में टिका रहता है और spread सुधार से छोटा है, और final number एक ऐसे test set से आता है जिसे सारे फ़ैसले हो जाने के बाद सिर्फ़ एक बार इस्तेमाल किया गया।"
+ },
+ "ai-int-explain-project.q2.q": {
+  "h": "c177aca0",
+  "hi": "आपको कैसे पता कि आपका सुधार असली है?"
+ },
+ "ai-int-explain-project.q2.w0": {
+  "h": "a5a17bd5",
+  "hi": "एक ही split पर आपका model baseline से 0.4 F1 points बेहतर है। क्या यह एक result है?"
+ },
+ "ai-int-explain-project.q3.a": {
+  "h": "80a5494c",
+  "hi": "किसी भी fitting से पहले split करके, preprocessing को pipeline के अंदर रखकर जो सिर्फ़ training folds पर fit हो, यह जाँचकर कि हर feature prediction के समय उपलब्ध है, splits के बीच duplicates हटाकर, और जहाँ rows आपस में जुड़ी हों वहाँ time या group के हिसाब से split करके।"
+ },
+ "ai-int-explain-project.q3.q": {
+  "h": "877211b5",
+  "hi": "आपने data leakage से कैसे बचाव किया?"
+ },
+ "ai-int-explain-project.q3.w0": {
+  "h": "9719cd33",
+  "hi": "आपके कौन से features उस समय पता नहीं होंगे जब आप prediction करते हैं?"
+ },
+ "ai-int-explain-project.q4.a": {
+  "h": "5905b4b2",
+  "hi": "ईमानदारी से जवाब दें: बताएँ कि assistant ने क्या लिखा, आपने क्या लिखा, और आपने tests, baselines और code पढ़कर उसे कैसे verify किया। फिर दिखाएँ कि आप ज़रूरी हिस्से समझा सकते हैं, जैसे split, pipeline और evaluation।"
+ },
+ "ai-int-explain-project.q4.q": {
+  "h": "d62c63e2",
+  "hi": "क्या आपने code लिखने के लिए AI tools इस्तेमाल किए?"
+ },
+ "ai-int-explain-project.q4.w0": {
+  "h": "3076d058",
+  "hi": "interviewer आपके repo के एक ऐसे function की तरफ़ इशारा करता है जिसे आप पहचानते नहीं। आप क्या कहेंगे?"
+ },
+ "ai-int-explain-project.q5.a": {
+  "h": "652132cd",
+  "hi": "असली limits बताएँ (data का size, उसका पुराना होना या एक ही source, कोई live test नहीं, users के बिना चुना गया metric) और हर एक के साथ वह अगला कदम बताएँ जो आप उठाएँगे। दिखावटी विनम्रता और 'ज़्यादा data से मदद मिलेगी' जैसी गोल-मोल बातों से बचें।"
+ },
+ "ai-int-explain-project.q5.q": {
+  "h": "0ef9f8cf",
+  "hi": "आपके project की limitations क्या हैं?"
+ },
+ "ai-int-explain-project.q5.w0": {
+  "h": "09d9055e",
+  "hi": "production में आपका model सबसे ज़्यादा किस तरह fail हो सकता है?"
+ },
+ "ai-int-explain-project.title": {
+  "h": "42ea76b1",
+  "hi": "अपना ML project ऐसे समझाएँ कि follow-up सवालों में भी टिका रहे"
+ }
+}
