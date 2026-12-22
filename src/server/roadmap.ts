@@ -1,5 +1,6 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { interleave } from "@/lib/interleave";
+import { glossaryHits, type GlossaryHit } from "@/content/glossary/match";
 import { allTopics, cardId, checkId, getTopic, getTopicRaw, hasRoadmap, roadmapTotals, stages, type TopicWithStage } from "@/content/roadmap";
 import { getTrack, isTrackId, TRACK_IDS, trackForPath, type TrackId } from "@/content/tracks";
 import type { CheckKind, RoadmapCheck, RoadmapHook, RoadmapMedia, Tier } from "@/content/roadmap/schema";
@@ -404,6 +405,8 @@ export interface TopicView {
   next: { id: string; title: string } | null;
   /** Hindi reader, and some of this topic's text isn't in the Hindi store yet: offer the AI translation */
   offerAiTranslation: boolean;
+  /** Glossary words used in the notes, for tap-to-explain */
+  terms: GlossaryHit[];
 }
 
 export async function getTopicView(userId: string, topicId: string): Promise<TopicView | null> {
@@ -458,6 +461,7 @@ export async function getTopicView(userId: string, topicId: string): Promise<Top
     prev: prev ? { id: prev.id, title: prev.title } : null,
     next: next ? { id: next.id, title: next.title } : null,
     offerAiTranslation: contentLang() === "hi" && topicHindiGap(getTopicRaw(t.id)!).missing > 0,
+    terms: glossaryHits([t.brief, t.deep, t.hook?.picture ?? ""], { lang: contentLang(), track: t.track }),
   };
 }
 

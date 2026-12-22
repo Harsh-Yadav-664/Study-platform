@@ -12,6 +12,7 @@ import type { RoadmapMedia } from "@/content/roadmap/schema";
 import { mistakeLabelFor } from "@/lib/diagnosis";
 import { contentLang } from "@/content/i18n/lang";
 import { interleave } from "@/lib/interleave";
+import { glossaryHits, type GlossaryHit } from "@/content/glossary/match";
 
 export type SkillCard = Pick<Skill, "id" | "title" | "outcome" | "minutes" | "path"> & {
   status: MasteryStatus;
@@ -253,6 +254,8 @@ export interface LessonView {
   coachKind: "llm" | "built-in";
   mistakeTags: string[];
   theory: LessonTheory[];
+  /** Glossary words used in the idea text, for tap-to-explain */
+  terms: GlossaryHit[];
 }
 
 function lessonTheory(skill: Skill, m: Record<string, { status: MasteryStatus }>): LessonTheory[] {
@@ -316,6 +319,7 @@ export async function getLessonView(userId: string, skillId: string, route: Less
     coachKind: isLlmConfigured() ? "llm" : "built-in",
     mistakeTags: mistakes.map((x) => x.tag),
     theory: lessonTheory(skill, m),
+    terms: glossaryHits([skill.idea, skill.analogy], { lang: contentLang(), track: trackForPath(skill.path) }),
   };
 }
 

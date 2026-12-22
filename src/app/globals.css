@@ -829,3 +829,36 @@ html[lang="hi-IN"] .display em,
 html[lang="hi-IN"] .margin-note {
   font-style: normal;
 }
+
+/* Glossary words in lesson text (src/components/Term.tsx) */
+.term-word {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: help;
+  text-decoration: underline dotted;
+  text-decoration-color: var(--color-ink-3, currentColor);
+  text-underline-offset: 3px;
+}
+.term-word:hover,
+.term-word[aria-expanded="true"] {
+  text-decoration-color: var(--color-red, currentColor);
+}
+.term-pop {
+  position: absolute;
+  z-index: 40;
+  left: 0;
+  top: calc(100% + 6px);
+  width: min(300px, 80vw);
+  padding: 10px 12px;
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 400;
+  font-style: normal;
+  text-align: left;
+  background: var(--color-card, #fff);
+  border: 1.5px solid var(--color-ink, #111);
+  box-shadow: 3px 3px 0 var(--color-ink, #111);
+}

@@ -331,7 +331,7 @@ export function LessonPlayer({ view: initial }: { view: LessonView }) {
                   lang={speechLangFor(view.skill.idea, lang)}
                 />
               </div>
-              <Markdown text={view.skill.idea} className="mt-4 text-[17.5px] leading-relaxed" />
+              <Markdown text={view.skill.idea} terms={view.terms} className="mt-4 text-[17.5px] leading-relaxed" />
               {ownMedia
                 .filter((m) => m.kind === "diagram")
                 .slice(0, 1)

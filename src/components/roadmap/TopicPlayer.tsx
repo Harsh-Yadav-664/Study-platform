@@ -129,7 +129,7 @@ export function TopicPlayer({ t }: { t: TopicView }) {
                 <Diagram d={d} />
               </div>
             ))}
-            <Markdown text={tab === "brief" ? t.brief : t.deep} className="text-[17px] leading-relaxed" />
+            <Markdown text={tab === "brief" ? t.brief : t.deep} terms={t.terms} className="text-[17px] leading-relaxed" />
           </div>
 
           <div ref={checkRef} className="mt-10 scroll-mt-6">
