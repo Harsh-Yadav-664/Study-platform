@@ -1,41 +1,42 @@
 import Link from "next/link";
-import { DEPTH_LABEL, DEPTH_NOTE } from "@/components/roadmap/labels";
+import { depthLabel, depthNote } from "@/components/roadmap/labels";
+import { tf, t as tr, type Lang } from "@/lib/i18n";
 import type { Depth } from "@/server/learner/studyPlan";
 import type { StudyView } from "@/server/roadmap";
 
-export function hours(min: number): string {
-  if (min < 60) return `${min} min`;
+export function hours(min: number, lang: Lang = "en"): string {
+  const M = lang === "hi" ? "मिनट" : "min";
+  const H = lang === "hi" ? "घंटे" : "h";
+  if (min < 60) return `${min} ${M}`;
   const h = Math.floor(min / 60);
   const m = min % 60;
-  return m ? `${h} h ${m} min` : `${h} h`;
+  return m ? `${h} ${H} ${m} ${M}` : `${h} ${H}`;
 }
 
 const DEPTHS: Depth[] = ["deep", "brief", "skim", "glance"];
 
 /** A built plan: how it fits, then each day's blocks. Shared by track plans and the job plan. */
-export function PlanDays({ plan }: { plan: NonNullable<StudyView["plan"]> }) {
+export function PlanDays({ plan, lang = "en" }: { plan: NonNullable<StudyView["plan"]>; lang?: Lang }) {
   const p = plan;
   return (
     <>
       <section className="mt-12">
         <h2 className="display text-[26px]">
-          {p.fits ? "It fits." : "It's tight, and still complete."}{" "}
-          <em>
-            {p.topics} topics over {p.days.length} day{p.days.length > 1 ? "s" : ""}.
-          </em>
+          {p.fits ? tr(lang, "plan.fits") : tr(lang, "plan.tight")}{" "}
+          <em>{tf(lang, p.days.length > 1 ? "plan.topicsDays" : "plan.topicsDay", { topics: p.topics, days: p.days.length })}</em>
         </h2>
         <ul className="mt-4 grid sm:grid-cols-4 gap-3">
           {DEPTHS.map((d) => (
             <li key={d} className="sheet-soft p-4">
               <p className="display text-[30px]">{p.depth[d]}</p>
-              <p className="font-semibold text-[15px]">{DEPTH_LABEL[d]}</p>
-              <p className="text-[13.5px] text-ink-3 mt-1">{DEPTH_NOTE[d]}</p>
+              <p className="font-semibold text-[15px]">{depthLabel(lang, d)}</p>
+              <p className="text-[13.5px] text-ink-3 mt-1">{depthNote(lang, d)}</p>
             </li>
           ))}
         </ul>
         <p className="mt-3 text-[14.5px] text-ink-3">
-          {hours(p.plannedMinutes)} planned of {hours(p.budgetMinutes)} you have. Everything in depth would take {hours(p.allDeepMinutes)}.
-          {p.beyond > 0 && ` ${p.beyond} more topics sit beyond this goal on the roadmap.`}
+          {tf(lang, "plan.budget", { planned: hours(p.plannedMinutes, lang), budget: hours(p.budgetMinutes, lang), all: hours(p.allDeepMinutes, lang) })}
+          {p.beyond > 0 && ` ${tf(lang, "plan.beyond", { n: p.beyond })}`}
         </p>
       </section>
 
@@ -46,14 +47,14 @@ export function PlanDays({ plan }: { plan: NonNullable<StudyView["plan"]> }) {
               <div className="flex items-baseline gap-3 flex-wrap">
                 <h3 className="display text-[22px]">{d.label}</h3>
                 <span className="font-mono text-[13px] text-ink-3">
-                  day {d.dayNumber} · {hours(d.minutes)}
+                  {tf(lang, "plan.dayN", { n: d.dayNumber })} · {hours(d.minutes, lang)}
                 </span>
               </div>
               {d.blocks.length > 0 && (
                 <ul className="mt-3 divide-y divide-dashed divide-rule">
                   {d.blocks.map((b) => (
                     <li key={`${b.topicId}${b.practice ? "-p" : ""}`} className="py-2 grid grid-cols-[76px_1fr_auto] gap-3 items-baseline">
-                      <span className="font-mono text-[12.5px] uppercase tracking-wide text-ink-3">{b.practice ? "Practice" : DEPTH_LABEL[b.depth]}</span>
+                      <span className="font-mono text-[12.5px] uppercase tracking-wide text-ink-3">{b.practice ? tr(lang, "plan.practice") : depthLabel(lang, b.depth)}</span>
                       {b.practice ? (
                         <Link href={`/learn/${b.practice.id}`} className="font-semibold hover:text-red transition-colors">
                           {b.practice.title}
@@ -63,15 +64,19 @@ export function PlanDays({ plan }: { plan: NonNullable<StudyView["plan"]> }) {
                           {b.title}
                         </Link>
                       )}
-                      <span className="font-mono text-[13px] text-ink-3">{b.minutes} min</span>
+                      <span className="font-mono text-[13px] text-ink-3">{hours(b.minutes, lang)}</span>
                     </li>
                   ))}
                 </ul>
               )}
               {d.reviewMinutes > 0 && (
                 <p className="mt-3 text-[14.5px] text-ink-2">
-                  {d.final ? "Last day: " : ""}
-                  {hours(d.reviewMinutes)} of recall: <Link href="/questions" className="link-quiet">interview questions</Link> and topics that are due.
+                  {d.final ? tr(lang, "plan.lastDay") : ""}
+                  {tf(lang, "plan.recall", { time: hours(d.reviewMinutes, lang) })}{" "}
+                  <Link href="/questions" className="link-quiet">
+                    {tr(lang, "plan.recallQs")}
+                  </Link>{" "}
+                  {tr(lang, "plan.recallTopics")}
                 </p>
               )}
             </li>

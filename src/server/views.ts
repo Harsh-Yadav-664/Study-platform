@@ -171,6 +171,24 @@ export const ROLE_LABEL: Record<ItemRole, string> = {
   check: "Solo check",
 };
 
+const ROLE_LABEL_HI: Record<ItemRole, string> = {
+  hook: "पहले अंदाज़ा",
+  predict: "Output बताइए",
+  order: "Lines को क्रम में लगाएँ",
+  fix: "Bug ठीक करें",
+  ai_review: "AI के code का review",
+  modify: "चलता code बदलें",
+  write: "खुद लिखें",
+  transfer: "वही idea, नया problem",
+  explain: "अपने शब्दों में बताइए",
+  check: "Solo check",
+};
+
+/** A step's name in the request's language. */
+export function roleLabel(role: ItemRole): string {
+  return (contentLang() === "hi" ? ROLE_LABEL_HI : ROLE_LABEL)[role];
+}
+
 export type LessonRoute = "quick" | "deep";
 
 /**
@@ -272,7 +290,7 @@ export async function getLessonView(userId: string, skillId: string, route: Less
   const real = attemptRows.filter((a) => a.mode !== "placement");
   const steps = items.map((item) => ({
     item: toPublicItem(item),
-    label: ROLE_LABEL[item.role],
+    label: roleLabel(item.role),
     passed: real.some((a) => a.itemId === item.id && a.passed),
     tried: real.some((a) => a.itemId === item.id),
   }));
@@ -319,8 +337,10 @@ export async function getReviewView(userId: string): Promise<DrillView> {
     }))
   );
   return {
-    title: "Reviews",
-    subtitle: "Spaced out on purpose. Recalling something just before you'd forget it is what makes it stick.",
+    title: hi() ? "Reviews" : "Reviews",
+    subtitle: hi()
+      ? "जानबूझकर अंतराल पर। भूलने से ठीक पहले किसी चीज़ को याद करना ही उसे पक्का करता है।"
+      : "Spaced out on purpose. Recalling something just before you'd forget it is what makes it stick.",
     context: "review",
     items,
     judge: judgeMode(),
@@ -333,8 +353,10 @@ export async function getProveView(userId: string, skillId: string): Promise<Dri
   const counts = await store.attemptCountsByItem(userId);
   const ids = pickCheckItems(getItemsForSkill(skillId), counts, 2);
   return {
-    title: `Prove it: ${skill.title}`,
-    subtitle: "Two solo questions, no hints. Pass them and this skill turns green, so you skip the lesson.",
+    title: hi() ? `साबित करें: ${skill.title}` : `Prove it: ${skill.title}`,
+    subtitle: hi()
+      ? "दो solo सवाल, कोई hint नहीं। पास करें और यह skill हरी हो जाएगी, तो lesson छोड़ सकते हैं।"
+      : "Two solo questions, no hints. Pass them and this skill turns green, so you skip the lesson.",
     context: "prove",
     items: ids.map((id) => ({ item: toPublicItem(getItem(id)!), skillTitle: skill.title })),
     judge: judgeMode(),
@@ -378,6 +400,8 @@ export async function getInterviewList(userId: string) {
 }
 
 /* ---------------- proof ---------------- */
+
+const hi = () => contentLang() === "hi";
 
 export function mistakeLabel(tag: string): string {
   return mistakeLabelFor(tag, contentLang());

@@ -1,3 +1,4 @@
+import { contentLang } from "@/content/i18n/lang";
 import { PageIntro } from "@/components/PageIntro";
 import { JobPlanner } from "@/components/roadmap/JobPlanner";
 import { PlanDays } from "@/components/roadmap/PlanDays";
@@ -31,7 +32,7 @@ async function JobPlanPageBody() {
       {v.plan && v.settings && (
         <>
           <p className="kicker mt-12 -mb-10">Your saved job plan · {v.title}</p>
-          <PlanDays plan={v.plan} />
+          <PlanDays plan={v.plan} lang={contentLang()} />
         </>
       )}
     </div>

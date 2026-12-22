@@ -7,7 +7,9 @@ import type { SubmitResult } from "@/server/actions";
 import type { Approach } from "@/content/schema";
 import { coach, getApproaches, getHint, getRevealedHelp, revealSolution, submitAnswer } from "@/server/actions";
 import { diagnose, type Diagnosis } from "@/lib/diagnosis";
-import { ERROR_MEANINGS } from "@/lib/errors";
+import { errorMeanings } from "@/lib/errors";
+import { useLang, useT } from "@/lib/i18n/client";
+import { tf } from "@/lib/i18n";
 import { runInBrowser, warmBrowserPython, type BrowserRunOutcome } from "@/lib/pyodideClient";
 import { CodeBlock } from "./Markdown";
 import { CodeEditor } from "./CodeEditor";
@@ -25,11 +27,12 @@ function useTimer() {
 }
 
 function Verdict({ correct, held }: { correct: boolean; held?: boolean }) {
-  if (held) return <span className="stamp text-ink-2">Saved</span>;
+  const tr = useT();
+  if (held) return <span className="stamp text-ink-2">{tr("run.saved")}</span>;
   return correct ? (
-    <span className="stamp text-moss">Got it</span>
+    <span className="stamp text-moss">{tr("run.gotIt")}</span>
   ) : (
-    <span className="stamp text-red">Not yet</span>
+    <span className="stamp text-red">{tr("run.notYet")}</span>
   );
 }
 
@@ -54,6 +57,8 @@ export function ItemRunner({
   /** Called when the learner reveals the answer, with the skill's "same idea, new problem" item if there is one */
   onSolutionSeen?: (transfer: PublicItem | null) => void;
 }) {
+  const tr = useT();
+  const lang = useLang();
   const elapsed = useTimer();
   const [pending, start] = useTransition();
   const [result, setResult] = useState<SubmitResult | null>(null);
@@ -154,7 +159,7 @@ export function ItemRunner({
                   <span className="flex flex-col border-l border-rule">
                     <button
                       type="button"
-                      aria-label={`Move line ${i + 1} up`}
+                      aria-label={tf(lang, "checks.moveUp", { n: i + 1 })}
                       className="px-3 text-sm hover:bg-paper-3 disabled:opacity-30 flex-1"
                       disabled={i === 0}
                       onClick={() => setOrder((o) => swap(o, i, i - 1))}
@@ -163,7 +168,7 @@ export function ItemRunner({
                     </button>
                     <button
                       type="button"
-                      aria-label={`Move line ${i + 1} down`}
+                      aria-label={tf(lang, "checks.moveDown", { n: i + 1 })}
                       className="px-3 text-sm hover:bg-paper-3 border-t border-rule disabled:opacity-30 flex-1"
                       disabled={i === order.length - 1}
                       onClick={() => setOrder((o) => swap(o, i, i + 1))}
@@ -181,11 +186,11 @@ export function ItemRunner({
       {item.kind === "explain" && (
         <textarea
           className="field mt-5 max-w-[720px] min-h-[120px]"
-          placeholder="In your own words, as if explaining to a friend…"
+          placeholder={tr("run.explainPlaceholder")}
           value={text}
           disabled={locked || pending}
           onChange={(e) => setText(e.target.value)}
-          aria-label="Your explanation"
+          aria-label={tr("run.explainLabel")}
         />
       )}
 
@@ -200,9 +205,9 @@ export function ItemRunner({
             height={300}
           />
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px] text-ink-3 font-mono">
-            <span>{item.visibleTests.length} visible test{item.visibleTests.length === 1 ? "" : "s"}</span>
-            <span>+ {item.hiddenTestCount} hidden</span>
-            {item.needsNumpy && <span>uses numpy (first run downloads it)</span>}
+            <span>{tf(lang, item.visibleTests.length === 1 ? "run.visibleOne" : "run.visibleMany", { n: item.visibleTests.length })}</span>
+            <span>{tf(lang, "run.hidden", { n: item.hiddenTestCount })}</span>
+            {item.needsNumpy && <span>{tr("run.numpy")}</span>}
           </div>
           {run && <BrowserRunPanel run={run} />}
         </div>
@@ -212,10 +217,10 @@ export function ItemRunner({
         {item.kind === "code" ? (
           <>
             <button type="button" className="btn btn-paper" onClick={runVisible} disabled={running || pending}>
-              {running ? "Running…" : "Run visible tests"}
+              {running ? tr("run.running") : tr("run.runVisible")}
             </button>
             <button type="button" className="btn" onClick={submit} disabled={pending}>
-              {pending ? "Checking…" : context === "interview" ? "Submit" : "Submit for grading"}
+              {pending ? tr("run.checking") : context === "interview" ? tr("run.submit") : tr("run.submitGrade")}
             </button>
           </>
         ) : (
@@ -226,12 +231,12 @@ export function ItemRunner({
               onClick={submit}
               disabled={pending || (item.kind === "mcq" && choice === null) || (item.kind === "explain" && text.trim().length < 5)}
             >
-              {pending ? "Checking…" : item.kind === "mcq" && choice !== null ? `Lock in ${LETTERS[choice]}` : "Check"}
+              {pending ? tr("run.checking") : item.kind === "mcq" && choice !== null ? tf(lang, "check.lockIn", { letter: LETTERS[choice] }) : tr("run.check")}
             </button>
           )
         )}
         {g && <Verdict correct={g.correct} held={result?.interviewHeld} />}
-        {result?.soloCounted && <span className="font-mono text-xs text-moss">+1 solved alone</span>}
+        {result?.soloCounted && <span className="font-mono text-xs text-moss">{tr("run.solvedAlone")}</span>}
       </div>
 
       {error && <p className="mt-4 border-l-4 border-red pl-3 text-[15px] text-ink-2">{error}</p>}
@@ -248,14 +253,14 @@ export function ItemRunner({
               inPane={Boolean(helpTarget)}
               lastError={g?.error ?? (run?.kind === "result" ? run.result.error : null)}
               failedTests={(g?.tests ?? []).filter((t) => !t.passed).map((t) => t.name)}
-              diagnosis={g?.diagnosis ?? (run?.kind === "result" ? diagnose(run.result) : [])}
+              diagnosis={g?.diagnosis ?? (run?.kind === "result" ? diagnose(run.result, { lang }) : [])}
               onSolutionSeen={onSolutionSeen}
             />
           );
           return helpTarget ? createPortal(panel, helpTarget) : panel;
         })()}
       {solo && context !== "interview" && (
-        <p className="mt-8 text-[14px] text-ink-3 font-mono">SOLO: no hints, no coach. That&apos;s what makes this count.</p>
+        <p className="mt-8 text-[14px] text-ink-3 font-mono">{tr("run.soloNote")}</p>
       )}
     </div>
   );
@@ -268,20 +273,24 @@ function swap<T>(arr: T[], a: number, b: number): T[] {
 }
 
 function ErrorExplain({ error }: { error: { type: string; message: string; line: number | null } }) {
+  const lang = useLang();
+  const meanings = errorMeanings(lang);
   return (
     <div className="border-l-4 border-red bg-red-soft/50 px-4 py-3">
       <p className="font-mono text-[14.5px]">
         {error.type}
-        {error.line ? ` (line ${error.line})` : ""}: {error.message}
+        {error.line ? ` (${tf(lang, "run.line", { n: error.line })})` : ""}: {error.message}
       </p>
-      {ERROR_MEANINGS[error.type] && <p className="mt-1 text-[15px] text-ink-2">{ERROR_MEANINGS[error.type]}</p>}
+      {meanings[error.type] && <p className="mt-1 text-[15px] text-ink-2">{meanings[error.type]}</p>}
     </div>
   );
 }
 
 function BrowserRunPanel({ run }: { run: BrowserRunOutcome }) {
+  const tr = useT();
+  const lang = useLang();
   if (run.kind === "timeout") {
-    return <p className="mt-3 border-l-4 border-red pl-3 text-sm">Stopped after 5 seconds. Is there a loop that never ends?</p>;
+    return <p className="mt-3 border-l-4 border-red pl-3 text-sm">{tr("run.timeout")}</p>;
   }
   if (run.kind === "error") return <p className="mt-3 border-l-4 border-red pl-3 text-sm">{run.message}</p>;
   const r = run.result;
@@ -302,22 +311,24 @@ function BrowserRunPanel({ run }: { run: BrowserRunOutcome }) {
       {r.stdout && (
         <pre className="sheet-soft px-3 py-2 font-mono text-[14px] whitespace-pre-wrap max-h-40 overflow-auto">{r.stdout}</pre>
       )}
-      <DiagnosisNotes items={diagnose(r)} />
-      <p className="text-[13.5px] text-ink-3">Practice run in your browser. Only &ldquo;Submit&rdquo; counts, and it also runs the hidden tests.</p>
+      <DiagnosisNotes items={diagnose(r, { lang })} />
+      <p className="text-[13.5px] text-ink-3">{tr("run.practiceNote")}</p>
     </div>
   );
 }
 
 /** Patterns spotted in the code, asked as questions. They point; they never fix. */
 function DiagnosisNotes({ items }: { items: Diagnosis[] }) {
+  const tr = useT();
+  const lang = useLang();
   if (items.length === 0) return null;
   return (
     <div className="border-l-2 border-ink pl-3 enter">
-      <p className="kicker mb-1">Worth a look</p>
+      <p className="kicker mb-1">{tr("run.worthLook")}</p>
       <ul className="space-y-1.5 text-[15.5px] text-ink-2">
         {items.slice(0, 2).map((d) => (
           <li key={d.tag}>
-            {d.line ? <span className="font-mono text-[13px] text-ink-3 mr-1.5">line {d.line}</span> : null}
+            {d.line ? <span className="font-mono text-[13px] text-ink-3 mr-1.5">{tf(lang, "run.line", { n: d.line })}</span> : null}
             {d.ask}
           </li>
         ))}
@@ -327,6 +338,7 @@ function DiagnosisNotes({ items }: { items: Diagnosis[] }) {
 }
 
 function Feedback({ result, itemKind }: { result: SubmitResult; itemKind: PublicItem["kind"] }) {
+  const tr = useT();
   const g = result.grade;
   return (
     <div className="mt-6 max-w-[760px] space-y-3 enter">
@@ -339,7 +351,7 @@ function Feedback({ result, itemKind }: { result: SubmitResult; itemKind: Public
               <span className={t.passed ? "text-moss" : "text-red"}>{t.passed ? "✓" : "✗"}</span>
               <span>
                 {t.name}
-                {t.hidden ? " (hidden)" : ""}
+                {t.hidden ? ` (${tr("run.hiddenOne")})` : ""}
               </span>
               {!t.passed && (t.message || t.error) && <span className="text-ink-3">· {t.message || t.error}</span>}
             </li>
@@ -353,18 +365,18 @@ function Feedback({ result, itemKind }: { result: SubmitResult; itemKind: Public
       {g.feedback && <p className="text-[16px]">{g.feedback}</p>}
       {g.explanation && (
         <div className="sheet-soft px-4 py-3">
-          <p className="kicker mb-1">Why</p>
+          <p className="kicker mb-1">{tr("run.why")}</p>
           <p className="text-[16px] text-ink-2">{g.explanation}</p>
         </div>
       )}
       {g.sample && (
         <div className="sheet-soft px-4 py-3">
-          <p className="kicker mb-1">One good answer</p>
+          <p className="kicker mb-1">{tr("run.goodAnswer")}</p>
           <p className="text-[16px] text-ink-2 italic">{g.sample}</p>
         </div>
       )}
       {!result.firstTry && !result.interviewHeld && (
-        <p className="text-[13.5px] text-ink-3">Retries help you learn, but only your first try moves your map.</p>
+        <p className="text-[13.5px] text-ink-3">{tr("run.retries")}</p>
       )}
     </div>
   );
@@ -387,6 +399,8 @@ function HelpPanel({
   diagnosis: Diagnosis[];
   onSolutionSeen?: (transfer: PublicItem | null) => void;
 }) {
+  const tr = useT();
+  const lang = useLang();
   const [hints, setHints] = useState<string[]>([]);
   const [approaches, setApproaches] = useState<Approach[] | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
@@ -457,7 +471,7 @@ function HelpPanel({
       onSolutionSeen?.(r.data.transfer);
     });
 
-  const labels = ["A nudge", "The concept", "Pseudocode", "Part of the code"];
+  const labels = [tr("help.nudge"), tr("help.concept"), tr("help.pseudo"), tr("help.partCode")];
   const totalHints = item.hasHints ? 4 : 0;
   const hintsDone = hints.length >= totalHints;
   const approachesDue = item.hasApproaches && hintsDone && !approaches;
@@ -465,18 +479,18 @@ function HelpPanel({
 
   // The order help comes in, shown as a small track so the next step is always obvious.
   const track = [
-    ...Array.from({ length: totalHints }, (_, i) => ({ label: `Hint ${i + 1}`, done: i < hints.length })),
-    ...(item.hasApproaches ? [{ label: "Approaches", done: Boolean(approaches) }] : []),
-    { label: "Answer", done: Boolean(solution) },
+    ...Array.from({ length: totalHints }, (_, i) => ({ label: tf(lang, "help.hintN", { n: i + 1 }), done: i < hints.length })),
+    ...(item.hasApproaches ? [{ label: tr("help.approaches"), done: Boolean(approaches) }] : []),
+    { label: tr("help.answer"), done: Boolean(solution) },
   ];
 
   return (
     <div className={inPane ? "enter" : "mt-10 border-t-[1.5px] border-dashed border-ink pt-5 max-w-[760px]"}>
-      {!inPane && <p className="kicker">Coach</p>}
+      {!inPane && <p className="kicker">{tr("help.coach")}</p>}
       <p className={`text-[14px] text-ink-3 ${inPane ? "" : "mt-1"}`}>
-        Hints first, one at a time{item.hasApproaches ? ", then the ways to solve it" : ""}. The answer comes last, and it&apos;s your call.
+        {item.hasApproaches ? tr("help.introApproaches") : tr("help.intro")}
       </p>
-      <ol className="help-track mt-3" aria-label="Help so far">
+      <ol className="help-track mt-3" aria-label={tr("help.track")}>
         {track.map((t, i) => (
           <li key={t.label} data-done={t.done} data-next={!t.done && (i === 0 || track[i - 1].done)}>
             {t.label}
@@ -495,7 +509,7 @@ function HelpPanel({
       )}
       {approaches && (
         <div className="mt-5 enter">
-          <p className="kicker mb-2">Ways to solve it, best first</p>
+          <p className="kicker mb-2">{tr("help.waysTitle")}</p>
           <ol className="space-y-2.5">
             {approaches.map((a, i) => (
               <li key={a.name} className="sheet-soft px-3 py-2.5">
@@ -507,23 +521,23 @@ function HelpPanel({
               </li>
             ))}
           </ol>
-          {!solution && <p className="mt-2 text-[13.5px] text-ink-3">Pick one and try coding it. The answer is still there if you need it.</p>}
+          {!solution && <p className="mt-2 text-[13.5px] text-ink-3">{tr("help.pickOne")}</p>}
         </div>
       )}
       <div className="mt-4 flex flex-wrap gap-3 items-center">
         {!hintsDone && (
           <button type="button" className="btn btn-paper btn-sm" onClick={nextHint} disabled={pending}>
-            {hints.length === 0 ? "Give me a nudge" : `Next hint (${hints.length + 1} of 4)`}
+            {hints.length === 0 ? tr("help.giveNudge") : tf(lang, "help.nextHint", { n: hints.length + 1 })}
           </button>
         )}
         {approachesDue && (
           <button type="button" className="btn btn-paper btn-sm" onClick={showApproaches} disabled={pending}>
-            Show ways to solve it
+            {tr("help.showWays")}
           </button>
         )}
         {answerReady && !solution && !confirming && (
           <button type="button" className="link-quiet text-[14px]" onClick={() => setConfirming(true)} disabled={pending}>
-            Show the answer
+            {tr("help.showAnswer")}
           </button>
         )}
       </div>
@@ -532,15 +546,15 @@ function HelpPanel({
           <div className="mt-3 dashed p-3 text-[14.5px]">
             <p>
               {approaches
-                ? "One of the approaches above may be enough to write it yourself, and that's what makes it stick. Your call."
-                : "Solving it yourself is what makes it stick. Your call."}
+                ? tr("help.confirmApproaches")
+                : tr("help.confirm")}
             </p>
             <div className="mt-2 flex gap-3">
               <button type="button" className="btn btn-sm" onClick={showSolution} disabled={pending}>
-                Show it
+                {tr("help.showIt")}
               </button>
               <button type="button" className="btn btn-sm btn-paper" onClick={() => setConfirming(false)} disabled={pending}>
-                I&apos;ll try first
+                {tr("help.tryFirst")}
               </button>
             </div>
           </div>
@@ -549,26 +563,27 @@ function HelpPanel({
       {msg && <p className="mt-3 text-[15px] text-ink-2">{msg}</p>}
       {solution && (
         <div className="mt-4 enter">
-          <p className="kicker mb-1">The answer</p>
+          <p className="kicker mb-1">{tr("help.theAnswer")}</p>
           {item.kind === "code" || item.kind === "order" ? (
             <CodeBlock code={solution} className="text-[14px]" />
           ) : (
             <p className="sheet-soft px-3 py-2 text-[15.5px]">{solution}</p>
           )}
           <p className="mt-2 text-[13.5px] text-ink-3">
-            {item.kind === "code" ? "Read it, close it, then write it again from memory. " : ""}This one counts as practice, not proof.
-            {transfer && onSolutionSeen ? " Next up: the same idea on a new problem, so it sticks." : ""}
+            {item.kind === "code" ? `${tr("help.readClose")} ` : ""}
+            {tr("help.practiceNotProof")}
+            {transfer && onSolutionSeen ? ` ${tr("help.nextTransfer")}` : ""}
           </p>
         </div>
       )}
       <div className="mt-6">
-        <p className="kicker mb-2">Ask the coach</p>
+        <p className="kicker mb-2">{tr("help.askCoach")}</p>
         {thread.length > 0 && (
           <div className="mb-3 space-y-3">
             {thread.map((m, i) =>
               m.who === "you" ? (
                 <p key={i} className="text-[15px] text-ink-3">
-                  You: {m.text}
+                  {tr("help.you")}: {m.text}
                 </p>
               ) : (
                 <p key={i} className="margin-note text-[17px] whitespace-pre-line enter">
@@ -587,14 +602,14 @@ function HelpPanel({
         >
           <input
             className="field"
-            placeholder="Why does my loop stop early?"
+            placeholder={tr("help.placeholder")}
             value={q}
             maxLength={600}
             onChange={(e) => setQ(e.target.value)}
-            aria-label="Question for the coach"
+            aria-label={tr("help.qLabel")}
           />
           <button className="btn btn-ink btn-sm" disabled={pending || !q.trim()}>
-            Ask
+            {tr("help.ask")}
           </button>
         </form>
         <div ref={threadEnd} />

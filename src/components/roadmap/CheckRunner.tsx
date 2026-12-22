@@ -6,14 +6,16 @@ import { answerTopicCheck, finishTopicCheck, type CheckFeedback, type TopicCheck
 import type { PublicCheck } from "@/server/roadmap";
 import { CodeBlock, Markdown } from "../Markdown";
 import { optionOrder } from "./shuffle";
+import { useLang, useT } from "@/lib/i18n/client";
+import { tf, type DictKey } from "@/lib/i18n";
 
-const KIND: Record<PublicCheck["kind"], string> = {
-  predict: "Predict the output",
-  concept: "Concept",
-  review: "AI code review",
-  scenario: "Real-world scenario",
-  fill: "Fill the blank",
-  order: "Put the lines in order",
+const KIND: Record<PublicCheck["kind"], DictKey> = {
+  predict: "checkKind.predict",
+  concept: "checkKind.concept",
+  review: "checkKind.review",
+  scenario: "checkKind.scenario",
+  fill: "checkKind.fill",
+  order: "checkKind.order",
 };
 
 const BLANK = "____";
@@ -29,7 +31,7 @@ export function CheckRunner({
   checkSet,
   seed = "",
   onFinished,
-  doneLabel = "Done",
+  doneLabel,
 }: {
   checks: PublicCheck[];
   /** When set, the run is scored as this topic's quick check */
@@ -41,6 +43,8 @@ export function CheckRunner({
   onFinished?: (r: TopicCheckResult | { right: number; total: number; missed: string[] }) => void;
   doneLabel?: string;
 }) {
+  const tr = useT();
+  const lang = useLang();
   const attemptIds = useRef<string[]>([]);
   const missed = useRef<string[]>([]);
   const shownAt = useRef(0);
@@ -119,13 +123,13 @@ export function CheckRunner({
     return (
       <div className="sheet p-6 enter">
         <span className={`stamp ${good ? "text-moss" : "text-red"}`}>
-          {result.right}/{result.total} {good ? "solid" : "worth another look"}
+          {result.right}/{result.total} {good ? tr("checks.solid") : tr("checks.again")}
         </span>
         {topicId && (
           <p className="mt-3 text-[15.5px] text-ink-2">
             {good
-              ? "This comes back for a short recall before you'd forget it. Next time you'll get different questions."
-              : "Re-read the parts you missed. It comes back sooner, with different questions, which is where it sticks."}
+              ? tr("checks.goodNote")
+              : tr("checks.badNote")}
           </p>
         )}
       </div>
@@ -141,8 +145,8 @@ export function CheckRunner({
   return (
     <div className="sheet p-5 md:p-6">
       <div className="flex items-center justify-between gap-4">
-        <span className="kicker shrink-0">{KIND[check.kind]}</span>
-        <span className="flex flex-wrap justify-end gap-1.5" aria-label={`Question ${i + 1} of ${checks.length}`}>
+        <span className="kicker shrink-0">{tr(KIND[check.kind])}</span>
+        <span className="flex flex-wrap justify-end gap-1.5" aria-label={tf(lang, "checks.progress", { i: i + 1, n: checks.length })}>
           {checks.map((c, j) => (
             <span
               key={c.id}
@@ -152,17 +156,17 @@ export function CheckRunner({
         </span>
       </div>
       <div key={check.id} className="enter">
-        {check.topic && <p className="mt-2 text-[13.5px] text-ink-3">From: {check.topic.title}</p>}
+        {check.topic && <p className="mt-2 text-[13.5px] text-ink-3">{tf(lang, "checks.from", { title: check.topic.title })}</p>}
         <div className="mt-3 text-[17px]">
           <Markdown text={check.prompt} />
         </div>
         {code && <CodeBlock code={code} className="mt-3 text-[14.5px]" />}
-        {check.kind === "fill" && !fb && <p className="mt-2 text-[14px] text-ink-3">Pick what goes in the blank ({BLANK}).</p>}
+        {check.kind === "fill" && !fb && <p className="mt-2 text-[14px] text-ink-3">{tf(lang, "checks.fillHint", { blank: BLANK })}</p>}
 
         {check.kind === "order" ? (
           <>
-            {!fb && <p className="mt-2 text-[14px] text-ink-3">Use the arrows to move each line, then check.</p>}
-            <ol className="mt-3 grid gap-2" aria-label="Lines to put in order">
+            {!fb && <p className="mt-2 text-[14px] text-ink-3">{tr("checks.orderHint")}</p>}
+            <ol className="mt-3 grid gap-2" aria-label={tr("checks.orderLabel")}>
               {orderShown.map((l, j) => (
                 <li key={l.id} className="flex items-stretch gap-2 min-w-0">
                   <span className="w-6 shrink-0 pt-2 text-right font-mono text-[13px] text-ink-3">{j + 1}</span>
@@ -174,7 +178,7 @@ export function CheckRunner({
                         className="btn btn-sm btn-paper !px-2 !py-1"
                         onClick={() => move(j, j - 1)}
                         disabled={j === 0 || pending}
-                        aria-label={`Move line ${j + 1} up`}
+                        aria-label={tf(lang, "checks.moveUp", { n: j + 1 })}
                       >
                         <ArrowUp size={14} aria-hidden />
                       </button>
@@ -183,7 +187,7 @@ export function CheckRunner({
                         className="btn btn-sm btn-paper !px-2 !py-1"
                         onClick={() => move(j, j + 1)}
                         disabled={j === orderShown.length - 1 || pending}
-                        aria-label={`Move line ${j + 1} down`}
+                        aria-label={tf(lang, "checks.moveDown", { n: j + 1 })}
                       >
                         <ArrowDown size={14} aria-hidden />
                       </button>
@@ -194,7 +198,7 @@ export function CheckRunner({
             </ol>
             {!fb && (
               <button type="button" className="btn btn-sm mt-4" onClick={() => send(0, lines.map((l) => l.id))} disabled={pending}>
-                Check my order
+                {tr("checks.checkOrder")}
               </button>
             )}
           </>
@@ -222,23 +226,23 @@ export function CheckRunner({
 
         {!fb && (
           <button type="button" className="link-quiet text-[14px] mt-4 block" onClick={() => send(null)} disabled={pending}>
-            Not sure, show me
+            {tr("checks.notSure")}
           </button>
         )}
         {fb && (
           <div className="mt-5 enter">
             <p className={`font-semibold ${fb.correct ? "text-moss" : "text-red"}`}>
               {fb.correct
-                ? "Right."
+                ? tr("checks.right")
                 : picked === null
-                  ? "Here's the answer."
+                  ? tr("checks.hereAnswer")
                   : check.kind === "order"
-                    ? "Not quite. That's the right order above."
-                    : `It's ${String.fromCharCode(65 + perm.indexOf(fb.answer))}.`}
+                    ? tr("checks.orderWrong")
+                    : tf(lang, "checks.itsLetter", { letter: String.fromCharCode(65 + perm.indexOf(fb.answer)) })}
             </p>
             <Markdown text={fb.why} className="mt-1 text-[15.5px] text-ink-2" />
             <button type="button" className="btn btn-sm mt-4" onClick={next} disabled={pending}>
-              {i + 1 < checks.length ? "Next" : doneLabel}
+              {i + 1 < checks.length ? tr("checks.next") : doneLabel ?? tr("checks.done")}
             </button>
           </div>
         )}

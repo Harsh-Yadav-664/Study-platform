@@ -3,12 +3,16 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useTransition } from "react";
+import { useLang, useT } from "@/lib/i18n/client";
+import { tf } from "@/lib/i18n";
 import { finishInterview, startInterview, type InterviewReport, type SubmitResult } from "@/server/actions";
 import type { InterviewView } from "@/server/views";
 import { ItemRunner } from "./ItemRunner";
 
 export function StartInterviewButton() {
   const router = useRouter();
+  const tr = useT();
+  const lang = useLang();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   return (
@@ -24,7 +28,7 @@ export function StartInterviewButton() {
           })
         }
       >
-        {pending ? "Setting the room…" : "Start a 30-minute round"}
+        {pending ? tr("iv.setting") : tr("iv.start")}
       </button>
       {error && <p className="mt-4 border-l-4 border-red pl-3">{error}</p>}
     </>
@@ -50,6 +54,8 @@ export function InterviewRoom({ view }: { view: InterviewView }) {
       return {};
     }
   });
+  const tr = useT();
+  const lang = useLang();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const endsAt = new Date(view.endsAt).getTime();
@@ -80,9 +86,9 @@ export function InterviewRoom({ view }: { view: InterviewView }) {
   if (report) {
     return (
       <div className="mx-auto max-w-[860px] px-5 md:px-12 py-10 enter">
-        <span className="tag">ROUND REPORT</span>
+        <span className="tag">{tr("iv.report")}</span>
         <h1 className="display text-[42px] mt-4">
-          {report.passed} of {report.total} solved. <em>{report.minutesUsed} minutes.</em>
+          {tf(lang, "iv.solved", { passed: report.passed, total: report.total })} <em>{tf(lang, "iv.minutes", { n: report.minutesUsed })}</em>
         </h1>
         <ol className="mt-8 space-y-4">
           {report.results.map((r, i) => (
@@ -91,13 +97,13 @@ export function InterviewRoom({ view }: { view: InterviewView }) {
                 <span className="font-mono text-[13px] text-ink-3">Q{i + 1}</span>
                 <span className="font-semibold">{r.title}</span>
                 <span className={`ml-auto stamp text-[13px] ${r.passed ? "text-moss" : "text-red"}`}>
-                  {r.passed ? "Solved" : r.submitted ? "Not solved" : "No submission"}
+                  {r.passed ? tr("iv.ok") : r.submitted ? tr("iv.notOk") : tr("iv.none")}
                 </span>
               </div>
               <p className="mt-3 text-[15.5px] text-ink-2">{r.explanation}</p>
               {!r.passed && (
                 <Link href={`/learn/${r.skillId}`} className="link-quiet text-[14px] mt-3 inline-block">
-                  Go back to this skill
+                  {tr("iv.backSkill")}
                 </Link>
               )}
             </li>
@@ -105,10 +111,10 @@ export function InterviewRoom({ view }: { view: InterviewView }) {
         </ol>
         <div className="mt-8 flex gap-4">
           <Link href="/proof" className="btn">
-            See my proof page
+            {tr("iv.proof")}
           </Link>
           <Link href="/today" className="btn btn-paper">
-            Back to today
+            {tr("lesson.backToday")}
           </Link>
         </div>
       </div>
@@ -119,7 +125,7 @@ export function InterviewRoom({ view }: { view: InterviewView }) {
   return (
     <div className="mx-auto max-w-[1100px] px-5 md:px-10 py-8">
       <div className="flex flex-wrap items-center gap-4 border-b-[1.5px] border-ink pb-4">
-        <p className="kicker">Interview room · no help</p>
+        <p className="kicker">{tr("iv.roomNoHelp")}</p>
         <div className="flex gap-2" role="tablist">
           {view.items.map((it, i) => (
             <button
@@ -138,7 +144,7 @@ export function InterviewRoom({ view }: { view: InterviewView }) {
           {fmt(left)}
         </p>
         <button className="btn btn-sm" onClick={finish} disabled={pending}>
-          {pending ? "Scoring…" : "Finish round"}
+          {pending ? tr("iv.scoring") : tr("iv.finish")}
         </button>
       </div>
       <p className="mt-6 kicker">{current.skillTitle}</p>

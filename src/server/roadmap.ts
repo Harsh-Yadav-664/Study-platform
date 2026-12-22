@@ -1,8 +1,10 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { allTopics, cardId, checkId, getTopic, hasRoadmap, roadmapTotals, stages, type TopicWithStage } from "@/content/roadmap";
+import { allTopics, cardId, checkId, getTopic, getTopicRaw, hasRoadmap, roadmapTotals, stages, type TopicWithStage } from "@/content/roadmap";
 import { getTrack, isTrackId, TRACK_IDS, trackForPath, type TrackId } from "@/content/tracks";
 import type { CheckKind, RoadmapCheck, RoadmapHook, RoadmapMedia, Tier } from "@/content/roadmap/schema";
 import { getSkill } from "@/content/registry";
+import { topicHindiGap } from "@/content/i18n";
+import { contentLang } from "@/content/i18n/lang";
 import { orderLineId } from "@/server/content/public";
 import { getServerSecret } from "@/server/secret";
 import * as rs from "@/server/learner/roadmapStore";
@@ -388,6 +390,8 @@ export interface TopicView {
   planDepth: Depth | null;
   prev: { id: string; title: string } | null;
   next: { id: string; title: string } | null;
+  /** Hindi reader, and some of this topic's text isn't in the Hindi store yet: offer the AI translation */
+  offerAiTranslation: boolean;
 }
 
 export async function getTopicView(userId: string, topicId: string): Promise<TopicView | null> {
@@ -441,6 +445,7 @@ export async function getTopicView(userId: string, topicId: string): Promise<Top
     planDepth: row.depth,
     prev: prev ? { id: prev.id, title: prev.title } : null,
     next: next ? { id: next.id, title: next.title } : null,
+    offerAiTranslation: contentLang() === "hi" && topicHindiGap(getTopicRaw(t.id)!).missing > 0,
   };
 }
 

@@ -2,23 +2,27 @@
 
 import { useState } from "react";
 import { Markdown } from "../Markdown";
+import { useLang, useT } from "@/lib/i18n/client";
+import { tf } from "@/lib/i18n";
 
 /** An interview question: try it in your head, then open the answer. Other wordings on demand. */
 export function QuestionCard({ q, a, twists, trap }: { q: string; a: string; twists: string[]; trap: boolean }) {
+  const tr = useT();
+  const lang = useLang();
   const [open, setOpen] = useState(false);
   const [alt, setAlt] = useState(false);
   return (
     <div className="border-[1.5px] border-ink bg-paper-2">
       <div className="p-4">
-        {trap && <span className="font-mono text-[12.5px] tracking-wide text-red">TRICK QUESTION</span>}
+        {trap && <span className="font-mono text-[12.5px] tracking-wide text-red">{tr("card.trick")}</span>}
         <Markdown text={q} className="text-[16px] font-medium" />
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-[14px]">
           <button type="button" className="link-quiet" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
-            {open ? "Hide answer" : "Show answer"}
+            {open ? tr("card.hide") : tr("card.show")}
           </button>
           {twists.length > 0 && (
             <button type="button" className="link-quiet" onClick={() => setAlt((v) => !v)} aria-expanded={alt}>
-              {alt ? "Hide other wordings" : `Asked another way (${twists.length})`}
+              {alt ? tr("card.hideOther") : tf(lang, "card.other", { n: twists.length })}
             </button>
           )}
         </div>

@@ -1,3 +1,4 @@
+import { contentLang } from "@/content/i18n/lang";
 import { PageIntro } from "@/components/PageIntro";
 import { PlanDays } from "@/components/roadmap/PlanDays";
 import { PlanSetup } from "@/components/roadmap/PlanSetup";
@@ -33,7 +34,7 @@ async function PlanPageBody({ searchParams }: { searchParams: Promise<{ track?: 
         />
       </div>
 
-      {v.plan && v.settings && <PlanDays plan={v.plan} />}
+      {v.plan && v.settings && <PlanDays plan={v.plan} lang={contentLang()} />}
     </div>
   );
 }
