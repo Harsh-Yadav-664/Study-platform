@@ -38,9 +38,15 @@ export function countOccurrences(text: string, needle: string): number {
  * - order: `options` are 3-9 code lines IN THE RIGHT ORDER (the site shuffles them); `answer` is always 0.
  * `expect` (fill and order) is what the finished code prints. It stays on the server.
  */
+/** Languages a roadmap's snippets are written (and executed at build time) in. */
+export const CODE_LANGS = ["python", "cpp", "java"] as const;
+export type CodeLang = (typeof CODE_LANGS)[number];
+
 export const roadmapCheckSchema = z
   .object({
     kind: z.enum(CHECK_KINDS),
+    /** Only when the check's code is in another language than its track's (e.g. C++ in the DSA track). */
+    lang: z.enum(CODE_LANGS).optional(),
     prompt: z.string().min(5),
     code: z.string().nullable().optional(),
     options: z.array(z.string()).min(2).max(9),
@@ -127,7 +133,8 @@ export const roadmapSchema = z.object({
   version: z.number().int(),
   /** Track id from src/content/tracks.ts */
   track: z.string().regex(/^[a-z0-9-]+$/),
-  language: z.literal("python"),
+  /** The language the track's code is in by default. */
+  language: z.enum(CODE_LANGS),
   stages: z.array(roadmapStageSchema).min(1),
 });
 

@@ -1,0 +1,971 @@
+{
+ "version": 1,
+ "track": "java",
+ "language": "java",
+ "stages": [
+  {
+   "no": 0,
+   "id": "java-start",
+   "title": "Getting started with Java",
+   "goal": "Install the JDK, write and run a Java program, and know what the JVM does with it.",
+   "topics": [
+    {
+     "id": "java-start-why",
+     "title": "What Java is and where it is used",
+     "tier": "core",
+     "yield": 2,
+     "briefMin": 3,
+     "deepMin": 12,
+     "covers": [
+      "A compiled-to-bytecode, statically typed, garbage-collected language",
+      "Where it runs: backends, Android, banks, big data (Spark, Kafka), trading systems",
+      "JDK vs JRE vs JVM",
+      "LTS releases: 8, 11, 17, 21 and why companies stay on them",
+      "Java vs C++ vs Python trade-offs",
+      "What Java interviews test: OOP, collections, concurrency, the JVM"
+     ],
+     "brief": "- Java source is compiled by `javac` into **bytecode** (`.class` files). The **JVM** runs that bytecode and compiles hot parts to machine code while the program runs (**JIT**).\n- It is **statically typed** and **garbage-collected**: you create objects with `new` and never free them yourself.\n- **JDK** = tools to build Java (compiler, `jshell`, debugger) + the runtime. **JRE** = just the runtime. **JVM** = the engine inside that runs bytecode.\n- \"Write once, run anywhere\": the same `.class` files run on any OS with a JVM.\n- Long-term-support versions are 8, 11, 17 and **21**. Most service and product companies run 17 or 21 today; many banks still have Java 8 code.\n- Java powers bank backends, Android apps, big-data tools (Kafka, Spark, Elasticsearch) and many trading systems.\n- **Trap:** \"Java is interpreted, so it's slow.\" The JIT makes long-running Java close to C++ speed; start-up and GC pauses are the real costs.",
+     "deep": "### Two steps: compile, then run on a VM\n```java\npublic class Hello {\n    public static void main(String[] args) {\n        System.out.println(\"Hello, Java\");\n    }\n}\n```\n\n`javac Hello.java` checks types and writes `Hello.class`, which contains **bytecode**: instructions for an imaginary stack machine, not for your CPU. `java Hello` starts the **Java Virtual Machine**, which loads the class, verifies the bytecode is safe, and runs it. At first the JVM interprets the bytecode; methods that run often are compiled to native machine code by the **JIT** (just-in-time) compiler, with optimisations based on how the program actually behaves.\n\nBecause the `.class` file targets the JVM rather than a CPU, the same file runs on Windows, Linux and macOS.\n\n### Garbage collection\nEvery object lives on the **heap** and is created with `new`. When nothing refers to an object any more, the **garbage collector** reclaims its memory. You never call `free` or `delete`, so whole classes of C++ bugs (double free, use after free) can't happen. The price is that the GC decides when to do that work, which can pause threads; modern collectors (G1, ZGC) keep pauses short.\n\n### JDK, JRE, JVM\n- **JVM:** the engine that loads, verifies and runs bytecode.\n- **JRE:** JVM + the standard class library, enough to run programs.\n- **JDK:** JRE + developer tools: `javac`, `jshell`, `jar`, `javadoc`, `jdb`, `jcmd`. Since Java 11 you simply install a JDK (Temurin, Oracle, Amazon Corretto, Microsoft Build of OpenJDK).\n\n### Versions\nA new Java ships every six months. Every two years one is a **long-term support (LTS)** release: 8 (2014), 11, 17, **21** (2023), 25 (2025). Companies upgrade between LTS versions. Java 8 brought lambdas and streams; 17 brought records, sealed classes and text blocks; 21 brought virtual threads and pattern matching in switch. This track targets Java 21.\n\n### Where Java runs\n- Backends of banks, payment companies and e-commerce (Spring Boot is everywhere).\n- Android apps (with Kotlin alongside).\n- Big data and streaming: Kafka, Spark, Hadoop, Flink, Elasticsearch.\n- Trading systems and exchanges, written in careful low-garbage Java.\n- Enterprise software that has been running for 20 years.\n\n### Java next to C++ and Python\nCompared with C++, Java gives up some control and start-up speed for memory safety and a huge, stable ecosystem. Compared with Python, Java is more verbose but catches type errors at compile time and usually runs much faster on long jobs.\n\n### What interviews check\nIndian service companies and product companies alike ask OOP (classes, inheritance, interfaces), the **collections framework** (how `HashMap` works inside), exceptions, **multithreading**, and at senior levels the **JVM** (memory areas, GC). This track follows that order.\n\nUse it when: building large backend services, Android apps, or data systems where many developers must work safely on the same code for years.",
+     "interview": [
+      {
+       "q": "What's the difference between JDK, JRE and JVM?",
+       "a": "The JVM runs bytecode. The JRE is the JVM plus the standard libraries, enough to run programs. The JDK adds development tools like javac, jshell and jar. Developers install the JDK.",
+       "twists": [
+        "Can you run a .class file with only a JRE? Can you compile one?"
+       ],
+       "trap": false
+      },
+      {
+       "q": "Is Java compiled or interpreted?",
+       "a": "Both. javac compiles source to bytecode; the JVM first interprets it and then JIT-compiles frequently used methods to native code at run time, using profiling information.",
+       "twists": [
+        "Why can a Java service get faster after it has been running for a few minutes?"
+       ],
+       "trap": true
+      },
+      {
+       "q": "What does 'platform independent' mean for Java?",
+       "a": "Compiled bytecode doesn't target a CPU or OS, so the same .class files run on any machine with a JVM. The JVM itself is platform-specific.",
+       "twists": [
+        "Is the JVM platform independent?"
+       ],
+       "trap": true
+      },
+      {
+       "q": "What does garbage collection give you and what does it cost?",
+       "a": "Memory is reclaimed automatically once objects are unreachable, removing double-free and use-after-free bugs. The cost is CPU time and occasional pauses chosen by the collector, plus higher memory use.",
+       "twists": [
+        "Can a Java program still have a memory leak?"
+       ],
+       "trap": false
+      }
+     ],
+     "checks": [
+      {
+       "kind": "concept",
+       "prompt": "What does `javac` produce?",
+       "code": null,
+       "options": [
+        "Bytecode in .class files",
+        "A native .exe for your CPU",
+        "Python bytecode",
+        "Assembly code"
+       ],
+       "answer": 0,
+       "why": "javac compiles to JVM bytecode; the JVM later turns hot code into native code."
+      },
+      {
+       "kind": "concept",
+       "prompt": "Which do you install to write and compile Java programs?",
+       "code": null,
+       "options": [
+        "The JDK",
+        "Only the JVM",
+        "Only the JRE",
+        "A C++ compiler"
+       ],
+       "answer": 0,
+       "why": "The JDK includes javac and the other developer tools."
+      },
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "int x = Integer.MAX_VALUE;\nx = x + 1;\nSystem.out.println(x);",
+       "options": [
+        "-2147483648",
+        "2147483648",
+        "Error: ArithmeticException",
+        "0"
+       ],
+       "answer": 0,
+       "why": "Java int overflow is defined: it wraps around silently to the minimum value."
+      },
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "System.out.println(10 / 0);",
+       "options": [
+        "Error: ArithmeticException",
+        "Infinity",
+        "0",
+        "Error: CompileError"
+       ],
+       "answer": 0,
+       "why": "Integer division by zero throws ArithmeticException at run time."
+      },
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "System.out.println(10.0 / 0);",
+       "options": [
+        "Infinity",
+        "Error: ArithmeticException",
+        "NaN",
+        "0.0"
+       ],
+       "answer": 0,
+       "why": "Floating-point division by zero gives Infinity, following IEEE 754."
+      },
+      {
+       "kind": "scenario",
+       "prompt": "A payments team runs a Java 8 service and wants virtual threads. What do they need?",
+       "code": null,
+       "options": [
+        "Upgrade to Java 21 (an LTS version that has them)",
+        "Add a library to Java 8",
+        "Switch the GC to ZGC",
+        "Nothing; Java 8 has them"
+       ],
+       "answer": 0,
+       "why": "Virtual threads became final in Java 21."
+      },
+      {
+       "kind": "concept",
+       "prompt": "Why can a long-running Java service get faster after a few minutes?",
+       "code": null,
+       "options": [
+        "The JIT compiles hot methods to optimised native code",
+        "The garbage collector deletes slow code",
+        "The JVM switches to C++",
+        "Bytecode is recompiled by javac in the background"
+       ],
+       "answer": 0,
+       "why": "The JVM profiles the running program and JIT-compiles what runs most."
+      },
+      {
+       "kind": "review",
+       "prompt": "An AI explains Java memory to a junior. Which claim is wrong?",
+       "code": "// 1. Objects are created on the heap with `new`.\n// 2. The garbage collector frees unreachable objects.\n// 3. Because of GC, Java programs can never leak memory.\n// 4. You never call free() or delete in Java.",
+       "options": [
+        "Claim 3: objects still referenced by mistake (a static list, a cache) are never collected",
+        "Claim 1",
+        "Claim 2",
+        "Claim 4"
+       ],
+       "answer": 0,
+       "why": "GC frees only unreachable objects. Holding references you no longer need is a Java memory leak."
+      },
+      {
+       "kind": "fill",
+       "prompt": "Fill in the blank so it prints `Java 21`.",
+       "code": "int version = 21;\nSystem.out.println(\"Java \" ____ version);",
+       "options": [
+        "+",
+        "-",
+        "*",
+        ","
+       ],
+       "answer": 0,
+       "why": "`+` with a String concatenates.",
+       "expect": "Java 21"
+      },
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "System.out.println(\"1\" + 2 + 3);\nSystem.out.println(1 + 2 + \"3\");",
+       "options": [
+        "123\n33",
+        "6\n6",
+        "123\n123",
+        "15\n33"
+       ],
+       "answer": 0,
+       "why": "Evaluation is left to right: once a String is involved, + concatenates; before that, 1 + 2 is 3."
+      },
+      {
+       "kind": "order",
+       "prompt": "Put the lines in order so it prints `JAVA 21`.",
+       "code": null,
+       "options": [
+        "String s = \"java\";",
+        "s = s.toUpperCase();",
+        "s = s + \" \" + 21;",
+        "System.out.println(s);"
+       ],
+       "answer": 0,
+       "why": "Strings are immutable: each step makes a new String that you store back in s.",
+       "expect": "JAVA 21"
+      }
+     ],
+     "skill": null,
+     "docs": null,
+     "hook": {
+      "picture": "Java is a recipe written in a universal kitchen language. javac translates your notes into that language once; every kitchen (JVM) in the world can cook it, and the chefs speed up the dishes they make every day.",
+      "remember": "javac makes bytecode, the JVM runs it and JIT-compiles the hot parts."
+     },
+     "media": [
+      {
+       "kind": "diagram",
+       "title": "How Java runs",
+       "caption": "javac turns source into bytecode once. The JVM loads and verifies it, interprets it at first, and the JIT compiles hot methods to native code while the program runs.",
+       "boxes": [
+        {
+         "id": "src",
+         "label": "Hello.java",
+         "sub": "source",
+         "col": 0,
+         "row": 0,
+         "tone": "name"
+        },
+        {
+         "id": "javac",
+         "label": "javac",
+         "sub": "compile",
+         "col": 1,
+         "row": 0,
+         "tone": "plain"
+        },
+        {
+         "id": "cls",
+         "label": "Hello.class",
+         "sub": "bytecode",
+         "col": 2,
+         "row": 0,
+         "tone": "object"
+        },
+        {
+         "id": "jvm",
+         "label": "JVM",
+         "sub": "load, verify",
+         "col": 3,
+         "row": 0,
+         "tone": "accent"
+        },
+        {
+         "id": "interp",
+         "label": "interpreter",
+         "sub": "first runs",
+         "col": 3,
+         "row": 1,
+         "tone": "plain"
+        },
+        {
+         "id": "jit",
+         "label": "JIT compiler",
+         "sub": "hot methods",
+         "col": 4,
+         "row": 1,
+         "tone": "plain"
+        },
+        {
+         "id": "native",
+         "label": "native code",
+         "sub": "fast path",
+         "col": 4,
+         "row": 2,
+         "tone": "accent"
+        },
+        {
+         "id": "gc",
+         "label": "garbage collector",
+         "sub": "frees the heap",
+         "col": 2,
+         "row": 2,
+         "tone": "muted"
+        }
+       ],
+       "arrows": [
+        {
+         "from": "src",
+         "to": "javac",
+         "label": null,
+         "dashed": false
+        },
+        {
+         "from": "javac",
+         "to": "cls",
+         "label": null,
+         "dashed": false
+        },
+        {
+         "from": "cls",
+         "to": "jvm",
+         "label": null,
+         "dashed": false
+        },
+        {
+         "from": "jvm",
+         "to": "interp",
+         "label": null,
+         "dashed": false
+        },
+        {
+         "from": "interp",
+         "to": "jit",
+         "label": "profiling",
+         "dashed": false
+        },
+        {
+         "from": "jit",
+         "to": "native",
+         "label": null,
+         "dashed": false
+        },
+        {
+         "from": "jvm",
+         "to": "gc",
+         "label": null,
+         "dashed": true
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "java-start-first-program",
+     "title": "Your first program and how it runs",
+     "tier": "core",
+     "yield": 3,
+     "briefMin": 4,
+     "deepMin": 15,
+     "covers": [
+      "A class with public static void main",
+      "javac and java, and single-file source launch",
+      "Bytecode, class files and the JVM",
+      "jshell for quick experiments",
+      "System.out.println, printf and String.format",
+      "Reading input with Scanner and BufferedReader"
+     ],
+     "brief": "- Every Java program needs a class with `public static void main(String[] args)`; the JVM calls it to start.\n- The file `Hello.java` holds `public class Hello`: a public class must match its file name.\n- Build and run: `javac Hello.java` then `java Hello`. Since Java 11, `java Hello.java` compiles in memory and runs a single file.\n- `jshell` is a REPL: type `2 + 3` and see `5` straight away.\n- Print: `System.out.println(x)` (adds a newline), `System.out.print(x)`, `System.out.printf(\"%.2f%n\", x)`, and `String.format(...)` to build a string.\n- Read input: `Scanner sc = new Scanner(System.in); int n = sc.nextInt();` for small inputs; `BufferedReader` for big ones.\n- **Trap:** after `sc.nextInt()`, a following `sc.nextLine()` returns the rest of the current line, usually an empty string.",
+     "deep": "### Anatomy of the program\n```java\npublic class Hello {\n    public static void main(String[] args) {\n        System.out.println(\"Hello, Java\");\n    }\n}\n```\n\n- `public class Hello`: all code lives in classes. A public class must be in a file of the same name, `Hello.java`.\n- `public static void main(String[] args)`: `public` so the JVM can call it, `static` so it runs without creating an object, `void` because it returns nothing, and `args` holds command-line arguments.\n- `System.out.println`: `System` is a class, `out` is its static `PrintStream` field, `println` prints and adds a line break.\n\n### Compiling and running\n```text\njavac Hello.java      # writes Hello.class\njava Hello            # runs the class (no .class suffix)\njava Hello.java       # Java 11+: compile in memory and run, handy for one file\n```\n\nErrors from `javac` are **compile-time** (types, syntax). Exceptions printed with a stack trace when you run are **run-time** errors. Exit status is 0 unless `System.exit(code)` is called or an uncaught exception ends the program (status 1).\n\n### jshell\n`jshell` opens an interactive prompt where you can try a line of Java without writing a class:\n\n```text\njshell> \"chai\".toUpperCase()\n$1 ==> \"CHAI\"\njshell> List.of(3, 1, 2).stream().sorted().toList()\n$2 ==> [1, 2, 3]\n```\n\n### Output\n- `println(x)` prints `x` and a line break; `print(x)` doesn't add one.\n- `printf(\"%s scored %.1f%n\", name, score)` formats like C: `%d` integers, `%.2f` two decimals, `%s` strings, `%n` a platform line break.\n- `String.format(...)` (or `\"...\".formatted(...)` since Java 15) returns the formatted string instead of printing it.\n- For huge outputs, build the text in a `StringBuilder` and print once, or wrap output in a `PrintWriter`.\n\n### Input\n`Scanner` is easy to use and slow:\n\n```java\nScanner sc = new Scanner(System.in);\nint age = sc.nextInt();        // input: 21⏎Asha Rao⏎\nString rest = sc.nextLine();   // \"\" : the rest of the line after 21\nString name = sc.nextLine();   // \"Asha Rao\"\n```\n\n`nextInt()` reads the number but leaves the line break, so the first `nextLine()` returns an empty string. Call `sc.nextLine()` once to skip it. For hundreds of thousands of numbers, `Scanner` can be too slow for online judges; read lines with `BufferedReader` and split them, or use `StreamTokenizer`:\n\n```java\nBufferedReader br = new BufferedReader(new InputStreamReader(System.in));\nint n = Integer.parseInt(br.readLine().trim());\n```\n\nUse it when: every program and every coding round. Know the main signature by heart, remember the `nextLine` trap, and switch to `BufferedReader` when input is large.",
+     "interview": [
+      {
+       "q": "Why is `main` public, static and void?",
+       "a": "public so the JVM can call it from outside the class, static so it runs without creating an object first, and void because the program's exit status is set with System.exit, not a return value.",
+       "twists": [
+        "What happens if you write `public void main(String[] args)` without static?",
+        "Can you overload main?"
+       ],
+       "trap": true
+      },
+      {
+       "q": "Why does `nextLine()` return an empty string after `nextInt()`?",
+       "a": "nextInt reads only the digits and leaves the line break in the input; nextLine then reads up to that break, giving \"\". Call nextLine once to consume the leftover line break.",
+       "twists": [
+        "Input is `5` then `Ravi Kumar`. Write the Scanner calls that read both."
+       ],
+       "trap": false
+      },
+      {
+       "q": "Scanner or BufferedReader?",
+       "a": "Scanner is convenient and parses types, but it's slow because of regex-based parsing and a small buffer. BufferedReader reads whole lines fast; you parse them yourself. Use BufferedReader for large inputs.",
+       "twists": [
+        "Your Java solution gets TLE on 10⁶ numbers but the algorithm is O(n). What do you change?"
+       ],
+       "trap": false
+      },
+      {
+       "q": "What does `java Hello.java` do differently from `java Hello`?",
+       "a": "Since Java 11, passing a .java file runs it in source-file mode: the JVM compiles it in memory and runs it without writing a .class file. `java Hello` runs an already compiled class.",
+       "twists": [
+        "Can source-file mode run a program spread across five files?"
+       ],
+       "trap": false
+      }
+     ],
+     "checks": [
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "Scanner sc = new Scanner(\"21\\nAsha Rao\\n\");\nint age = sc.nextInt();\nString name = sc.nextLine();\nSystem.out.println(\"[\" + name + \"]\");",
+       "options": [
+        "[]",
+        "[Asha Rao]",
+        "[21]",
+        "[Asha]"
+       ],
+       "answer": 0,
+       "why": "nextInt leaves the line break; nextLine returns what remains of that line, which is empty."
+      },
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "Scanner sc = new Scanner(\"21\\nAsha Rao\\n\");\nint age = sc.nextInt();\nsc.nextLine();\nString name = sc.nextLine();\nSystem.out.println(\"[\" + name + \"]\");",
+       "options": [
+        "[Asha Rao]",
+        "[]",
+        "[Asha]",
+        "[21]"
+       ],
+       "answer": 0,
+       "why": "The extra nextLine consumes the leftover line break, so the next call reads the name."
+      },
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "Scanner sc = new Scanner(\"Asha Rao\");\nSystem.out.println(sc.next());",
+       "options": [
+        "Asha",
+        "Asha Rao",
+        "Rao",
+        "Error: NoSuchElementException"
+       ],
+       "answer": 0,
+       "why": "next() reads one token, stopping at whitespace."
+      },
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "System.out.printf(\"%.2f|%5d|%s%n\", 3.14159, 42, \"ok\");",
+       "options": [
+        "3.14|   42|ok",
+        "3.14159|42|ok",
+        "3.1|42   |ok",
+        "3.14|42|ok"
+       ],
+       "answer": 0,
+       "why": "%.2f rounds to two decimals; %5d right-aligns in width 5."
+      },
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "System.out.print(\"a\");\nSystem.out.println(\"b\");\nSystem.out.print(\"c\");",
+       "options": [
+        "ab\nc",
+        "a\nb\nc",
+        "abc",
+        "a\nbc"
+       ],
+       "answer": 0,
+       "why": "print adds no line break; println adds one after its text."
+      },
+      {
+       "kind": "concept",
+       "prompt": "Your file is `Main.java` and contains `public class App`. What does javac say?",
+       "code": null,
+       "options": [
+        "An error: a public class must be in a file named after it",
+        "It compiles to App.class",
+        "It compiles to Main.class",
+        "It compiles but java can't run it"
+       ],
+       "answer": 0,
+       "why": "Public top-level classes must match the file name."
+      },
+      {
+       "kind": "concept",
+       "prompt": "What happens if `main` is not static?",
+       "code": null,
+       "options": [
+        "The JVM can't launch it as the entry point (an error when you run it)",
+        "It works the same",
+        "javac refuses any non-static method",
+        "Java creates an object automatically and calls it"
+       ],
+       "answer": 0,
+       "why": "The JVM calls main without an instance, so a classic main must be static. (Java 25's instance main methods change this for simple programs.)"
+      },
+      {
+       "kind": "review",
+       "prompt": "An AI wrote this to read 10⁶ numbers and it times out on the judge. What's the main issue?",
+       "code": "Scanner sc = new Scanner(System.in);\nint n = sc.nextInt();\nlong sum = 0;\nfor (int i = 0; i < n; i++) sum += sc.nextInt();\nSystem.out.println(sum);",
+       "options": [
+        "Line 1: Scanner is too slow for 10⁶ tokens; use BufferedReader or StreamTokenizer",
+        "Line 3: sum must be an int",
+        "Line 4: the loop should start at 1",
+        "Nothing is wrong"
+       ],
+       "answer": 0,
+       "why": "The algorithm is fine; Scanner's parsing overhead is the bottleneck."
+      },
+      {
+       "kind": "fill",
+       "prompt": "Fill in so it prints `Total: 7`.",
+       "code": "int a = 3, b = 4;\nSystem.out.println(String.format(\"Total: %d\", ____));",
+       "options": [
+        "a + b",
+        "\"a + b\"",
+        "a, b",
+        "a.b"
+       ],
+       "answer": 0,
+       "why": "%d needs one integer value: a + b is 7.",
+       "expect": "Total: 7"
+      },
+      {
+       "kind": "scenario",
+       "prompt": "You want to check how `\"chai\".repeat(3)` behaves without writing a class. What's the quickest tool?",
+       "code": null,
+       "options": [
+        "jshell",
+        "javac with a new project",
+        "javadoc",
+        "jar"
+       ],
+       "answer": 0,
+       "why": "jshell runs single expressions interactively."
+      },
+      {
+       "kind": "order",
+       "prompt": "Put the lines in order: build a greeting with StringBuilder and print `Hi, Ravi!`.",
+       "code": null,
+       "options": [
+        "StringBuilder sb = new StringBuilder();",
+        "sb.append(\"Hi, \");",
+        "sb.append(\"Ravi\").append('!');",
+        "System.out.println(sb);"
+       ],
+       "answer": 0,
+       "why": "Create the builder, append in order, then print it.",
+       "expect": "Hi, Ravi!"
+      }
+     ],
+     "skill": null,
+     "docs": null,
+     "hook": {
+      "picture": "`nextInt()` is a postman who takes the letter but leaves the envelope on the mat. The next `nextLine()` picks up that empty envelope first.",
+      "remember": "After nextInt, call nextLine once before reading a full line."
+     },
+     "media": []
+    },
+    {
+     "id": "java-start-types",
+     "title": "Primitives, variables and type rules",
+     "tier": "core",
+     "yield": 3,
+     "briefMin": 4,
+     "deepMin": 16,
+     "covers": [
+      "The eight primitive types and their sizes",
+      "int overflow wraps silently",
+      "Widening and narrowing conversions, casts",
+      "char is a 16-bit UTF-16 code unit",
+      "var for local type inference",
+      "Literals: underscores, the long L suffix, hex and binary"
+     ],
+     "brief": "- Eight primitives: `byte` (8-bit), `short` (16), `int` (32), `long` (64), `float` (32), `double` (64), `char` (16-bit, unsigned), `boolean`.\n- Sizes are fixed on every platform, unlike C++.\n- `int` overflow **wraps** silently: `Integer.MAX_VALUE + 1` is `Integer.MIN_VALUE`. Use `Math.addExact` to get an exception instead.\n- **Widening** (int → long → double) is automatic; **narrowing** needs a cast and can lose data: `(int) 3.99` is `3`.\n- Integer division truncates: `7 / 2` is `3`. Write `7 / 2.0` or `(double) a / b`.\n- Literals: `1_000_000`, `3_000_000_000L` (needs the `L`), `0xFF`, `0b1010`, `3.5f` for float.\n- `var` (Java 10) infers a local variable's type: `var list = new ArrayList<String>();`.\n- **Trap:** `long ms = 24 * 60 * 60 * 1000 * 1000;` overflows as `int` before it is stored; write `1000L`.",
+     "deep": "### Primitives and their sizes\nJava fixes every primitive's size so programs behave the same everywhere:\n\n- `byte` 8-bit, -128 to 127\n- `short` 16-bit\n- `int` 32-bit, about ±2.1×10⁹\n- `long` 64-bit, about ±9.2×10¹⁸\n- `float` 32-bit and `double` 64-bit floating point\n- `char` 16-bit unsigned, a UTF-16 code unit\n- `boolean` true or false (not a number: `if (1)` doesn't compile)\n\nPrimitives hold the value directly. Everything else (`String`, arrays, your classes) is a **reference** to an object on the heap.\n\n### Overflow\nUnlike C++, overflow is defined: it wraps around.\n\n```java\nint big = Integer.MAX_VALUE;   // 2147483647\nbig++;                         // -2147483648, no error\nint a = 100_000, b = 100_000;\nlong wrong = a * b;            // 1410065408: multiplied as int, then widened\nlong right = (long) a * b;     // 10000000000\n```\n\nThe multiplication's type is decided by the operands, not the variable you store into. `Math.multiplyExact(a, b)` throws `ArithmeticException` on overflow, which is safer for money or ids.\n\n### Conversions\n**Widening** goes to a type that holds every value: `byte → short → int → long → float → double` and `char → int`. It happens automatically. **Narrowing** needs a cast and may change the value:\n\n```java\ndouble price = 99.99;\nint rupees = (int) price;      // 99: the fraction is cut, not rounded\nint big = 300;\nbyte small = (byte) big;       // 44: only the low 8 bits are kept\nlong id = 9_000_000_000L;\nfloat f = id;                  // allowed, but float keeps only ~7 digits\n```\n\nCompound assignment hides a cast: `byte b = 10; b += 5;` compiles, but `b = b + 5;` doesn't, because `b + 5` is an `int`.\n\n### Division and remainders\n`7 / 2` is `3`, `-7 / 2` is `-3`, and `-7 % 3` is `-1` (the sign follows the left side). For a real answer convert first: `(double) 7 / 2` is `3.5`. Integer division by zero throws `ArithmeticException`; floating division by zero gives `Infinity` or `NaN`.\n\n### char\nA `char` is a 16-bit number. `'a' + 1` is the `int` 98; `(char) ('a' + 1)` is `'b'`. Characters outside the Basic Multilingual Plane, like most emoji, need two `char`s (a surrogate pair), so `\"😀\".length()` is 2.\n\n### Literals\nUnderscores make numbers readable: `1_00_000`. An integer literal is an `int` unless it ends in `L`; `3000000000` without `L` doesn't compile. Hex `0x1F`, binary `0b1010`, `3.5f` for a float, and `1e9` is a `double`.\n\n### var\n`var` lets the compiler infer a local variable's type from its initialiser. It's still static typing:\n\n```java\nvar names = new ArrayList<String>();   // ArrayList<String>\nvar count = 0;                          // int\n```\n\nIt only works for local variables with an initialiser, not fields or parameters. Use it when the type is obvious from the right side.\n\nUse it when: choosing a type for each value. `int` for counts, `long` for sums, ids and timestamps, `double` for measurements, and `BigDecimal` (later) for money.",
+     "interview": [
+      {
+       "q": "What are Java's primitive types?",
+       "a": "byte, short, int, long (8, 16, 32, 64-bit integers), float and double (32 and 64-bit floating point), char (16-bit unsigned UTF-16 unit) and boolean. Everything else is a reference type.",
+       "twists": [
+        "Is String a primitive?",
+        "What's the size of a boolean?"
+       ],
+       "trap": true
+      },
+      {
+       "q": "What happens on int overflow in Java?",
+       "a": "It wraps around silently, using two's complement; no exception is thrown. Math.addExact and multiplyExact throw ArithmeticException instead.",
+       "twists": [
+        "`long x = 100000 * 100000;` What does x hold and why?"
+       ],
+       "trap": true
+      },
+      {
+       "q": "Why does `byte b = 10; b = b + 5;` fail but `b += 5;` compile?",
+       "a": "b + 5 is promoted to int, and assigning an int to a byte needs an explicit cast. Compound assignment includes an implicit cast back to the variable's type.",
+       "twists": [
+        "What does `byte b = 127; b += 1;` leave in b?"
+       ],
+       "trap": true
+      },
+      {
+       "q": "What does `var` do and where can't you use it?",
+       "a": "It infers a local variable's static type from its initialiser. It can't be used for fields, method parameters or return types, or without an initialiser, and `var x = null;` doesn't compile.",
+       "twists": [
+        "Is `var` dynamic typing like Python?"
+       ],
+       "trap": false
+      }
+     ],
+     "checks": [
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "int a = 100_000, b = 100_000;\nlong wrong = a * b;\nlong right = (long) a * b;\nSystem.out.println(wrong + \" \" + right);",
+       "options": [
+        "1410065408 10000000000",
+        "10000000000 10000000000",
+        "Error: ArithmeticException",
+        "-1 10000000000"
+       ],
+       "answer": 0,
+       "why": "a * b overflows as int before widening; casting one side first makes it long multiplication."
+      },
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "System.out.println((int) 3.99 + \" \" + (int) -3.99);",
+       "options": [
+        "3 -3",
+        "4 -4",
+        "3 -4",
+        "4 -3"
+       ],
+       "answer": 0,
+       "why": "A cast to int truncates towards zero."
+      },
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "byte b = (byte) 300;\nSystem.out.println(b);",
+       "options": [
+        "44",
+        "300",
+        "127",
+        "Error: CompileError"
+       ],
+       "answer": 0,
+       "why": "Only the low 8 bits are kept: 300 - 256 = 44."
+      },
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "byte b = 127;\nb += 1;\nSystem.out.println(b);",
+       "options": [
+        "-128",
+        "128",
+        "Error: CompileError",
+        "127"
+       ],
+       "answer": 0,
+       "why": "Compound assignment casts back to byte, and 128 wraps to -128."
+      },
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "char c = 'a';\nSystem.out.println(c + 1);\nSystem.out.println((char) (c + 1));",
+       "options": [
+        "98\nb",
+        "b\nb",
+        "a1\nb",
+        "98\n98"
+       ],
+       "answer": 0,
+       "why": "char + int is an int (98); casting back gives the character 'b'."
+      },
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "System.out.println(7 / 2 + \" \" + -7 / 2 + \" \" + -7 % 3 + \" \" + 7 / 2.0);",
+       "options": [
+        "3 -3 -1 3.5",
+        "3 -4 2 3.5",
+        "3.5 -3.5 -1 3.5",
+        "3 -3 1 3.5"
+       ],
+       "answer": 0,
+       "why": "Integer division truncates towards zero; % takes the left side's sign; a double operand gives 3.5."
+      },
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "System.out.println(\"😀\".length());",
+       "options": [
+        "2",
+        "1",
+        "4",
+        "Error: CompileError"
+       ],
+       "answer": 0,
+       "why": "This emoji is outside the BMP and takes two UTF-16 chars."
+      },
+      {
+       "kind": "review",
+       "prompt": "An AI computes milliseconds in a year. Which line is wrong?",
+       "code": "long msPerDay = 24 * 60 * 60 * 1000;\nlong msPerYear = 365 * 24 * 60 * 60 * 1000;\nSystem.out.println(msPerYear);",
+       "options": [
+        "Line 2: the product overflows as int before being stored; make one literal long (1000L)",
+        "Line 1: 24 * 60 is too big for int",
+        "Line 3: println can't print long",
+        "Nothing is wrong"
+       ],
+       "answer": 0,
+       "why": "365 days of ms is about 3.15·10¹⁰, past int's range. All operands are int, so it wraps first."
+      },
+      {
+       "kind": "scenario",
+       "prompt": "A billing job adds amounts with `int total` and a customer's yearly total shows as negative. What happened and what's the fix?",
+       "code": null,
+       "options": [
+        "int overflowed and wrapped; use long (or Math.addExact to fail loudly)",
+        "The JVM has a bug with big numbers",
+        "Negative numbers come from the garbage collector",
+        "Use float to store bigger numbers"
+       ],
+       "answer": 0,
+       "why": "Silent wraparound is Java's int overflow. float would lose precision; long or BigDecimal are right for money totals."
+      },
+      {
+       "kind": "fill",
+       "prompt": "Fill in the literal so it compiles and prints 3000000000.",
+       "code": "long big = ____;\nSystem.out.println(big);",
+       "options": [
+        "3_000_000_000L",
+        "3_000_000_000",
+        "3e9",
+        "(int) 3e9"
+       ],
+       "answer": 0,
+       "why": "An integer literal is int by default; past int's range it needs the L suffix.",
+       "expect": "3000000000"
+      },
+      {
+       "kind": "concept",
+       "prompt": "What type does `var x = 10 / 4.0;` give x?",
+       "code": null,
+       "options": [
+        "double",
+        "int",
+        "float",
+        "var"
+       ],
+       "answer": 0,
+       "why": "A double operand makes the result double (2.5)."
+      },
+      {
+       "kind": "order",
+       "prompt": "Put the lines in order so it prints the average `2.5`.",
+       "code": null,
+       "options": [
+        "int total = 10;",
+        "int count = 4;",
+        "double avg = (double) total / count;",
+        "System.out.println(avg);"
+       ],
+       "answer": 0,
+       "why": "Declare inputs, cast before dividing, then print.",
+       "expect": "2.5"
+      }
+     ],
+     "skill": null,
+     "docs": null,
+     "hook": {
+      "picture": "An int is an odometer with ten digits: push it past 2,147,483,647 and it flips to the most negative reading without a warning light. Java promises the flip; it just never tells you.",
+      "remember": "int wraps silently; make one operand long before multiplying big numbers."
+     },
+     "media": []
+    },
+    {
+     "id": "java-start-project",
+     "title": "Packages, project layout and the IDE",
+     "tier": "core",
+     "yield": 2,
+     "briefMin": 3,
+     "deepMin": 12,
+     "covers": [
+      "Packages and the folder structure they need",
+      "Imports, static imports and the default package",
+      "The classpath",
+      "IntelliJ IDEA and VS Code setups",
+      "Running and debugging from the IDE",
+      "Reading a stack trace"
+     ],
+     "brief": "- A **package** groups related classes: `package com.shop.orders;` at the top of a file. The folders must match: `com/shop/orders/Order.java`.\n- Use another package's class with `import java.util.List;` or `import java.util.*;`. `java.lang` (String, Math, System) is imported automatically.\n- `import static java.lang.Math.max;` lets you write `max(a, b)`.\n- The **classpath** tells the JVM where to find `.class` files and jars (`-cp`). Build tools like Maven and Gradle manage it for you.\n- IntelliJ IDEA (Community is free) is the most common Java IDE; VS Code works with the Java extension pack.\n- A **stack trace** lists method calls from the failure point upwards: read the first line for the exception and the first line that names *your* code for the cause.\n- **Trap:** \"Could not find or load main class\": usually a wrong package/folder pair or a wrong classpath, not a code bug.",
+     "deep": "### Packages\nPackages are Java's namespaces. A class's full name includes its package: `java.util.ArrayList`, `com.shop.orders.Order`. Two classes can share a short name if their packages differ (`java.util.Date` and `java.sql.Date`).\n\n```java\n// file: src/main/java/com/shop/orders/Order.java\npackage com.shop.orders;\n\npublic class Order {\n    private final long id;\n    public Order(long id) { this.id = id; }\n    public long id() { return id; }\n}\n```\n\nThe folder path must match the package. Package names are lowercase and usually start with a reversed domain. A file with no `package` line is in the **default package**, fine for experiments and contest code but not for real projects (other packages can't import from it).\n\n### Imports\n- `import java.util.List;` imports one class; `import java.util.*;` imports all public classes of that package (not sub-packages).\n- `java.lang` is always imported: `String`, `Math`, `Integer`, `System`.\n- `import static java.lang.Math.*;` lets you call `sqrt(x)` without the class name. Use it sparingly.\n- Imports are a compile-time convenience; they don't load or copy anything.\n\n### The classpath\nWhen the JVM needs `com.shop.orders.Order`, it looks for `com/shop/orders/Order.class` under every directory and jar on the **classpath**:\n\n```text\njavac -d out src/com/shop/orders/Order.java src/com/shop/App.java\njava -cp out com.shop.App\n```\n\nIn real projects Maven or Gradle compile into `target/` or `build/` and put every dependency jar on the classpath for you. (Since Java 9 there's also a module path, covered later.)\n\n### The IDE\nIntelliJ IDEA Community Edition is free and the most widely used. It compiles as you type, suggests imports (Alt+Enter), runs a class with the green arrow next to `main`, and debugs with breakpoints. VS Code with the Extension Pack for Java is a lighter option. Learn three debugger moves early: set a breakpoint, step over, and inspect variables.\n\n### Reading a stack trace\n```text\nException in thread \"main\" java.lang.NullPointerException: Cannot invoke \"String.length()\" because \"name\" is null\n    at com.shop.Greeter.greet(Greeter.java:7)\n    at com.shop.App.main(App.java:5)\n```\n\nThe first line says what went wrong (and, since Java 14, the helpful message names the null variable). The next lines are the call chain from the failure point outwards: `greet` at line 7 failed, called from `main` at line 5. In long traces from frameworks, find the first line in your own package. \"Caused by:\" sections show the original exception that was wrapped.\n\n### Common start-up errors\n- `Could not find or load main class com.shop.App`: wrong classpath, or you ran it from the wrong folder, or used `App` instead of the full name.\n- `class X is public, should be declared in a file named X.java`: file and class names differ.\n- `package com.shop does not exist`: the folder layout or the classpath doesn't match the package.\n\nUse it when: any project bigger than one file. Put code in packages from day one and let the IDE and build tool handle the classpath.",
+     "interview": [
+      {
+       "q": "Why does Java have packages?",
+       "a": "To group related classes, avoid name clashes through fully qualified names, and control access: package-private members are visible only inside the same package.",
+       "twists": [
+        "What's the access level of a field with no modifier?"
+       ],
+       "trap": false
+      },
+      {
+       "q": "Does `import java.util.*;` slow down your program?",
+       "a": "No. Imports only tell the compiler where to look up short names; nothing extra is loaded at run time. A wildcard can cause ambiguity if two packages have the same class name.",
+       "twists": [
+        "You import java.util.* and java.sql.*, then use Date. What happens?"
+       ],
+       "trap": true
+      },
+      {
+       "q": "What is the classpath?",
+       "a": "The list of directories and jar files where the JVM and compiler look for classes. A class named com.a.B is found as com/a/B.class under one of them.",
+       "twists": [
+        "'Could not find or load main class'. Name two likely causes."
+       ],
+       "trap": false
+      },
+      {
+       "q": "How do you read a stack trace?",
+       "a": "The first line gives the exception type and message; the following lines are the call stack from where it was thrown outwards. Find the first frame in your own code, and look at any 'Caused by' for the root cause.",
+       "twists": [
+        "The trace has 80 lines of Spring frames. Where do you look first?"
+       ],
+       "trap": false
+      }
+     ],
+     "checks": [
+      {
+       "kind": "concept",
+       "prompt": "A file declares `package com.shop.orders;`. Where should it live?",
+       "code": null,
+       "options": [
+        "com/shop/orders/ under the source root",
+        "Anywhere; packages are labels only",
+        "In a folder named com.shop.orders",
+        "Next to the JDK"
+       ],
+       "answer": 0,
+       "why": "The directory structure must mirror the package name."
+      },
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "System.out.println(Math.max(3, 9) + Math.abs(-2));",
+       "options": [
+        "11",
+        "9",
+        "Error: CompileError",
+        "7"
+       ],
+       "answer": 0,
+       "why": "java.lang.Math needs no import: max is 9, abs is 2."
+      },
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "List<Integer> nums = new ArrayList<>(List.of(3, 1, 2));\nCollections.sort(nums);\nSystem.out.println(nums);",
+       "options": [
+        "[1, 2, 3]",
+        "[3, 1, 2]",
+        "Error: CompileError",
+        "123"
+       ],
+       "answer": 0,
+       "why": "java.util is imported (the wrapper adds it); Collections.sort sorts in place."
+      },
+      {
+       "kind": "concept",
+       "prompt": "Which package is imported automatically?",
+       "code": null,
+       "options": [
+        "java.lang",
+        "java.util",
+        "java.io",
+        "java.math"
+       ],
+       "answer": 0,
+       "why": "String, Math, System and the wrappers live in java.lang."
+      },
+      {
+       "kind": "scenario",
+       "prompt": "You run `java App` and get 'Could not find or load main class App'. App.java starts with `package com.shop;`. What's the fix?",
+       "code": null,
+       "options": [
+        "Run it by its full name from the classpath root: `java -cp out com.shop.App`",
+        "Rename the class to Main",
+        "Delete the package line and all imports",
+        "Reinstall the JDK"
+       ],
+       "answer": 0,
+       "why": "A class in a package must be launched with its fully qualified name, from the classpath root."
+      },
+      {
+       "kind": "predict",
+       "prompt": "What does this print?",
+       "code": "String name = null;\nSystem.out.println(name.length());",
+       "options": [
+        "Error: NullPointerException",
+        "0",
+        "null",
+        "Error: CompileError"
+       ],
+       "answer": 0,
+       "why": "Calling a method on null throws NullPointerException at run time."
+      },
+      {
+       "kind": "review",
+       "prompt": "An AI says this is the root cause of a crash. Which line actually is?",
+       "code": "Exception in thread \"main\" java.lang.IllegalStateException: report failed\n    at com.shop.Report.build(Report.java:40)\n    at com.shop.App.main(App.java:12)\nCaused by: java.lang.NumberFormatException: For input string: \"12a\"\n    at java.base/java.lang.Integer.parseInt(Integer.java:661)\n    at com.shop.Report.parseQty(Report.java:55)",
+       "options": [
+        "The 'Caused by' NumberFormatException from parseQty at Report.java:55",
+        "App.java line 12",
+        "Integer.java line 661 is a JDK bug",
+        "IllegalStateException is the root cause"
+       ],
+       "answer": 0,
+       "why": "The wrapped exception under 'Caused by' is the original failure: \"12a\" isn't a number."
+      },
+      {
+       "kind": "concept",
+       "prompt": "What does `import static java.lang.Math.sqrt;` let you write?",
+       "code": null,
+       "options": [
+        "sqrt(x)",
+        "Math.sqrt(x) only",
+        "import sqrt",
+        "java.sqrt(x)"
+       ],
+       "answer": 0,
+       "why": "A static import brings a static member's simple name into scope."
+      },
+      {
+       "kind": "fill",
+       "prompt": "Fill in so it prints `2.0`.",
+       "code": "System.out.println(____(4.0));",
+       "options": [
+        "Math.sqrt",
+        "sqrt",
+        "java.sqrt",
+        "Math.pow"
+       ],
+       "answer": 0,
+       "why": "Without a static import, call the static method through its class.",
+       "expect": "2.0"
+      },
+      {
+       "kind": "scenario",
+       "prompt": "Your project has `java.util.Date` and `java.sql.Date` both imported with wildcards, and `Date d` won't compile. What do you do?",
+       "code": null,
+       "options": [
+        "Import the one you need explicitly, or write the fully qualified name",
+        "Rename your variable",
+        "Remove all imports",
+        "Use var instead of Date"
+       ],
+       "answer": 0,
+       "why": "Two wildcard imports with the same simple name are ambiguous; a single-type import or the full name resolves it."
+      },
+      {
+       "kind": "order",
+       "prompt": "Put the lines in order to print the sum of 1..4 (`10`).",
+       "code": null,
+       "options": [
+        "int sum = 0;",
+        "for (int i = 1; i <= 4; i++) {",
+        "    sum += i;",
+        "}",
+        "System.out.println(sum);"
+       ],
+       "answer": 0,
+       "why": "Initialise, loop, close the loop, then print.",
+       "expect": "10"
+      }
+     ],
+     "skill": null,
+     "docs": null,
+     "hook": {
+      "picture": "Packages are a city's addresses: many houses are called 'Rose Villa', but only one is at com/shop/orders/RoseVilla. The classpath is the list of cities the postman is allowed to search.",
+      "remember": "Folders must match packages, and you launch a class by its full name."
+     },
+     "media": []
+    }
+   ]
+  }
+ ]
+}

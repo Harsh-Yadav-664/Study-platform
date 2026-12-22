@@ -1,9 +1,9 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { interleave } from "@/lib/interleave";
 import { glossaryHits, type GlossaryHit } from "@/content/glossary/match";
-import { allTopics, cardId, checkId, getTopic, getTopicRaw, hasRoadmap, roadmapTotals, stages, type TopicWithStage } from "@/content/roadmap";
+import { allTopics, cardId, checkId, getTopic, getTopicRaw, hasRoadmap, roadmapTotals, stages, topicLang, type TopicWithStage } from "@/content/roadmap";
 import { getTrack, isTrackId, TRACK_IDS, trackForPath, type TrackId } from "@/content/tracks";
-import type { CheckKind, RoadmapCheck, RoadmapHook, RoadmapMedia, Tier } from "@/content/roadmap/schema";
+import type { CheckKind, CodeLang, RoadmapCheck, RoadmapHook, RoadmapMedia, Tier } from "@/content/roadmap/schema";
 import { getSkill } from "@/content/registry";
 import { topicHindiGap } from "@/content/i18n";
 import { contentLang } from "@/content/i18n/lang";
@@ -263,6 +263,8 @@ export type ChoiceKind = Exclude<CheckKind, "order">;
 interface PublicCheckBase {
   id: string;
   prompt: string;
+  /** The language of `code` / the lines (the check's own, else its track's) */
+  lang: CodeLang;
   /** Set on mixed sets (the random quiz) so the learner sees where a question comes from */
   topic?: { id: string; title: string };
 }
@@ -288,14 +290,15 @@ export function shuffled<T>(arr: readonly T[], rand: () => number = Math.random)
 
 export function toPublicCheck(id: string, c: RoadmapCheck, rand: () => number = Math.random): PublicCheck {
   const kind = c.kind;
+  const lang: CodeLang = c.lang ?? topicLang(id.split("#")[0]);
   if (kind === "order") {
     const lines = c.options.map((text, i) => ({ id: orderLineId(id, i), text }));
     let mixed = shuffled(lines, rand);
     // Never hand out the answer: a shuffle that came back in order (or reads the same) is rotated.
     if (mixed.every((l, i) => l.text === lines[i].text)) mixed = [...mixed.slice(1), mixed[0]];
-    return { id, kind, prompt: c.prompt, code: null, lines: mixed };
+    return { id, kind, lang, prompt: c.prompt, code: null, lines: mixed };
   }
-  return { id, kind, prompt: c.prompt, code: c.code ?? null, options: [...c.options] };
+  return { id, kind, lang, prompt: c.prompt, code: c.code ?? null, options: [...c.options] };
 }
 
 /** Line ids sent back for an order check, as original line indices. Null if they aren't exactly this check's lines. */
@@ -373,6 +376,8 @@ export interface TopicView {
   id: string;
   track: TrackId;
   trackTitle: string;
+  /** The language the topic's code examples are in by default */
+  lang: CodeLang;
   title: string;
   stageTitle: string;
   stageNo: number;
@@ -434,6 +439,7 @@ export async function getTopicView(userId: string, topicId: string): Promise<Top
     id: t.id,
     track: t.track,
     trackTitle: getTrack(t.track).title,
+    lang: topicLang(t.id),
     title: t.title,
     stageTitle: t.stageTitle,
     stageNo: t.stage,

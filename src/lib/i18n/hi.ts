@@ -984,4 +984,13 @@ export const hi: Record<DictKey, string> = {
 
   /* ---------- misc ---------- */
   "ai.another": "एक और set",
+  /* ---------- running code examples ---------- */
+  "ex.run": "Run करें",
+  "ex.running": "चल रहा है…",
+  "ex.output": "Output",
+  "ex.noOutput": "(कोई output नहीं)",
+  "ex.timeout": "रोक दिया: यह 5 seconds से ज़्यादा चला।",
+  "ex.compileError": "यह compile नहीं हुआ:",
+  "ex.crashed": "यह error के साथ रुक गया।",
+  "ex.code": "Code",
 };

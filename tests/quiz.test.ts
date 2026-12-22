@@ -39,7 +39,7 @@ function setProgress(rows: Row[]) {
   vi.mocked(rs.getTopicProgress).mockResolvedValue(new Map(rows.map((r) => [r.topicId, r])));
 }
 
-const PUBLIC_KEYS = new Set(["id", "kind", "prompt", "code", "options", "lines", "topic"]);
+const PUBLIC_KEYS = new Set(["id", "kind", "lang", "prompt", "code", "options", "lines", "topic"]);
 const python = allTopics("python");
 
 beforeEach(() => {

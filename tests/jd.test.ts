@@ -36,15 +36,16 @@ describe("job description → skill gap", () => {
   it("matches whole words only", () => {
     const a = analyzeJd("We value HTML email templates and a restful mindset in Java.", real);
     expect(a.areas.map((x) => x.id)).not.toContain("ml");
-    expect(a.untaught.map((u) => u.id)).toEqual(expect.arrayContaining(["frontend", "other-languages"]));
+    expect(a.untaught.map((u) => u.id)).toContain("frontend");
+    expect(a.areas.map((x) => x.id)).toContain("java");
     // "javascript" must not count as "java" on its own
     const js = analyzeJd("JavaScript only", real);
-    expect(js.untaught.find((u) => u.id === "other-languages")).toBeUndefined();
+    expect(js.areas.find((u) => u.id === "java")).toBeUndefined();
   });
 
   it("handles symbols like c++ and ci/cd", () => {
     const a = analyzeJd("C++ and CI/CD experience", real);
-    expect(a.untaught.map((u) => u.id)).toContain("other-languages");
+    expect(a.areas.map((x) => x.id)).toContain("cpp");
     expect(a.areas.map((x) => x.id)).toContain("shipping");
   });
 

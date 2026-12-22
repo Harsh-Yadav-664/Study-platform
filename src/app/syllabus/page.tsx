@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Syllabus: every topic on LogicForge",
-  description: "The full Python and AI/ML syllabus: every stage and topic, from your first line of code to interview depth and internals.",
+  description: "The full LogicForge syllabus: Python, AI/ML, DSA, C++, Java and competitive programming, every stage and topic from your first line of code to interview depth.",
 };
 
 /** Public outline of every roadmap. Titles and timings only: no answers or checks. */

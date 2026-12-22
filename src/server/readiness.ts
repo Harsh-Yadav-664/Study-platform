@@ -1,3 +1,4 @@
+import type { TrackId } from "@/content/tracks";
 import { stages } from "@/content/roadmap";
 import type { RoadmapTopic } from "@/content/roadmap/schema";
 import { skillsInPath } from "@/content/registry";
@@ -101,7 +102,7 @@ export async function getReadiness(userId: string, exercisesLabel: string): Prom
     return p ? { completed: Boolean(p.completedAt), read: p.briefRead || p.deepRead, right: p.checksRight, total: p.checksTotal } : undefined;
   };
   const skillScore = (id: string) => (mastery[id]?.status === "known" ? 1 : Math.min(1, mastery[id]?.pKnown ?? 0));
-  const stageTopics = (track: "python" | "ai-ml" | "dsa", stage: string) => {
+  const stageTopics = (track: TrackId, stage: string) => {
     const st = stages(track).find((s) => s.id === stage);
     return st ? { title: st.title, topics: st.topics } : undefined;
   };

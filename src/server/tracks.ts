@@ -20,6 +20,8 @@ export interface TrackCard {
   title: string;
   blurb: string;
   focused: boolean;
+  /** False for a roadmap-only track: there is no skill path to focus on */
+  canFocus: boolean;
   roadmap: { done: number; total: number } | null;
   skills: { proven: number; total: number };
   plan: { days: number; minutesPerDay: number; daysLeft: number } | null;
@@ -44,6 +46,7 @@ export async function getTracksView(userId: string): Promise<{ focus: TrackId; t
         title: t.title,
         blurb: t.blurb,
         focused: t.id === focus,
+        canFocus: t.paths.length > 0,
         roadmap: hasRoadmap(t.id) ? { done: topics.filter((x) => progress.get(x.id)?.completedAt).length, total: topics.length } : null,
         skills: { proven: skills.filter((s) => mastery[s.id]?.status === "known").length, total: skills.length },
         plan: plan ? { days: plan.days, minutesPerDay: plan.minutesPerDay, daysLeft: rs.planDaysLeft(plan) } : null,

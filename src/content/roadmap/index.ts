@@ -1,15 +1,19 @@
 import { isTrackId, TRACKS, type TrackId } from "@/content/tracks";
 import aiMl from "./ai-ml.json";
+import cp from "./cp.json";
+import cpp from "./cpp.json";
+import dsa from "./dsa.json";
+import java from "./java.json";
 import python from "./python.json";
 import { contentLang } from "@/content/i18n/lang";
 import { localizeStageHead, localizeTopic } from "@/content/i18n";
-import { roadmapSchema, type Roadmap, type RoadmapCard, type RoadmapCheck, type RoadmapStage, type RoadmapTopic, type Tier } from "./schema";
+import { roadmapSchema, type CodeLang, type Roadmap, type RoadmapCard, type RoadmapCheck, type RoadmapStage, type RoadmapTopic, type Tier } from "./schema";
 
 /**
  * Every built roadmap, one per track. Adding a track's roadmap is one import plus one entry here
  * (the JSON comes from `npm run roadmap:build`). Topic ids are unique across all tracks.
  */
-const RAW: unknown[] = [python, aiMl];
+const RAW: unknown[] = [python, aiMl, dsa, cpp, java, cp];
 
 export const ROADMAPS: Roadmap[] = RAW.map((r) => roadmapSchema.parse(r));
 
@@ -45,6 +49,16 @@ export function roadmapTracks(): TrackId[] {
 }
 export function hasRoadmap(track: TrackId): boolean {
   return byTrack.has(track);
+}
+
+/** The language a track's code is in by default ("python" when it has no roadmap). */
+export function trackLang(track: TrackId): CodeLang {
+  return byTrack.get(track)?.roadmap.language ?? "python";
+}
+/** The default code language of a topic's track. */
+export function topicLang(topicId: string): CodeLang {
+  const t = byId.get(topicId);
+  return t ? trackLang(t.track) : "python";
 }
 
 /* ---- language ----

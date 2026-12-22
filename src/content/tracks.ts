@@ -11,7 +11,7 @@ import { contentLang } from "./i18n/lang";
  * A track shows on the site only once it has a roadmap loaded or at least one skill.
  */
 
-export const TRACK_IDS = ["python", "ai-ml", "dsa"] as const;
+export const TRACK_IDS = ["python", "ai-ml", "dsa", "cpp", "java", "cp"] as const;
 export type TrackId = (typeof TRACK_IDS)[number];
 
 export interface TrackDef {
@@ -46,11 +46,47 @@ export const TRACKS: TrackDef[] = [
   },
   {
     id: "dsa",
-    title: "DSA in Python",
-    blurb: "The patterns behind most coding rounds, practised hands-on.",
-    roadmap: false,
-    hi: { title: "Python में DSA", blurb: "ज़्यादातर coding rounds के पीछे के patterns, हाथ से practice करके।" },
+    title: "DSA",
+    blurb: "Every data structure and pattern coding rounds ask, startup to FAANG, with code in Python, C++ and Java.",
+    roadmap: true,
+    hi: {
+      title: "DSA",
+      blurb: "Coding rounds में पूछे जाने वाले हर data structure और pattern, startup से FAANG तक, Python, C++ और Java code के साथ।",
+    },
     paths: ["dsa-python"],
+  },
+  {
+    id: "cpp",
+    title: "C++",
+    blurb: "From your first program to memory, RAII, templates, the STL inside out, concurrency and low-latency C++.",
+    roadmap: true,
+    hi: {
+      title: "C++",
+      blurb: "पहले program से memory, RAII, templates, STL की अंदर की बातें, concurrency और low-latency C++ तक।",
+    },
+    paths: [],
+  },
+  {
+    id: "java",
+    title: "Java",
+    blurb: "Core Java to the JVM, garbage collection, collections internals, concurrency and modern Java 21.",
+    roadmap: true,
+    hi: {
+      title: "Java",
+      blurb: "Core Java से JVM, garbage collection, collections की अंदर की बातें, concurrency और modern Java 21 तक।",
+    },
+    paths: [],
+  },
+  {
+    id: "cp",
+    title: "Competitive programming",
+    blurb: "Contest C++ from Div 3 to ICPC: number theory, DP, graphs, strings, range data structures and quant-style puzzles.",
+    roadmap: true,
+    hi: {
+      title: "Competitive programming",
+      blurb: "Div 3 से ICPC तक contest वाला C++: number theory, DP, graphs, strings, range data structures और quant वाले puzzles।",
+    },
+    paths: [],
   },
 ];
 

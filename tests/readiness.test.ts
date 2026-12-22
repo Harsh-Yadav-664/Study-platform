@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
+import type { TrackId } from "@/content/tracks";
 import { stages } from "@/content/roadmap";
 import { skillsInPath } from "@/content/registry";
 import { getRole, ROLES } from "@/content/roles";
 import { roleUnits, scoreUnits, topicScore } from "@/server/readiness";
 
-const stageTopics = (track: "python" | "ai-ml" | "dsa", stage: string) => {
+const stageTopics = (track: TrackId, stage: string) => {
   const st = stages(track).find((s) => s.id === stage);
   return st ? { title: st.title, topics: st.topics } : undefined;
 };

@@ -87,6 +87,12 @@ export async function analyzeJob(input: z.infer<typeof analyzeSchema>): Promise<
 
 /** Area names in Hindi, by area id (the English is in src/lib/jd.ts). */
 const JD_LABEL_HI: Record<string, string> = {
+  cpp: "C++",
+  "low-latency": "Low-latency और high-performance systems",
+  java: "Java",
+  spring: "Spring Boot और Java backends",
+  "competitive-programming": "Competitive programming",
+  quant: "Quant puzzles, probability और trading coding",
   "python-core": "Core Python",
   oop: "Object-oriented design",
   "python-advanced": "Advanced Python",
