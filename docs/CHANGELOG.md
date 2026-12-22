@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased: C++, Java, DSA and competitive programming tracks
+
+- Roadmaps can now be written in C++ and Java as well as Python. The build compiles and runs every
+  C++ (g++ -std=c++20 -O2) and Java (JDK 21 source mode) check in parallel, with a result cache.
+  A check can name its own language (`lang="cpp"`) so the DSA track can mix Python, C++ and Java.
+- Four new tracks with full outlines (content-src/roadmaps/<track>/OUTLINE.md): C++ (96 topics),
+  Java (90), DSA (90, with system design basics) and competitive programming (89, with quant-firm
+  puzzles). Stage 0 of each is written; `content-src/roadmaps/outline.py` tracks progress.
+- Code examples can be run from the topic page: Python in the browser, C++ and Java on the code judge
+  (Judge0 in production; g++/java only in the local demo on 127.0.0.1). Examples in several languages
+  show as tabs and remember the learner's pick.
+- Job-description plans now recognise C++, Java, Spring, competitive programming, low-latency, quant
+  and system design. Roadmap-only tracks can't be "focused" (there is no skill path to enrol in).
+- CI installs JDK 21 for the Java checks.
+
 ## 2026-12-22 (v8, teaching in Hindi)
 
 - **Lessons teach in Hindi, not just the menus.** Picking हिंदी now serves every roadmap topic (brief, in-depth, covers, memory hook, diagram labels, video notes), every quick check (question, options, explanation), interview cards and their twisted wordings, and the hands-on lessons (idea, analogy, trace notes, prompts, hints, option feedback, approaches, visible test names, model answers) in simple spoken Hindi, with tech words kept in English letters. Code, outputs and answers never change.
