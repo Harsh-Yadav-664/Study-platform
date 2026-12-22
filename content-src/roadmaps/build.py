@@ -103,6 +103,11 @@ def build_track(track: str, skills: set[str], seen: dict[str, str], errors: list
         if extra:
             lib.merge_extras(mod.TOPICS, extra, errors, f"[{track}] {f.stem} extras")
         loaded.append(mod)
+        # A stage file may carry its own diagrams (MEDIA = {topic_id: [...]}) instead of media.py.
+        for tid, items in getattr(mod, "MEDIA", {}).items():
+            if tid in media:
+                errors.append(f"[{track}] {f.stem}: diagrams for {tid} are in both media.py and the stage file")
+            media[tid] = items
     # Compile and run every C++/Java snippet up front, in parallel (Python ones run inline).
     lib.prefetch([sn for mod in loaded for t in mod.TOPICS for sn in lib.snippets_of(t)])
     for mod in loaded:
