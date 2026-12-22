@@ -6,6 +6,8 @@ import * as store from "@/server/learner/store";
 import { getMistakeNotebook } from "@/server/mistakes";
 import { pageT } from "@/lib/i18n/page";
 import { inLang } from "@/lib/i18n/server";
+import { getStreakView } from "@/server/habit/daily";
+import { focusTrack } from "@/server/tracks";
 
 interface Room {
   href: string;
@@ -17,10 +19,12 @@ interface Room {
 
 async function PracticePageBody() {
   const user = await requirePageUser();
-  const [dueSkills, dueCards, notebook] = await Promise.all([
+  const [dueSkills, dueCards, notebook, streak, focus] = await Promise.all([
     store.dueReviewSkills(user.id),
     rs.dueCardIds(user.id),
     getMistakeNotebook(user.id),
+    getStreakView(user.id),
+    focusTrack(user.id),
   ]);
 
   const { T, F } = pageT();
@@ -58,6 +62,13 @@ async function PracticePageBody() {
       title: T("pr.lessons"),
       note: T("pr.lessonsNote"),
     },
+    { href: "/daily", title: T("daily.kicker"), note: T("pr.dailyNote"), badge: streak.current > 0 ? F("streak.days", { n: streak.current }) : undefined },
+    { href: `/quiz?track=${focus}&scope=mixed&count=10`, title: T("quiz.scope.mixed"), note: T("pr.mixedNote") },
+    { href: "/assess", title: T("pr.tests"), note: T("pr.testsNote") },
+    { href: "/certificate", title: T("cert.kicker"), note: T("pr.certNote") },
+    { href: "/visualise", title: T("vis.kicker"), note: T("pr.visNote") },
+    { href: "/glossary", title: T("glossary.kicker"), note: T("pr.glossaryNote") },
+    { href: `/cards?track=${focus}`, title: T("cards.kicker"), note: T("pr.cardsExportNote") },
   ];
 
   return (

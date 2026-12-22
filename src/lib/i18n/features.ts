@@ -216,6 +216,15 @@ export const featuresEn = {
   "profile.readiness.description": "How much of each role's must-knows you've shown.",
   "profile.readiness.next": "Best next step for {role}:",
   "profile.readiness.open": "See the full breakdown",
+  "nav.tests": "Tests",
+  "pr.dailyNote": "Three questions a day: one recall, two new. Keeps your streak going.",
+  "pr.mixedNote": "One question per topic, shuffled across the roadmap, so each answer starts with \"which idea is this?\"",
+  "pr.tests": "Timed online tests",
+  "pr.testsNote": "Campus OA and product-company styles, with section timers and a report of where you lost marks.",
+  "pr.certNote": "Pass a subject's exam and share a link anyone can check.",
+  "pr.visNote": "Step through Python and watch every variable, call and print.",
+  "pr.glossaryNote": "300 words in plain English and Hindi, with tiny examples.",
+  "pr.cardsExportNote": "Interview cards and memory hooks for Anki, CSV or print.",
 } as const;
 
 export type FeatureKey = keyof typeof featuresEn;
@@ -431,4 +440,13 @@ export const featuresHi: Record<FeatureKey, string> = {
   "profile.readiness.description": "हर role की ज़रूरी बातें आपने कितनी साबित की हैं।",
   "profile.readiness.next": "{role} के लिए अगला सबसे अच्छा कदम:",
   "profile.readiness.open": "पूरा हिसाब देखें",
+  "nav.tests": "Tests",
+  "pr.dailyNote": "रोज़ तीन सवाल: एक दोहराने वाला, दो नए। इससे streak चलती रहती है।",
+  "pr.mixedNote": "हर topic से एक सवाल, पूरे roadmap में मिलाकर, ताकि हर जवाब \"यह कौन-सा idea है?\" से शुरू हो।",
+  "pr.tests": "Timed online tests",
+  "pr.testsNote": "Campus OA और product-company styles, section timers के साथ, और report कि marks कहाँ कटे।",
+  "pr.certNote": "किसी subject का exam pass करें और ऐसा link share करें जिसे कोई भी check कर सके।",
+  "pr.visNote": "Python को step by step चलाएँ और हर variable, call और print देखें।",
+  "pr.glossaryNote": "300 शब्द आसान English और Hindi में, छोटे examples के साथ।",
+  "pr.cardsExportNote": "Interview cards और memory hooks, Anki, CSV या print के लिए।",
 };

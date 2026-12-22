@@ -6,6 +6,7 @@ export const PLAN_WAYS = [
   { href: "/roadmap?view=all", title: "The full roadmap", note: "Every topic, in order", hi: ["पूरा roadmap", "हर topic, क्रम से"] },
   { href: "/plan/job", title: "Plan from a job ad", note: "Paste it, see your gaps", hi: ["Job ad से plan", "Paste करें, कमियाँ देखें"] },
   { href: "/plan", title: "Plan my time", note: "3 days to 3 months", hi: ["मेरे समय का plan", "3 दिन से 3 महीने"] },
+  { href: "/readiness", title: "Job readiness", note: "Score per role, what to do next", hi: ["Job readiness", "हर role का score, आगे क्या करें"] },
 ] as const;
 
 export const PRACTICE_WAYS = [
@@ -13,6 +14,9 @@ export const PRACTICE_WAYS = [
   { href: "/drills/ai-code", title: "Review AI code", note: "Spot the bug before it ships", hi: ["AI के code का review", "Ship होने से पहले bug पकड़ें"] },
   { href: "/interview", title: "Interview room", note: "30 min, no help", hi: ["Interview room", "30 मिनट, कोई मदद नहीं"] },
   { href: "/mistakes", title: "My mistakes", note: "Your repeat slips, with drills", hi: ["मेरी गलतियाँ", "बार-बार की गलतियाँ, drills के साथ"] },
+  { href: "/daily", title: "Daily challenge", note: "3 questions, keeps your streak", hi: ["Daily challenge", "3 सवाल, streak बनी रहती है"] },
+  { href: "/assess", title: "Timed online test", note: "Campus OA and product styles", hi: ["Timed online test", "Campus OA और product styles"] },
+  { href: "/visualise", title: "Code visualiser", note: "Watch code run line by line", hi: ["Code visualiser", "Code को line by line चलते देखें"] },
 ] as const;
 
 export function FeatureLinks({

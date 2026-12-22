@@ -186,7 +186,7 @@ export function SearchBox({ className = "" }: { className?: string }) {
             onChange={(e) => onChange(e.target.value)}
             onFocus={() => setOpen(true)}
             onKeyDown={onKeyDown}
-            className={`w-full border-[1.5px] border-ink bg-card text-ink text-[15px] pl-8 pr-8 py-[6px] outline-none focus:shadow-[3px_3px_0_var(--color-red)] transition-[width] ${open ? "md:w-[300px]" : "md:w-[200px]"} [&::-webkit-search-cancel-button]:hidden`}
+            className={`w-full min-w-[96px] border-[1.5px] border-ink bg-card text-ink text-[15px] pl-8 ${q ? "pr-8" : "pr-2 md:pr-8"} py-[6px] outline-none focus:shadow-[3px_3px_0_var(--color-red)] transition-[width] ${open ? "md:w-[300px]" : "md:w-[200px]"} [&::-webkit-search-cancel-button]:hidden`}
           />
           {!open && (
             <kbd className="hidden md:block absolute right-2 top-1/2 -translate-y-1/2 font-mono text-[11.5px] text-ink-3 border border-rule px-1.5 leading-[18px] pointer-events-none">

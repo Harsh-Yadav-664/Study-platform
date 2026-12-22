@@ -14,6 +14,7 @@ export const dynamic = "force-dynamic";
 const NEXT = [
   "/check", "/plan/job", "/plan", "/roadmap",
   "/today", "/review", "/progress", "/interview", "/proof", "/settings", "/mistakes", "/map",
+  "/daily", "/assess", "/certificate", "/visualise", "/glossary", "/readiness", "/cards", "/practice", "/quiz",
 ] as const;
 type Next = (typeof NEXT)[number];
 

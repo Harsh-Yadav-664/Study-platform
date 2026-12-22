@@ -34,6 +34,17 @@ async function LandingBody() {
     { id: "f-theory", title: c.feat5t, note: c.feat5n },
     { id: "f-ai", title: c.feat6t, note: c.feat6n },
     { id: "f-interview", title: c.feat7t, note: c.feat7n },
+    { id: "f-daily", title: c.feat8t, note: c.feat8n },
+    { id: "f-tests", title: c.feat9t, note: c.feat9n },
+    { id: "f-visual", title: c.feat10t, note: c.feat10n },
+    { id: "f-hindi", title: c.feat11t, note: c.feat11n },
+  ];
+  const go = (href: string) => (signedIn ? href : `/start?next=${encodeURIComponent(href)}`);
+  const MORE = [
+    { id: "f-daily", title: c.more0t, body: c.more0b, href: go("/daily") },
+    { id: "f-tests", title: c.more1t, body: c.more1b, href: go("/assess") },
+    { id: "f-visual", title: c.more2t, body: c.more2b, href: go("/visualise") },
+    { id: "f-hindi", title: c.more3t, body: c.more3b, href: go("/glossary") },
   ];
 
   return (
@@ -422,6 +433,30 @@ async function LandingBody() {
           </div>
         }
       />
+
+      {/* ---------- 09-12: habits, tests, visualiser, Hindi ---------- */}
+      <section className="border-b-[1.5px] border-ink">
+        <div className="mx-auto max-w-[1200px] px-5 md:px-8 py-14 md:py-20">
+          <p className="flex items-center gap-3">
+            <span className="font-display italic text-red text-[40px] md:text-[48px] leading-none">09</span>
+            <span className="font-mono text-[14px] md:text-[15px] uppercase tracking-[0.1em] text-ink-2">{c.moreLabel}</span>
+          </p>
+          <h2 className="display text-[36px] md:text-[48px] mt-4">
+            {c.moreA} <em>{c.moreB}</em>
+          </h2>
+          <div className="mt-8 grid md:grid-cols-2 gap-5">
+            {MORE.map((m) => (
+              <article key={m.id} id={m.id} className="sheet p-6 md:p-7 scroll-mt-20 flex flex-col">
+                <h3 className="display text-[26px]">{m.title}</h3>
+                <p className="mt-3 text-[17px] text-ink-2 leading-relaxed flex-1">{m.body}</p>
+                <Link href={m.href} className="btn btn-paper mt-5 self-start">
+                  {c.moreGo} →
+                </Link>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
 
       {/* ---------- syllabus preview ---------- */}
       <section className="border-y-[1.5px] border-ink bg-paper-2">
