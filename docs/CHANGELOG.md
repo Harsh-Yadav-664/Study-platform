@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-22 (v9, features from the competitor research)
+
+Research and sources: docs/COMPETITORS.md.
+
+- **Daily challenge and streak** (`/daily`): three questions a day, one recall from a weak or due topic and two fresh ones from the next topics on your path, drawn once per day (India time). The day counts only if every answer was your own; showing an answer first still teaches but doesn't count. A freeze is earned every 7 days in a row (up to 2) and covers one missed day. Shown on Today, Practice and the profile.
+- **Mixed practice**: a new quiz scope with one question per topic and neighbours from different roadmap stages. Reviews now alternate skill paths, and the interview-card drill takes new cards across topics in turn.
+- **Timed online-assessment mocks** (`/assess`): "campus OA style" (concepts, output and fill-in, code reading, 2 coding problems; 60 minutes) and "product-company style" (fewer quick questions, 3 harder coding problems; 75 minutes). Each section has its own server-checked timer, there's no help, answers are graded on the server (coding by hidden tests), late answers don't count, and the report shows each section and the areas that lost the most marks. Styles only: no company's real test is copied or named.
+- **Certificate exams** (`/certificate`): one per subject, unlocked after half of its core and interview topics, 40 random questions in 45 minutes, pass mark 70% (bands Pass, Merit 80%, Distinction 90%), one attempt a week, an account needed (the certificate carries your name). Passing issues a public verify page (`/verify/<id>`) that shows only the name, subject, band and date, and says it is a LogicForge certificate, not a degree or a government qualification.
+- **Tap-a-term glossary**: 303 words with a Hindi meaning, a plain line in English and in Hindi and a tiny example. Lesson text underlines the first use of each word (never inside code; ML words stay out of Python lessons); tap or hover for the note. `/glossary` searches all of them in either language.
+- **Code visualiser** (`/visualise`): runs Python under `sys.settrace` in the browser's Pyodide worker (same 5-second kill, 400-step cap) and steps forward and back through each line with every frame's variables, which names share one object, return values and the output. "Visualise my code" on practice exercises opens it with your code (not in solo checks or the interview room).
+- **Flashcard export** (`/cards`): a topic's or a subject's interview cards (with their twisted wordings) and memory hooks as an Anki TSV, a CSV, or a page that prints cleanly, in the learner's language.
+- **Job readiness** (`/readiness`): a 0-100 score for SDE intern, Python developer, data analyst, ML engineer and GenAI developer from finished topics, their check scores and lesson mastery, with the three things that would raise it most. Also a profile panel.
+- New pages are on the home page (features 09-12), the nav (Tests), Practice and Today; the setup page can send a guest back to any of them.
+- Search box keeps "Search" readable on narrow phones.
+- Privacy draft says what daily challenges, tests and certificate pages store and show.
+- Database: migration 0004 adds `streaks`, `daily_challenges`, `exams` and `certificates`; guest progress in them moves with the account.
+
 ## 2026-12-22 (v8, teaching in Hindi)
 
 - **Lessons teach in Hindi, not just the menus.** Picking हिंदी now serves every roadmap topic (brief, in-depth, covers, memory hook, diagram labels, video notes), every quick check (question, options, explanation), interview cards and their twisted wordings, and the hands-on lessons (idea, analogy, trace notes, prompts, hints, option feedback, approaches, visible test names, model answers) in simple spoken Hindi, with tech words kept in English letters. Code, outputs and answers never change.
