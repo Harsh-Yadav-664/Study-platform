@@ -11,6 +11,7 @@ import { errorMeanings } from "@/lib/errors";
 import { useLang, useT } from "@/lib/i18n/client";
 import { tf } from "@/lib/i18n";
 import { runInBrowser, warmBrowserPython, type BrowserRunOutcome } from "@/lib/pyodideClient";
+import { VIS_STORAGE_KEY } from "./visualise/CodeVisualiser";
 import { CodeBlock } from "./Markdown";
 import { CodeEditor } from "./CodeEditor";
 
@@ -219,6 +220,22 @@ export function ItemRunner({
             <button type="button" className="btn btn-paper" onClick={runVisible} disabled={running || pending}>
               {running ? tr("run.running") : tr("run.runVisible")}
             </button>
+            {!solo && (
+              <button
+                type="button"
+                className="link-quiet text-[14.5px]"
+                onClick={() => {
+                  try {
+                    window.sessionStorage.setItem(VIS_STORAGE_KEY, code);
+                  } catch {
+                    // storage off: the visualiser opens with its sample
+                  }
+                  window.open("/visualise", "_blank", "noopener");
+                }}
+              >
+                {tr("vis.openMine")}
+              </button>
+            )}
             <button type="button" className="btn" onClick={submit} disabled={pending}>
               {pending ? tr("run.checking") : context === "interview" ? tr("run.submit") : tr("run.submitGrade")}
             </button>
