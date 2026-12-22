@@ -6,6 +6,9 @@ import {
   attempts,
   cardReviews,
   coachMessages,
+  dailyChallenges,
+  exams,
+  streaks,
   enrollments,
   interviewSessions,
   itemEvents,
@@ -484,7 +487,7 @@ export async function moveLearnerData(fromUserId: string, toUserId: string): Pro
   if (fromUserId === toUserId) return;
   const db = await getDb();
   await db.transaction(async (tx) => {
-    for (const table of [attempts, itemEvents, placementRuns, interviewSessions, coachMessages]) {
+    for (const table of [attempts, itemEvents, placementRuns, interviewSessions, coachMessages, exams]) {
       await tx.update(table).set({ userId: toUserId }).where(eq(table.userId, fromUserId));
     }
     const targetEnrollment = await tx.select().from(enrollments).where(eq(enrollments.userId, toUserId)).limit(1);
@@ -521,6 +524,16 @@ export async function moveLearnerData(fromUserId: string, toUserId: string): Pro
       insert into ${cardReviews} (user_id, card_id, due, stability, difficulty, elapsed_days, scheduled_days, learning_steps, reps, lapses, state, last_review)
       select ${toUserId}, card_id, due, stability, difficulty, elapsed_days, scheduled_days, learning_steps, reps, lapses, state, last_review
       from ${cardReviews} where user_id = ${fromUserId}
+      on conflict do nothing`);
+    await tx.execute(sql`
+      insert into ${dailyChallenges} (user_id, day, check_ids, done, counted, "right", completed_at)
+      select ${toUserId}, day, check_ids, done, counted, "right", completed_at
+      from ${dailyChallenges} where user_id = ${fromUserId}
+      on conflict do nothing`);
+    await tx.execute(sql`
+      insert into ${streaks} (user_id, current, best, last_day, freezes, freezes_used, updated_at)
+      select ${toUserId}, current, best, last_day, freezes, freezes_used, updated_at
+      from ${streaks} where user_id = ${fromUserId}
       on conflict do nothing`);
   });
 }

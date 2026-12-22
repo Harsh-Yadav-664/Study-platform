@@ -11,6 +11,7 @@ import { getTrack, trackForPath } from "@/content/tracks";
 import type { RoadmapMedia } from "@/content/roadmap/schema";
 import { mistakeLabelFor } from "@/lib/diagnosis";
 import { contentLang } from "@/content/i18n/lang";
+import { interleave } from "@/lib/interleave";
 
 export type SkillCard = Pick<Skill, "id" | "title" | "outcome" | "minutes" | "path"> & {
   status: MasteryStatus;
@@ -330,7 +331,9 @@ export interface DrillView {
 
 export async function getReviewView(userId: string): Promise<DrillView> {
   const [due, counts] = await Promise.all([store.dueReviewSkills(userId), store.attemptCountsByItem(userId)]);
-  const items = due.slice(0, 6).flatMap((skillId) =>
+  // Interleaved: skills from different paths take turns, so a review never runs one subject in a row.
+  const skills = interleave(due.slice(0, 8), (id) => getSkill(id)?.path ?? "");
+  const items = skills.flatMap((skillId) =>
     pickCheckItems(getItemsForSkill(skillId), counts, 1).map((id) => ({
       item: toPublicItem(getItem(id)!),
       skillTitle: getSkill(skillId)?.title ?? skillId,

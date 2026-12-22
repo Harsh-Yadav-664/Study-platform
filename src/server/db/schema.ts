@@ -336,6 +336,69 @@ export const cardReviews = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.cardId] })]
 );
 
+/** Daily streak. Days are calendar days in India time (YYYY-MM-DD). */
+export const streaks = pgTable("streaks", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  current: integer("current").notNull().default(0),
+  best: integer("best").notNull().default(0),
+  lastDay: text("last_day"),
+  freezes: integer("freezes").notNull().default(0),
+  freezesUsed: integer("freezes_used").notNull().default(0),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+/** One daily challenge per learner per day: the drawn check ids and whether it counted for the streak. */
+export const dailyChallenges = pgTable(
+  "daily_challenges",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    day: text("day").notNull(),
+    checkIds: jsonb("check_ids").$type<string[]>().notNull(),
+    done: boolean("done").notNull().default(false),
+    /** False when an answer was revealed before answering: done, but not counted */
+    counted: boolean("counted").notNull().default(false),
+    right: integer("right").notNull().default(0),
+    completedAt: timestamp("completed_at"),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.day] })]
+);
+
+/** Timed tests: online-assessment mocks ("oa-campus", "oa-product") and certificate exams ("cert"). */
+export const exams = pgTable("exams", {
+  id: text("id").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  kind: text("kind").notNull(),
+  track: text("track").notNull(),
+  /** Sections with their question ids, timers and the learner's graded answers */
+  state: jsonb("state").$type<Record<string, unknown>>().notNull(),
+  startedAt: timestamp("started_at").notNull().defaultNow(),
+  endsAt: timestamp("ends_at").notNull(),
+  finishedAt: timestamp("finished_at"),
+  scorePct: real("score_pct"),
+  passed: boolean("passed"),
+  report: jsonb("report").$type<Record<string, unknown>>(),
+});
+
+/** Issued LogicForge certificates. The id is public (the verify link); nothing else personal is shown. */
+export const certificates = pgTable("certificates", {
+  id: text("id").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  examId: text("exam_id").notNull(),
+  track: text("track").notNull(),
+  name: text("name").notNull(),
+  band: text("band").notNull(),
+  scorePct: real("score_pct").notNull(),
+  issuedAt: timestamp("issued_at").notNull().defaultNow(),
+});
+
 export const schema = {
   user,
   session,
@@ -359,4 +422,8 @@ export const schema = {
   studyPlans,
   topicProgress,
   cardReviews,
+  streaks,
+  dailyChallenges,
+  exams,
+  certificates,
 };

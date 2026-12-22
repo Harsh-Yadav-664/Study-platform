@@ -10,6 +10,10 @@ import { getActiveStudyViews, type StudyView } from "@/server/roadmap";
 import { focusTrack } from "@/server/tracks";
 import { getTodayView, mistakeLabel } from "@/server/views";
 import { inLang } from "@/lib/i18n/server";
+import { StreakBadge } from "@/components/habit/StreakBadge";
+import { getStreakView } from "@/server/habit/daily";
+import { getDaily } from "@/server/habit/store";
+import { istDay } from "@/server/habit/streak";
 
 function greeting(lang: Lang): string {
   const h = Number(new Intl.DateTimeFormat("en-IN", { hour: "numeric", hour12: false, timeZone: "Asia/Kolkata" }).format(new Date()));
@@ -20,9 +24,11 @@ function greeting(lang: Lang): string {
 
 async function TodayPageBody() {
   const { user } = await requireEnrolledUser("/today");
-  const [v, studies] = await Promise.all([
+  const [v, studies, streak, daily] = await Promise.all([
     getTodayView(user.id).then((x) => x!),
     focusTrack(user.id).then((focus) => getActiveStudyViews(user.id, focus)),
+    getStreakView(user.id),
+    getDaily(user.id, istDay()),
   ]);
   const lang = contentLang();
   const T = (k: DictKey) => t(lang, k);
@@ -40,6 +46,19 @@ async function TodayPageBody() {
           {tf(lang, "today.about", { n: Math.max(v.plan.minutes, 5), daily: v.dailyMinutes })}
         </p>
         <PageIntro page="today" start={{ href: "/roadmap", label: "intro.today.start" }} className="mt-5" />
+
+        <section className="mt-6 max-w-[760px] sheet p-5 flex flex-wrap items-center gap-4" aria-label={T("daily.kicker")}>
+          <div className="flex-1 min-w-[220px]">
+            <p className="font-semibold">{daily?.done ? T("daily.todayCardDone") : T("daily.todayCard")}</p>
+            <p className="text-[15px] text-ink-2">{T("daily.todayCardNote")}</p>
+            <div className="mt-2">
+              <StreakBadge s={streak} lang={lang} href={null} />
+            </div>
+          </div>
+          <Link href="/daily" className={`btn btn-sm ${daily?.done ? "btn-paper" : ""}`}>
+            {daily?.done ? T("daily.kicker") : T("daily.start")} →
+          </Link>
+        </section>
 
         <div className="mt-8 max-w-[760px]">
           <p className="text-[16.5px] mb-3">

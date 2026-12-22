@@ -1,4 +1,5 @@
 import type { DictKey } from "./en";
+import { featuresHi } from "./features";
 
 /**
  * Hindi for the shell, written the way students actually talk: everyday Hindi in Devanagari,
@@ -6,6 +7,7 @@ import type { DictKey } from "./en";
  * The Record type makes a missing key a compile error.
  */
 export const hi: Record<DictKey, string> = {
+  ...featuresHi,
   /* ---------- language ---------- */
   "lang.label": "भाषा",
   "lang.note": "हिंदी चुनने पर lessons, सवाल, hints और coach हिंदी में मिलते हैं। Code और tech words English में ही रहते हैं, जैसे काम पर बोले जाते हैं।",

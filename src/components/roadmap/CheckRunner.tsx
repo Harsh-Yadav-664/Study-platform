@@ -40,7 +40,7 @@ export function CheckRunner({
   checkSet?: { ids: string[]; sig: string };
   /** Seeds the option shuffle */
   seed?: string;
-  onFinished?: (r: TopicCheckResult | { right: number; total: number; missed: string[] }) => void;
+  onFinished?: (r: TopicCheckResult | { right: number; total: number; missed: string[]; attemptIds: string[] }) => void;
   doneLabel?: string;
 }) {
   const tr = useT();
@@ -111,7 +111,7 @@ export function CheckRunner({
         setResult(r.data);
         onFinished?.(r.data);
       } else {
-        const r = { right, total: checks.length, missed: missed.current };
+        const r = { right, total: checks.length, missed: missed.current, attemptIds: [...attemptIds.current] };
         setResult(r);
         onFinished?.(r);
       }

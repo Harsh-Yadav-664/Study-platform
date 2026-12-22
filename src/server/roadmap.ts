@@ -1,4 +1,5 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { interleave } from "@/lib/interleave";
 import { allTopics, cardId, checkId, getTopic, getTopicRaw, hasRoadmap, roadmapTotals, stages, type TopicWithStage } from "@/content/roadmap";
 import { getTrack, isTrackId, TRACK_IDS, trackForPath, type TrackId } from "@/content/tracks";
 import type { CheckKind, RoadmapCheck, RoadmapHook, RoadmapMedia, Tier } from "@/content/roadmap/schema";
@@ -490,7 +491,9 @@ export async function getCardDrill(userId: string, limit = 12): Promise<CardDril
     });
   }
   due.sort((a, b) => states.get(a)!.dueDate.getTime() - states.get(b)!.dueDate.getTime());
-  const pick = [...due, ...fresh].slice(0, limit);
+  // Interleaved: new cards are taken across topics in turn, and no topic sits twice in a row where it can be avoided.
+  const byTopic = (id: string) => id.split("#q")[0];
+  const pick = interleave([...due, ...interleave(fresh, byTopic)].slice(0, limit), byTopic);
   return {
     dueCount: due.length,
     newCount: fresh.length,
