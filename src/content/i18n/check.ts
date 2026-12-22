@@ -19,6 +19,13 @@ function prose(s: string): boolean {
   return words.length >= 3;
 }
 
+const STOPWORDS = /\b(the|and|is|are|of|to|for|with|that|this|it|you|your|when|what|which|not|but|from|has|have|on|in|at|by|be|can|will|an?)\b/i;
+
+/** Code, names or values (no ordinary English sentence words): fine to leave exactly as in English. */
+function looksLikeCode(s: string): boolean {
+  return !STOPWORDS.test(s.replace(/`[^`]*`/g, " "));
+}
+
 function counts(list: string[]): Map<string, number> {
   const m = new Map<string, number>();
   for (const x of list) m.set(x, (m.get(x) ?? 0) + 1);
@@ -42,7 +49,7 @@ export function translationProblems(en: string, hi: string, rule: FieldRule = {}
   const extra = [...hiInline].filter(([s, n]) => (enInline.get(s) ?? 0) < n).map(([s]) => s);
   if (missing.length) out.push(`inline code missing: ${missing.slice(0, 4).join(" ")}`);
   if (extra.length) out.push(`inline code added or changed: ${extra.slice(0, 4).join(" ")}`);
-  if (prose(en) && !DEVANAGARI.test(hi)) out.push("no Hindi text");
+  if (prose(en) && !DEVANAGARI.test(hi) && !(hi.trim() === en.trim() && looksLikeCode(en))) out.push("no Hindi text");
   if (/\[\[CODE\d+\]\]/.test(hi)) out.push("code placeholder left in");
   if (rule.max !== undefined && hi.length > rule.max) out.push(`longer than ${rule.max} characters (${hi.length})`);
   if (rule.min !== undefined && hi.length < rule.min) out.push(`shorter than ${rule.min} characters`);
