@@ -72,7 +72,13 @@ function inline(text: string, keyBase: string, linker?: Linker): ReactNode[] {
   return out;
 }
 
-const BLOCK_START = /^\s*([-*] |\d+\. |#{1,4} |```)/;
+const BLOCK_START = /^\s*([-*] |\d+\. |#{1,4} |```|\|)/;
+
+/** Cells of one "| a | b |" table row. */
+function tableCells(line: string): string[] {
+  return line.trim().replace(/^\|/, "").replace(/\|$/, "").split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, "|"));
+}
+const TABLE_RULE = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
 
 /** One line of inline markdown (`code`, **bold**, *italic*) with no paragraph around it. */
 export function InlineMd({ text }: { text: string }) {
@@ -154,6 +160,35 @@ export function Markdown({
       );
       continue;
     }
+    if (line.trim().startsWith("|") && i + 1 < lines.length && TABLE_RULE.test(lines[i + 1])) {
+      const head = tableCells(line);
+      i += 2;
+      const rows: string[][] = [];
+      while (i < lines.length && lines[i].trim().startsWith("|")) rows.push(tableCells(lines[i++]));
+      blocks.push(
+        <div key={key++} className="md-table-wrap">
+          <table className="md-table">
+            <thead>
+              <tr>
+                {head.map((h, j) => (
+                  <th key={j}>{inline(h, `${key}-h${j}`)}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r, ri) => (
+                <tr key={ri}>
+                  {r.map((c, j) => (
+                    <td key={j}>{inline(c, `${key}-${ri}-${j}`, linker)}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+      continue;
+    }
     if (/^\s*[-*] /.test(line)) {
       const items: string[] = [];
       while (i < lines.length && /^\s*[-*] /.test(lines[i])) items.push(lines[i++].replace(/^\s*[-*] /, ""));
@@ -192,7 +227,8 @@ export function Markdown({
       i++;
       continue;
     }
-    const para: string[] = [];
+    // The first line always belongs here (it may look like a block start, e.g. a lone "|", yet not be one).
+    const para: string[] = [lines[i++]];
     while (i < lines.length && lines[i].trim() !== "" && !BLOCK_START.test(lines[i])) {
       para.push(lines[i++]);
     }
