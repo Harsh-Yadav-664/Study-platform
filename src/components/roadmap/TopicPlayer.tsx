@@ -192,6 +192,11 @@ export function TopicPlayer({ t }: { t: TopicView }) {
             <QuestionCard key={c.id} q={c.q} a={c.a} twists={c.twists} trap={c.trap} />
           ))}
         </div>
+        <p className="mt-3 text-[14px]">
+          <a href={`/cards?topic=${t.id}`} className="link-quiet">
+            {tr("cards.takeAway")}
+          </a>
+        </p>
         {t.docs && (
           <a href={t.docs} target="_blank" rel="noreferrer" className="link-quiet text-[14px] mt-6 inline-block">
             {tr("topic.docs")} ↗

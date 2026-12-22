@@ -862,3 +862,24 @@ html[lang="hi-IN"] .margin-note {
   border: 1.5px solid var(--color-ink, #111);
   box-shadow: 3px 3px 0 var(--color-ink, #111);
 }
+
+/* Printing the cards page (and any page with .print-sheet): no app header, no controls. */
+.print-only {
+  display: none;
+}
+@media print {
+  body:has(.print-sheet) header,
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block;
+  }
+  .print-sheet .sheet-soft {
+    box-shadow: none;
+    border: 1px solid #999;
+  }
+  .break-inside-avoid {
+    break-inside: avoid;
+  }
+}
