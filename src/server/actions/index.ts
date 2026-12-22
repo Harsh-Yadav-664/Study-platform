@@ -5,6 +5,7 @@ import { PATH_IDS, type Approach, type Item, type PathId } from "@/content/schem
 import { curriculumFor, getItem, getItemsForSkill, getSkill } from "@/content/registry";
 import { MISTAKES } from "@/lib/diagnosis";
 import { askCoach } from "@/server/coach";
+import { contentLang } from "@/content/i18n/lang";
 import { toPublicItem, type PublicItem } from "@/server/content/public";
 import { answerSchema, gradeItem, type GradeResult } from "@/server/grading";
 import { judgeMode } from "@/server/judge";
@@ -402,7 +403,7 @@ const coachSchema = z.object({
         detail: z
           .string()
           .max(80)
-          .transform((d) => d.replace(/[^\w .,()+\-'"[\]]/g, "").slice(0, 60)),
+          .transform((d) => d.replace(/[^\w .,()+\-'"[\]\u0900-\u097f]/g, "").slice(0, 60)),
       })
     )
     .max(4)
@@ -425,6 +426,7 @@ export async function coach(input: z.infer<typeof coachSchema>): Promise<ActionR
       mistakeTags: mistakeRows.map((m) => m.tag),
       hintsSeen: help.hints,
       userId: user.id,
+      lang: contentLang(),
     });
     await store.logCoachMessage({ userId: user.id, role: "user", content: data.question, model: reply.model });
     await store.logCoachMessage({

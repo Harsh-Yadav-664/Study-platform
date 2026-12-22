@@ -3,8 +3,9 @@ import Link from "next/link";
 import { MapMeter } from "@/components/bits";
 import { requireEnrolledUser } from "@/server/page-auth";
 import { getTodayView } from "@/server/views";
+import { inLang } from "@/lib/i18n/server";
 
-export default async function ProgressPage() {
+async function ProgressPageBody() {
   const { user } = await requireEnrolledUser("/progress");
   const v = (await getTodayView(user.id))!;
 
@@ -45,4 +46,8 @@ export default async function ProgressPage() {
       </div>
     </div>
   );
+}
+
+export default async function ProgressPage() {
+  return inLang(() => ProgressPageBody());
 }

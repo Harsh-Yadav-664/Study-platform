@@ -3,8 +3,9 @@ import { notFound } from "next/navigation";
 import { DrillPlayer } from "@/components/DrillPlayer";
 import { requireEnrolledUser } from "@/server/page-auth";
 import { getProveView } from "@/server/views";
+import { inLang } from "@/lib/i18n/server";
 
-export default async function ProvePage({ params }: { params: Promise<{ skill: string }> }) {
+async function ProvePageBody({ params }: { params: Promise<{ skill: string }> }) {
   const { skill } = await params;
   const { user } = await requireEnrolledUser();
   const view = await getProveView(user.id, skill);
@@ -17,4 +18,8 @@ export default async function ProvePage({ params }: { params: Promise<{ skill: s
       <DrillPlayer view={view} />
     </>
   );
+}
+
+export default async function ProvePage(props: Parameters<typeof ProvePageBody>[0]) {
+  return inLang(() => ProvePageBody(props));
 }

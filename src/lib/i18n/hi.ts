@@ -408,4 +408,11 @@ export const hi: Record<DictKey, string> = {
   "start.goalFirstTitle": "इस पेज के लिए पहले एक goal चुनना होगा।",
   "start.goalFirstBody": "आज का प्लान, practice और progress एक goal के हिसाब से बनते हैं। नीचे एक चुनें, बस 20 सेकंड लगेंगे। बस देख रहे हैं?",
   "start.goalFirstBack": "पूरे रोडमैप पर वापस जाएँ",
+
+  /* ---------- grading ---------- */
+  "grade.explainGood": "हाँ, मुख्य बात आ गई।",
+  "grade.explainPartial": "आधा रास्ता तय हो गया। Model answer से मिलाकर देखें कि क्या छूट गया।",
+  "grade.explainMiss": "अभी पूरा नहीं हुआ। Model answer पढ़ें, फिर उसे अपने शब्दों में कहकर देखें।",
+  "grade.judgeOff": "इस server पर code check करना बंद है।",
+  "grade.timeout": "आपका code 5 seconds से ज़्यादा चला। देखें कहीं कोई loop कभी खत्म तो नहीं हो रहा।",
 };

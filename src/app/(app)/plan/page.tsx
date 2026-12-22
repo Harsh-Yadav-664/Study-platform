@@ -5,8 +5,9 @@ import { JOB_TAB, TrackSwitch } from "@/components/roadmap/TrackSwitch";
 import { requirePageUser } from "@/server/page-auth";
 import { getStudyView } from "@/server/roadmap";
 import { roadmapTrack, roadmapTrackTabs } from "@/server/tracks";
+import { inLang } from "@/lib/i18n/server";
 
-export default async function PlanPage({ searchParams }: { searchParams: Promise<{ track?: string }> }) {
+async function PlanPageBody({ searchParams }: { searchParams: Promise<{ track?: string }> }) {
   const user = await requirePageUser();
   const track = await roadmapTrack(user.id, (await searchParams).track);
   const v = await getStudyView(user.id, track);
@@ -35,4 +36,8 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
       {v.plan && v.settings && <PlanDays plan={v.plan} />}
     </div>
   );
+}
+
+export default async function PlanPage(props: Parameters<typeof PlanPageBody>[0]) {
+  return inLang(() => PlanPageBody(props));
 }

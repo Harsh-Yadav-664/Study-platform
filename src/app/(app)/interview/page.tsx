@@ -5,8 +5,9 @@ import { StartInterviewButton } from "@/components/InterviewRoom";
 import { judgeMode } from "@/server/judge";
 import { requireEnrolledUser } from "@/server/page-auth";
 import { getInterviewList } from "@/server/views";
+import { inLang } from "@/lib/i18n/server";
 
-export default async function InterviewLobby() {
+async function InterviewLobbyBody() {
   const { user } = await requireEnrolledUser("/interview");
   const past = await getInterviewList(user.id);
   const judge = judgeMode();
@@ -57,4 +58,8 @@ export default async function InterviewLobby() {
       )}
     </div>
   );
+}
+
+export default async function InterviewLobby() {
+  return inLang(() => InterviewLobbyBody());
 }

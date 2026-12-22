@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { getTopic } from "@/content/roadmap";
-import { TRACKS } from "@/content/tracks";
+import { allTracks } from "@/content/tracks";
 import { PageIntro } from "@/components/PageIntro";
 import { t, tf } from "@/lib/i18n";
-import { getLang } from "@/lib/i18n/server";
+import { getLang, inLang } from "@/lib/i18n/server";
 import { requirePageUser } from "@/server/page-auth";
 import { searchTopics, type SearchHit, type TextPart } from "@/server/search";
 
@@ -37,12 +37,12 @@ function one(v: string | string[] | undefined): string {
   return (Array.isArray(v) ? v[0] : v) ?? "";
 }
 
-export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string | string[] }> }) {
+async function SearchPageBody({ searchParams }: { searchParams: Promise<{ q?: string | string[] }> }) {
   await requirePageUser();
   const lang = await getLang();
   const q = one((await searchParams).q).trim().slice(0, 80);
   const hits = q ? searchTopics(q, { limit: 40 }) : [];
-  const groups = TRACKS.map((tr) => ({ track: tr, hits: hits.filter((h) => h.trackId === tr.id) })).filter((g) => g.hits.length > 0);
+  const groups = allTracks().map((tr) => ({ track: tr, hits: hits.filter((h) => h.trackId === tr.id) })).filter((g) => g.hits.length > 0);
   const popular = POPULAR.map((id) => getTopic(id)).filter((x) => x !== undefined);
 
   return (
@@ -138,4 +138,8 @@ function ResultCard({ hit, lessonLabel }: { hit: SearchHit; lessonLabel: string 
       </span>
     </Link>
   );
+}
+
+export default async function SearchPage(props: Parameters<typeof SearchPageBody>[0]) {
+  return inLang(() => SearchPageBody(props));
 }

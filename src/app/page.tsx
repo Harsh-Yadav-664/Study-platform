@@ -4,6 +4,7 @@ import { SiteFooter, SiteHeader } from "@/components/home/SiteHeader";
 import { OpenRoadmap } from "@/components/OpenRoadmap";
 import { roadmapTotals, stages } from "@/content/roadmap";
 import { getServerSession } from "@/server/auth";
+import { inLang } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +37,7 @@ const FAQ = [
 
 const i = (n: number) => ({ ["--i" as string]: n });
 
-export default async function Landing() {
+async function LandingBody() {
   const session = await getServerSession();
   const signedIn = Boolean(session);
   const py = roadmapTotals("python");
@@ -619,4 +620,8 @@ function TrackCard({ title, state, body, href }: { title: string; state: string;
       <p className="mt-3 text-[16.5px] text-ink-2">{body}</p>
     </Link>
   );
+}
+
+export default async function Landing() {
+  return inLang(() => LandingBody());
 }

@@ -406,6 +406,13 @@ export const en = {
   "start.goalFirstTitle": "This page needs one goal from you first.",
   "start.goalFirstBody": "Today's plan, practice and progress are built around a goal. Pick one below, it takes 20 seconds. Just browsing?",
   "start.goalFirstBack": "Back to the full roadmap",
+
+  /* ---------- grading ---------- */
+  "grade.explainGood": "That covers the key idea.",
+  "grade.explainPartial": "You're partway there. Compare with the model answer and spot what's missing.",
+  "grade.explainMiss": "Not quite. Read the model answer, then try saying it your way.",
+  "grade.judgeOff": "Code checking is switched off on this server.",
+  "grade.timeout": "Your code ran for more than 5 seconds. Look for a loop that never ends.",
 } as const;
 
 export type DictKey = keyof typeof en;

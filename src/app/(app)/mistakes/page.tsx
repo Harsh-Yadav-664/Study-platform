@@ -3,13 +3,14 @@ import Link from "next/link";
 import { CodeBlock } from "@/components/Markdown";
 import { requireEnrolledUser } from "@/server/page-auth";
 import { getMistakeNotebook } from "@/server/mistakes";
+import { inLang } from "@/lib/i18n/server";
 
 function ago(iso: string): string {
   const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
   return days <= 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
 }
 
-export default async function MistakesPage() {
+async function MistakesPageBody() {
   const { user } = await requireEnrolledUser("/mistakes");
   const v = await getMistakeNotebook(user.id);
   return (
@@ -66,4 +67,8 @@ export default async function MistakesPage() {
       )}
     </div>
   );
+}
+
+export default async function MistakesPage() {
+  return inLang(() => MistakesPageBody());
 }

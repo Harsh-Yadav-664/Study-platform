@@ -1,13 +1,13 @@
 import { PageIntro } from "@/components/PageIntro";
 import { ProfilePanels } from "@/components/profile/ProfilePanels";
 import { t } from "@/lib/i18n";
-import { getLang } from "@/lib/i18n/server";
+import { getLang, inLang } from "@/lib/i18n/server";
 import { requirePageUser } from "@/server/page-auth";
 import { loadProfile } from "@/server/profile/panels";
 
 export const dynamic = "force-dynamic";
 
-export default async function ProfilePage() {
+async function ProfilePageBody() {
   const user = await requirePageUser();
   const lang = await getLang();
   const panels = await loadProfile(user, lang);
@@ -24,4 +24,8 @@ export default async function ProfilePage() {
       </div>
     </div>
   );
+}
+
+export default async function ProfilePage() {
+  return inLang(() => ProfilePageBody());
 }

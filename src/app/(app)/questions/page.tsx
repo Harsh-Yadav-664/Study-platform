@@ -3,8 +3,9 @@ import Link from "next/link";
 import { CardDrill } from "@/components/roadmap/CardDrill";
 import { requirePageUser } from "@/server/page-auth";
 import { getCardDrill } from "@/server/roadmap";
+import { inLang } from "@/lib/i18n/server";
 
-export default async function QuestionsPage() {
+async function QuestionsPageBody() {
   const user = await requirePageUser();
   const v = await getCardDrill(user.id);
   return (
@@ -36,4 +37,8 @@ export default async function QuestionsPage() {
       </div>
     </div>
   );
+}
+
+export default async function QuestionsPage() {
+  return inLang(() => QuestionsPageBody());
 }

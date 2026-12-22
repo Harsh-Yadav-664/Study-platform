@@ -1,4 +1,6 @@
 import type { Item, PathDef, PathId, Skill, SkillPack } from "./schema";
+import { localizeItem, localizePath, localizeSkill } from "./i18n";
+import { contentLang } from "./i18n/lang";
 import { packs as foundationsA } from "./skills/foundations-a";
 import { packs as lists } from "./skills/py-lists";
 import { packs as foundationsB } from "./skills/foundations-b";
@@ -63,20 +65,37 @@ for (const p of ALL_PACKS) {
   for (const i of p.items) itemById.set(i.id, i);
 }
 
-export function getSkill(id: string): Skill | undefined {
+/* Accessors return content in the request's language (src/content/i18n/lang.ts); *Raw ones are English. */
+const ls = (s: Skill): Skill => localizeSkill(s, contentLang());
+const li = (i: Item): Item => localizeItem(i, contentLang());
+
+export function getSkillRaw(id: string): Skill | undefined {
   return skillById.get(id);
 }
-export function getItem(id: string): Item | undefined {
+export function getSkill(id: string): Skill | undefined {
+  const s = skillById.get(id);
+  return s ? ls(s) : undefined;
+}
+export function getItemRaw(id: string): Item | undefined {
   return itemById.get(id);
 }
+export function getItem(id: string): Item | undefined {
+  const i = itemById.get(id);
+  return i ? li(i) : undefined;
+}
 export function getItemsForSkill(id: string): Item[] {
-  return itemsBySkill.get(id) ?? [];
+  return (itemsBySkill.get(id) ?? []).map(li);
 }
 export function getPath(id: string): PathDef | undefined {
-  return PATHS.find((p) => p.id === id);
+  const p = PATHS.find((x) => x.id === id);
+  return p ? localizePath(p, contentLang()) : undefined;
+}
+/** Every path, in the request's language. */
+export function allPaths(): PathDef[] {
+  return PATHS.map((p) => localizePath(p, contentLang()));
 }
 export function allSkills(): Skill[] {
-  return ALL_PACKS.map((p) => p.skill);
+  return ALL_PACKS.map((p) => ls(p.skill));
 }
 export function skillsInPath(pathId: PathId): Skill[] {
   return allSkills()
@@ -96,7 +115,7 @@ export function curriculumFor(pathId: PathId): Skill[] {
     if (seen.has(s.id) || stack.has(s.id)) return;
     stack.add(s.id);
     for (const pre of s.prerequisites) {
-      const ps = skillById.get(pre);
+      const ps = getSkill(pre);
       if (ps) visit(ps, stack);
     }
     stack.delete(s.id);

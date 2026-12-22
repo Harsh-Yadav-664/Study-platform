@@ -2,8 +2,9 @@ import { PageIntro } from "@/components/PageIntro";
 import { PlacementFlow } from "@/components/PlacementFlow";
 import { requireEnrolledUser } from "@/server/page-auth";
 import { getPath } from "@/content/registry";
+import { inLang } from "@/lib/i18n/server";
 
-export default async function CheckPage() {
+async function CheckPageBody() {
   const { enrollment } = await requireEnrolledUser();
   return (
     <>
@@ -13,4 +14,8 @@ export default async function CheckPage() {
       <PlacementFlow pathTitle={getPath(enrollment.pathId)?.title ?? ""} />
     </>
   );
+}
+
+export default async function CheckPage() {
+  return inLang(() => CheckPageBody());
 }

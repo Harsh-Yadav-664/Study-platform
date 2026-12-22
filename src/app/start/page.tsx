@@ -2,11 +2,11 @@ import { redirect } from "next/navigation";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { getLang } from "@/lib/i18n/server";
+import { getLang, inLang } from "@/lib/i18n/server";
 import { StartFlow } from "@/components/StartFlow";
 import { getServerSession } from "@/server/auth";
 import { getEnrollment } from "@/server/learner/store";
-import { PUBLIC_PATHS } from "@/server/views";
+import { publicPaths } from "@/server/views";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +17,7 @@ const NEXT = [
 ] as const;
 type Next = (typeof NEXT)[number];
 
-export default async function StartPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+async function StartPageBody({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const { next: raw } = await searchParams;
   const next: Next = (NEXT as readonly string[]).includes(raw ?? "") ? (raw as Next) : "/check";
   const session = await getServerSession();
@@ -33,7 +33,11 @@ export default async function StartPage({ searchParams }: { searchParams: Promis
           <ThemeToggle />
         </div>
       </header>
-      <StartFlow paths={PUBLIC_PATHS} hasSession={Boolean(session)} next={next} />
+      <StartFlow paths={publicPaths()} hasSession={Boolean(session)} next={next} />
     </div>
   );
+}
+
+export default async function StartPage(props: Parameters<typeof StartPageBody>[0]) {
+  return inLang(() => StartPageBody(props));
 }

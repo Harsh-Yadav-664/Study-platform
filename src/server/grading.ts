@@ -1,5 +1,9 @@
 import { z } from "zod";
 import type { Item } from "@/content/schema";
+import { hindiRubric } from "@/content/i18n";
+import { getItemRaw } from "@/content/registry";
+import { contentLang } from "@/content/i18n/lang";
+import { t } from "@/lib/i18n";
 import { diagnose, type Diagnosis } from "@/lib/diagnosis";
 import type { HarnessResult } from "@/lib/python/harness";
 import { orderLineId } from "@/server/content/public";
@@ -48,7 +52,7 @@ export interface GradeResult {
 }
 
 export function normalizeForRubric(text: string): string {
-  return ` ${text.toLowerCase().replace(/[^a-z0-9_+\-*/=<>\[\]().' ]+/g, " ").replace(/\s+/g, " ")} `;
+  return ` ${text.toLowerCase().replace(/[^a-z0-9_+\-*/=<>\[\]().'\u0900-\u097f ]+/g, " ").replace(/\s+/g, " ")} `;
 }
 
 export function gradeExplain(rubric: string[][], need: number, text: string): { hits: number; correct: boolean } {
@@ -100,34 +104,42 @@ export async function gradeItem(item: Item, answer: Answer, ctx: { requestHost?:
     }
     case "explain": {
       const text = (answer as { text: string }).text;
-      const { correct, hits } = gradeExplain(item.rubric, item.need, text);
+      // Hindi words count too, whatever the interface language: a learner may explain in Hindi.
+      const extra = hindiRubric(item);
+      const rubric = item.rubric.map((g, i) => [...g, ...(extra[i] ?? [])]);
+      const { correct, hits } = gradeExplain(rubric, item.need, text);
+      const lang = contentLang();
       return {
         correct,
         explanation: item.explanation,
         feedback: correct
-          ? "That covers the key idea."
+          ? t(lang, "grade.explainGood")
           : hits > 0
-            ? "You're partway there. Compare with the model answer and spot what's missing."
-            : "Not quite. Read the model answer, then try saying it your way.",
+            ? t(lang, "grade.explainPartial")
+            : t(lang, "grade.explainMiss"),
         sample: item.sample,
         mistakeTags: tagIfWrong(correct),
       };
     }
     case "code": {
       const code = (answer as { code: string }).code;
+      // Run the English tests (their names feed the edge-case diagnosis), show the learner's-language names.
+      const raw = getItemRaw(item.id);
+      const runTests = raw && raw.kind === "code" ? raw.tests : item.tests;
+      const shownName = (name: string) => item.tests[runTests.findIndex((x) => x.name === name)]?.name ?? name;
       const outcome = await runCode(
-        { code, tests: item.tests },
+        { code, tests: runTests },
         { needsNumpy: item.needsNumpy, requestHost: ctx.requestHost }
       );
       if ("unavailable" in outcome) {
-        return { correct: false, explanation: "", judge: "unavailable", judgeMessage: "Code checking is switched off on this server.", mistakeTags: [] };
+        return { correct: false, explanation: "", judge: "unavailable", judgeMessage: t(contentLang(), "grade.judgeOff"), mistakeTags: [] };
       }
       if ("timeout" in outcome) {
         return {
           correct: false,
           explanation: "",
           judge: "timeout",
-          judgeMessage: "Your code ran for more than 5 seconds. Look for a loop that never ends.",
+          judgeMessage: t(contentLang(), "grade.timeout"),
           mistakeTags: ["infinite-loop"],
         };
       }
@@ -135,7 +147,7 @@ export async function gradeItem(item: Item, answer: Answer, ctx: { requestHost?:
         return { correct: false, explanation: "", judge: "crash", judgeMessage: outcome.crash, mistakeTags: [] };
       }
       const correct = outcome.ok;
-      const diagnosis = correct ? [] : diagnose(outcome, { entry: item.entry });
+      const diagnosis = correct ? [] : diagnose(outcome, { entry: item.entry, lang: contentLang() });
       return {
         correct,
         explanation: correct ? item.explanation : "",
@@ -143,8 +155,8 @@ export async function gradeItem(item: Item, answer: Answer, ctx: { requestHost?:
         stdout: outcome.stdout,
         tests: outcome.tests.map((t) =>
           t.hidden
-            ? { name: t.name, hidden: true, passed: t.passed, error: t.passed ? undefined : t.error }
-            : { name: t.name, hidden: false, passed: t.passed, error: t.error, message: t.message }
+            ? { name: shownName(t.name), hidden: true, passed: t.passed, error: t.passed ? undefined : t.error }
+            : { name: shownName(t.name), hidden: false, passed: t.passed, error: t.error, message: t.message }
         ),
         mistakeTags: codeMistakeTags(item, outcome, diagnosis),
         diagnosis,

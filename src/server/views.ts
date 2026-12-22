@@ -1,5 +1,5 @@
 import type { Item, ItemRole, PathId, Skill } from "@/content/schema";
-import { curriculumFor, getItem, getItemsForSkill, getPath, getSkill, PATHS } from "@/content/registry";
+import { allPaths, curriculumFor, getItem, getItemsForSkill, getPath, getSkill } from "@/content/registry";
 import { toPublicItem, type PublicItem } from "@/server/content/public";
 import { judgeMode } from "@/server/judge";
 import { isLlmConfigured } from "@/server/coach";
@@ -10,6 +10,7 @@ import { allTopics } from "@/content/roadmap";
 import { getTrack, trackForPath } from "@/content/tracks";
 import type { RoadmapMedia } from "@/content/roadmap/schema";
 import { mistakeLabelFor } from "@/lib/diagnosis";
+import { contentLang } from "@/content/i18n/lang";
 
 export type SkillCard = Pick<Skill, "id" | "title" | "outcome" | "minutes" | "path"> & {
   status: MasteryStatus;
@@ -379,7 +380,7 @@ export async function getInterviewList(userId: string) {
 /* ---------------- proof ---------------- */
 
 export function mistakeLabel(tag: string): string {
-  return mistakeLabelFor(tag);
+  return mistakeLabelFor(tag, contentLang());
 }
 
 export interface ProofView {
@@ -420,9 +421,12 @@ export async function getProofView(userId: string): Promise<ProofView | null> {
   };
 }
 
-export const PUBLIC_PATHS = PATHS.map((p) => ({
-  id: p.id,
-  title: p.title,
-  blurb: p.blurb,
-  skills: curriculumFor(p.id).length,
-}));
+/** Paths a learner can pick, in the request's language. */
+export function publicPaths() {
+  return allPaths().map((p) => ({
+    id: p.id,
+    title: p.title,
+    blurb: p.blurb,
+    skills: curriculumFor(p.id).length,
+  }));
+}

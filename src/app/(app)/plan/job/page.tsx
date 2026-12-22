@@ -5,8 +5,9 @@ import { JOB_TAB, TrackSwitch } from "@/components/roadmap/TrackSwitch";
 import { requirePageUser } from "@/server/page-auth";
 import { getStudyView } from "@/server/roadmap";
 import { roadmapTrackTabs } from "@/server/tracks";
+import { inLang } from "@/lib/i18n/server";
 
-export default async function JobPlanPage() {
+async function JobPlanPageBody() {
   const user = await requirePageUser();
   const v = await getStudyView(user.id, "jd");
 
@@ -35,4 +36,8 @@ export default async function JobPlanPage() {
       )}
     </div>
   );
+}
+
+export default async function JobPlanPage() {
+  return inLang(() => JobPlanPageBody());
 }

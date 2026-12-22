@@ -2,8 +2,9 @@ import { PageIntro } from "@/components/PageIntro";
 import { AiReviewRunner } from "@/components/roadmap/AiReviewRunner";
 import { requirePageUser } from "@/server/page-auth";
 import { getAiReviewDrill } from "@/server/roadmap";
+import { inLang } from "@/lib/i18n/server";
 
-export default async function AiCodeDrillPage() {
+async function AiCodeDrillPageBody() {
   const user = await requirePageUser();
   const v = await getAiReviewDrill(user.id);
   return (
@@ -22,4 +23,8 @@ export default async function AiCodeDrillPage() {
       </div>
     </div>
   );
+}
+
+export default async function AiCodeDrillPage() {
+  return inLang(() => AiCodeDrillPageBody());
 }

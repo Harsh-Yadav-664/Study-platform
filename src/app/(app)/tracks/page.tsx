@@ -3,8 +3,9 @@ import Link from "next/link";
 import { FocusButton } from "@/components/tracks/FocusButton";
 import { requirePageUser } from "@/server/page-auth";
 import { getTracksView } from "@/server/tracks";
+import { inLang } from "@/lib/i18n/server";
 
-export default async function TracksPage() {
+async function TracksPageBody() {
   const user = await requirePageUser();
   const v = await getTracksView(user.id);
 
@@ -75,4 +76,8 @@ export default async function TracksPage() {
       </ul>
     </div>
   );
+}
+
+export default async function TracksPage() {
+  return inLang(() => TracksPageBody());
 }

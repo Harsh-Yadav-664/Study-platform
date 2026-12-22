@@ -4,6 +4,7 @@ import { requirePageUser } from "@/server/page-auth";
 import * as rs from "@/server/learner/roadmapStore";
 import * as store from "@/server/learner/store";
 import { getMistakeNotebook } from "@/server/mistakes";
+import { inLang } from "@/lib/i18n/server";
 
 interface Room {
   href: string;
@@ -13,7 +14,7 @@ interface Room {
   badge?: string;
 }
 
-export default async function PracticePage() {
+async function PracticePageBody() {
   const user = await requirePageUser();
   const [dueSkills, dueCards, notebook] = await Promise.all([
     store.dueReviewSkills(user.id),
@@ -79,4 +80,8 @@ export default async function PracticePage() {
       </ul>
     </div>
   );
+}
+
+export default async function PracticePage() {
+  return inLang(() => PracticePageBody());
 }

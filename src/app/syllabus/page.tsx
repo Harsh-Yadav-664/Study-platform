@@ -6,6 +6,7 @@ import { roadmapTotals, roadmapTracks, stages } from "@/content/roadmap";
 import { getTrack, isTrackId } from "@/content/tracks";
 import { getServerSession } from "@/server/auth";
 import { OpenRoadmap } from "@/components/OpenRoadmap";
+import { inLang } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
 };
 
 /** Public outline of every roadmap. Titles and timings only: no answers or checks. */
-export default async function Syllabus({ searchParams }: { searchParams: Promise<{ track?: string }> }) {
+async function SyllabusBody({ searchParams }: { searchParams: Promise<{ track?: string }> }) {
   const { track: raw } = await searchParams;
   const tracks = roadmapTracks();
   const track = isTrackId(raw) && tracks.includes(raw) ? raw : "python";
@@ -105,4 +106,8 @@ export default async function Syllabus({ searchParams }: { searchParams: Promise
       <SiteFooter />
     </div>
   );
+}
+
+export default async function Syllabus(props: Parameters<typeof SyllabusBody>[0]) {
+  return inLang(() => SyllabusBody(props));
 }

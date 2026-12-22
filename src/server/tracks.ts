@@ -1,6 +1,6 @@
 import { allTopics, hasRoadmap, roadmapTracks } from "@/content/roadmap";
 import { skillsInPath } from "@/content/registry";
-import { getTrack, isTrackId, TRACKS, trackForPath, type TrackId } from "@/content/tracks";
+import { allTracks, getTrack, isTrackId, trackForPath, type TrackId } from "@/content/tracks";
 import * as rs from "@/server/learner/roadmapStore";
 import * as store from "@/server/learner/store";
 
@@ -12,7 +12,7 @@ export async function focusTrack(userId: string): Promise<TrackId> {
 
 /** Tracks that exist on the site right now: a roadmap is built or at least one skill is written. */
 export function liveTracks() {
-  return TRACKS.filter((t) => hasRoadmap(t.id) || t.paths.some((p) => skillsInPath(p).length > 0));
+  return allTracks().filter((t) => hasRoadmap(t.id) || t.paths.some((p) => skillsInPath(p).length > 0));
 }
 
 export interface TrackCard {

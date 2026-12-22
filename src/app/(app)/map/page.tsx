@@ -3,6 +3,7 @@ import Link from "next/link";
 import { STATUS_LABEL, Swatch } from "@/components/bits";
 import { requireEnrolledUser } from "@/server/page-auth";
 import { getMapView } from "@/server/views";
+import { inLang } from "@/lib/i18n/server";
 
 function dueLabel(iso: string | null): string | null {
   if (!iso) return null;
@@ -12,7 +13,7 @@ function dueLabel(iso: string | null): string | null {
   return `review in ${days} days`;
 }
 
-export default async function MapPage() {
+async function MapPageBody() {
   const { user } = await requireEnrolledUser("/map");
   const v = (await getMapView(user.id))!;
   const offsets = v.groups.map((_, gi) => v.groups.slice(0, gi).reduce((sum, g) => sum + g.skills.length, 0));
@@ -74,4 +75,8 @@ export default async function MapPage() {
       ))}
     </div>
   );
+}
+
+export default async function MapPage() {
+  return inLang(() => MapPageBody());
 }

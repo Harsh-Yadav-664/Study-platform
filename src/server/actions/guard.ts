@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import { inLang } from "@/lib/i18n/server";
 import { getServerSession } from "@/server/auth";
 import { checkRateLimit } from "@/server/rateLimit";
 
@@ -25,7 +26,7 @@ export async function requestHost(): Promise<string | null> {
 
 export async function run<T>(fn: () => Promise<T>): Promise<ActionResult<T>> {
   try {
-    return { ok: true, data: await fn() };
+    return { ok: true, data: await inLang(fn) };
   } catch (err) {
     if (err instanceof ActionError) return { ok: false, error: err.message, code: err.code };
     if (err && typeof err === "object" && "issues" in err) return { ok: false, error: "That request didn't look right.", code: "invalid" };

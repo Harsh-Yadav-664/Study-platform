@@ -3,8 +3,9 @@ import Link from "next/link";
 import { MapMeter } from "@/components/bits";
 import { requireEnrolledUser } from "@/server/page-auth";
 import { getProofView } from "@/server/views";
+import { inLang } from "@/lib/i18n/server";
 
-export default async function ProofPage() {
+async function ProofPageBody() {
   const { user } = await requireEnrolledUser("/proof");
   const v = (await getProofView(user.id))!;
   const pct = Math.round(v.solo.rate * 100);
@@ -95,4 +96,8 @@ export default async function ProofPage() {
       </div>
     </div>
   );
+}
+
+export default async function ProofPage() {
+  return inLang(() => ProofPageBody());
 }

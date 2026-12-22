@@ -9,6 +9,10 @@
  * Pure and dependency-free, so the browser "Run" panel, the grader and the coach share it.
  */
 import type { HarnessDiagnosis, HarnessResult } from "./python/harness";
+import { MISTAKES_HI } from "./diagnosis-hi";
+
+/** "en" or "hi": which words a mistake is named in. */
+export type MistakeLang = "en" | "hi";
 
 export interface MistakeInfo {
   /** Short name, used in the mistake notebook and Today */
@@ -156,12 +160,15 @@ export const MISTAKES: Record<string, MistakeInfo> = {
   },
 };
 
-export function mistakeInfo(tag: string): MistakeInfo | null {
-  return MISTAKES[tag] ?? null;
+export function mistakeInfo(tag: string, lang: MistakeLang = "en"): MistakeInfo | null {
+  const info = MISTAKES[tag];
+  if (!info) return null;
+  const hi = lang === "hi" ? MISTAKES_HI[tag] : undefined;
+  return hi ? { ...info, ...hi } : info;
 }
 
-export function mistakeLabelFor(tag: string): string {
-  return MISTAKES[tag]?.label ?? tag.replace(/-/g, " ").replace(/^\w/, (c) => c.toUpperCase());
+export function mistakeLabelFor(tag: string, lang: MistakeLang = "en"): string {
+  return mistakeInfo(tag, lang)?.label ?? tag.replace(/-/g, " ").replace(/^\w/, (c) => c.toUpperCase());
 }
 
 export interface Diagnosis {
@@ -175,17 +182,18 @@ export interface Diagnosis {
 }
 
 /** Rebuild the question from a known tag and a detail (used server-side, so client text never reaches the coach). */
-export function askFor(tag: string, detail: string): string | null {
-  const info = MISTAKES[tag];
-  return info ? info.ask.replaceAll("{name}", detail || "it") : null;
+export function askFor(tag: string, detail: string, lang: MistakeLang = "en"): string | null {
+  const info = mistakeInfo(tag, lang);
+  return info ? info.ask.replaceAll("{name}", detail || (lang === "hi" ? "इसे" : "it")) : null;
 }
 
+// English test names, plus the Hindi words a translated test name uses.
 const EDGE_WORDS: [RegExp, string][] = [
-  [/\b(empty|nothing|no items|blank)\b/i, "edge-empty"],
-  [/\bnegative/i, "edge-negative"],
-  [/\bzero\b|\b0\b/i, "edge-zero"],
-  [/\b(duplicate|repeat|twice|same value)/i, "edge-duplicates"],
-  [/\b(single|one item|one element|one number|length 1)\b/i, "edge-single"],
+  [/\b(empty|nothing|no items|blank)\b|खाली/i, "edge-empty"],
+  [/\bnegative|ऋणात्मक/i, "edge-negative"],
+  [/\bzero\b|\b0\b|शून्य/i, "edge-zero"],
+  [/\b(duplicate|repeat|twice|same value)|दो बार|दोहरा/i, "edge-duplicates"],
+  [/\b(single|one item|one element|one number|length 1)\b|सिर्फ़ एक|सिर्फ एक|एक ही item|एक item/i, "edge-single"],
 ];
 
 /** A near miss: same letters ignoring case and underscores, or at most two edits apart. */
@@ -212,7 +220,10 @@ export function nearName(a: string, b: string): boolean {
  * Everything we can say about a failed run, best first. Only known tags come out, so a learner
  * can't inject labels by printing fake harness output.
  */
-export function diagnose(res: Pick<HarnessResult, "ok" | "tests" | "error" | "diagnosis" | "defined">, opts: { entry?: string } = {}): Diagnosis[] {
+export function diagnose(
+  res: Pick<HarnessResult, "ok" | "tests" | "error" | "diagnosis" | "defined">,
+  opts: { entry?: string; lang?: MistakeLang } = {}
+): Diagnosis[] {
   if (res.ok) return [];
   const found: HarnessDiagnosis[] = [];
   const entries = (opts.entry ?? "").split(/[,\s]+/).filter(Boolean);
@@ -231,7 +242,7 @@ export function diagnose(res: Pick<HarnessResult, "ok" | "tests" | "error" | "di
   const seen = new Set<string>();
   const out: Diagnosis[] = [];
   for (const d of found) {
-    const info = MISTAKES[d.tag];
+    const info = mistakeInfo(d.tag, opts.lang);
     if (!info || seen.has(d.tag)) continue;
     seen.add(d.tag);
     const name = typeof d.detail === "string" ? d.detail.slice(0, 60) : "";
@@ -240,7 +251,7 @@ export function diagnose(res: Pick<HarnessResult, "ok" | "tests" | "error" | "di
       line: typeof d.line === "number" ? d.line : null,
       label: info.label,
       detail: name,
-      ask: info.ask.replaceAll("{name}", name || "it"),
+      ask: info.ask.replaceAll("{name}", name || (opts.lang === "hi" ? "इसे" : "it")),
     });
   }
   return out.slice(0, 4);

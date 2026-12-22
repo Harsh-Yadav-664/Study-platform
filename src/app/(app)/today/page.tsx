@@ -7,6 +7,7 @@ import { requireEnrolledUser } from "@/server/page-auth";
 import { getActiveStudyViews, type StudyView } from "@/server/roadmap";
 import { focusTrack } from "@/server/tracks";
 import { getTodayView, mistakeLabel } from "@/server/views";
+import { inLang } from "@/lib/i18n/server";
 
 function greeting(): string {
   const h = Number(new Intl.DateTimeFormat("en-IN", { hour: "numeric", hour12: false, timeZone: "Asia/Kolkata" }).format(new Date()));
@@ -15,7 +16,7 @@ function greeting(): string {
   return "Evening";
 }
 
-export default async function TodayPage() {
+async function TodayPageBody() {
   const { user } = await requireEnrolledUser("/today");
   const [v, studies] = await Promise.all([
     getTodayView(user.id).then((x) => x!),
@@ -285,4 +286,8 @@ function RoadmapToday({ studies }: { studies: StudyView[] }) {
       )}
     </section>
   );
+}
+
+export default async function TodayPage() {
+  return inLang(() => TodayPageBody());
 }

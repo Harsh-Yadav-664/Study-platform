@@ -2,7 +2,7 @@
 
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { getTopic } from "@/content/roadmap";
+import { getTopicRaw } from "@/content/roadmap";
 import { t } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n/server";
 import { isLlmConfigured, llmComplete, MAX_OUTPUT_TOKENS } from "@/server/coach/llm";
@@ -121,7 +121,7 @@ export async function translateTopic(input: z.infer<typeof schema>): Promise<Act
   return run(async () => {
     const user = await requireUser("translate", 6);
     const { topicId, depth } = schema.parse(input);
-    const topic = getTopic(topicId);
+    const topic = getTopicRaw(topicId);
     if (!topic) throw new ActionError("Unknown topic.", "invalid");
     const lang = await getLang();
     if (!isLlmConfigured()) throw new ActionError(t(lang, "speech.translateNeedsKey"), "unavailable");

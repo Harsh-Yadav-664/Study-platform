@@ -8,6 +8,7 @@ import { TrackSwitch } from "@/components/roadmap/TrackSwitch";
 import { getStudyView, type TopicRow } from "@/server/roadmap";
 import { GOALS } from "@/server/learner/studyPlan";
 import { roadmapTrack, roadmapTrackTabs } from "@/server/tracks";
+import { inLang } from "@/lib/i18n/server";
 
 const STATE_NOTE: Record<TopicRow["state"], string> = {
   new: "",
@@ -16,7 +17,7 @@ const STATE_NOTE: Record<TopicRow["state"], string> = {
   recall: "recall due",
 };
 
-export default async function RoadmapPage({ searchParams }: { searchParams: Promise<{ view?: string; track?: string }> }) {
+async function RoadmapPageBody({ searchParams }: { searchParams: Promise<{ view?: string; track?: string }> }) {
   const user = await requirePageUser();
   const sp = await searchParams;
   const track = await roadmapTrack(user.id, sp.track);
@@ -146,4 +147,8 @@ function BigLink({ href, title, body }: { href: string; title: string; body: str
       <span className="block mt-1 text-[14.5px] text-ink-3">{body}</span>
     </Link>
   );
+}
+
+export default async function RoadmapPage(props: Parameters<typeof RoadmapPageBody>[0]) {
+  return inLang(() => RoadmapPageBody(props));
 }

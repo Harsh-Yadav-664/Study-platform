@@ -1,3 +1,4 @@
+import { contentLang } from "@/content/i18n/lang";
 import type { Item } from "@/content/schema";
 import { ALL_PACKS, getItem, getItemsForSkill, getSkill } from "@/content/registry";
 import { mistakeInfo, mistakeLabelFor } from "@/lib/diagnosis";
@@ -31,8 +32,8 @@ const PRACTICE_ROLES: Item["role"][] = ["fix", "modify", "transfer", "write", "a
 
 /** Items that practise a mistake: ones tagged with it first, then the matching skill's exercises. Never solo checks. */
 export function practiceItemsFor(tag: string, fallbackSkill: string | null): Item[] {
-  const tagged = ALL_PACKS.flatMap((p) => p.items).filter((i) => i.mistakeTag === tag && i.role !== "check" && i.role !== "hook");
-  const skillId = mistakeInfo(tag)?.skill ?? fallbackSkill;
+  const tagged = ALL_PACKS.flatMap((p) => p.items.map((i) => getItem(i.id)!)).filter((i) => i.mistakeTag === tag && i.role !== "check" && i.role !== "hook");
+  const skillId = mistakeInfo(tag, contentLang())?.skill ?? fallbackSkill;
   const fromSkill = skillId ? getItemsForSkill(skillId).filter((i) => PRACTICE_ROLES.includes(i.role)) : [];
   const byRole = (a: Item, b: Item) => PRACTICE_ROLES.indexOf(a.role) - PRACTICE_ROLES.indexOf(b.role);
   const seen = new Set<string>();
@@ -49,12 +50,12 @@ export async function getMistakeNotebook(userId: string): Promise<NotebookView> 
   const entries = rows.map((r): NotebookEntry => {
     const ex = r.exampleAttemptId ? byId.get(r.exampleAttemptId) : undefined;
     const exItem = ex ? getItem(ex.itemId) : undefined;
-    const info = mistakeInfo(r.tag);
+    const info = mistakeInfo(r.tag, contentLang());
     const skillId = info?.skill ?? exItem?.skillId ?? null;
     const skill = skillId ? getSkill(skillId) : undefined;
     return {
       tag: r.tag,
-      label: mistakeLabelFor(r.tag),
+      label: mistakeLabelFor(r.tag, contentLang()),
       why: info?.why ?? exItem?.explanation ?? "",
       count: r.count,
       lastSeen: r.lastSeen.toISOString(),
@@ -83,7 +84,7 @@ export interface MistakePracticeView {
 /** One exercise for a mistake: the first one not passed yet, or the n-th when the learner asks for another. */
 export async function getMistakePractice(userId: string, tag: string, n?: number): Promise<MistakePracticeView | null> {
   const row = (await store.topMistakes(userId, 50)).find((r) => r.tag === tag);
-  const info = mistakeInfo(tag);
+  const info = mistakeInfo(tag, contentLang());
   if (!row && !info) return null;
   const ex = row?.exampleAttemptId ? (await store.attemptsByIds(userId, [row.exampleAttemptId]))[0] : undefined;
   const exItem = ex ? getItem(ex.itemId) : undefined;
@@ -95,7 +96,7 @@ export async function getMistakePractice(userId: string, tag: string, n?: number
   const skill = skillId ? getSkill(skillId) : undefined;
   return {
     tag,
-    label: mistakeLabelFor(tag),
+    label: mistakeLabelFor(tag, contentLang()),
     why: info?.why ?? exItem?.explanation ?? "",
     item: items[index] ? toPublicItem(items[index]) : null,
     index,

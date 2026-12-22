@@ -4,8 +4,9 @@ import { notFound } from "next/navigation";
 import { ItemRunner } from "@/components/ItemRunner";
 import { requireEnrolledUser } from "@/server/page-auth";
 import { getMistakePractice } from "@/server/mistakes";
+import { inLang } from "@/lib/i18n/server";
 
-export default async function MistakePracticePage({
+async function MistakePracticePageBody({
   params,
   searchParams,
 }: {
@@ -51,4 +52,8 @@ export default async function MistakePracticePage({
       )}
     </div>
   );
+}
+
+export default async function MistakePracticePage(props: Parameters<typeof MistakePracticePageBody>[0]) {
+  return inLang(() => MistakePracticePageBody(props));
 }

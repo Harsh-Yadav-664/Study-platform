@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { allTopics, getTopic } from "@/content/roadmap";
+import { allTopicsRaw, getTopic } from "@/content/roadmap";
 import { getSkill } from "@/content/registry";
 import { getTrack } from "@/content/tracks";
 import { analyzeJd, JD_AREAS, JD_MAX_CHARS, planTopicIds, type JdTopic } from "@/lib/jd";
@@ -18,7 +18,8 @@ import { ActionError, requireUser, run, type ActionResult } from "./guard";
  */
 
 function jdTopics(): JdTopic[] {
-  return allTopics().map((t) => ({ id: t.id, track: t.track, title: t.title, tier: t.tier }));
+  // English titles: the job-ad areas match English words in titles.
+  return allTopicsRaw().map((t) => ({ id: t.id, track: t.track, title: t.title, tier: t.tier }));
 }
 
 const analyzeSchema = z.object({ text: z.string().trim().min(40, "Paste a bit more of the job description.").max(JD_MAX_CHARS) });
