@@ -202,6 +202,8 @@ describe("panel registry", () => {
     const expected: Record<PanelId, true> = {
       summary: true,
       "next-steps": true,
+      habit: true,
+      readiness: true,
       activity: true,
       revise: true,
       strengths: true,
