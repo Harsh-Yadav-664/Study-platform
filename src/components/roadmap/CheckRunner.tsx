@@ -160,7 +160,7 @@ export function CheckRunner({
         <div className="mt-3 text-[17px]">
           <Markdown text={check.prompt} />
         </div>
-        {code && <CodeBlock code={code} className="mt-3 text-[14.5px]" />}
+        {code && <CodeBlock code={code} lang={check.lang} className="mt-3 text-[14.5px]" />}
         {check.kind === "fill" && !fb && <p className="mt-2 text-[14px] text-ink-3">{tf(lang, "checks.fillHint", { blank: BLANK })}</p>}
 
         {check.kind === "order" ? (

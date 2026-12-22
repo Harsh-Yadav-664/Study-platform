@@ -25,9 +25,14 @@ OUT_DIR = ROOT / "src" / "content" / "roadmap"
 SKILLS_DIR = ROOT / "src" / "content" / "skills"
 
 # Track id -> (folder, language label). Add a track here and in src/content/tracks.ts.
+# The language is what the track's snippets run as (a check can override it with lang=...).
 TRACKS: dict[str, tuple[str, str]] = {
     "python": ("python", "python"),
     "ai-ml": ("ai-ml", "python"),
+    "cpp": ("cpp", "cpp"),
+    "java": ("java", "java"),
+    "dsa": ("dsa", "python"),
+    "cp": ("cp", "cpp"),
 }
 
 # Optional: limit the build to some tracks (comma-separated ids in LF_TRACKS).
@@ -86,17 +91,23 @@ def load_stage(track: str, f: pathlib.Path) -> ModuleType:
 
 def build_track(track: str, skills: set[str], seen: dict[str, str], errors: list[str]) -> dict | None:
     folder = HERE / TRACKS[track][0]
+    lib.set_language(TRACKS[track][1])
     stages = []
     ids: set[str] = set()
     media_file = folder / "media.py"
     media: dict[str, list[dict]] = load(media_file, f"roadmap_{track.replace('-', '_')}_media").MEDIA if media_file.exists() else {}
+    loaded = []
     for f in stage_files(track):
         mod = load_stage(track, f)
-        st = dict(mod.STAGE)
-        no = st["no"]
         extra = load_extras(track, f, errors)
         if extra:
             lib.merge_extras(mod.TOPICS, extra, errors, f"[{track}] {f.stem} extras")
+        loaded.append(mod)
+    # Compile and run every C++/Java snippet up front, in parallel (Python ones run inline).
+    lib.prefetch([sn for mod in loaded for t in mod.TOPICS for sn in lib.snippets_of(t)])
+    for mod in loaded:
+        st = dict(mod.STAGE)
+        no = st["no"]
         for t in mod.TOPICS:
             if t["id"] in seen:
                 errors.append(f"[{track}] duplicate topic id {t['id']} (also in {seen[t['id']]})")

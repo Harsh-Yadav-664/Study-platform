@@ -55,7 +55,7 @@ async function TracksPageBody() {
             </p>
 
             <div className="mt-auto flex flex-wrap items-center gap-3 pt-1">
-              {!t.focused && <FocusButton track={t.id} title={t.title} />}
+              {!t.focused && t.canFocus && <FocusButton track={t.id} title={t.title} />}
               {t.roadmap && (
                 <Link href={`/roadmap?track=${t.id}`} className="link-quiet text-[15px]">
                   {T("nav.roadmap")}

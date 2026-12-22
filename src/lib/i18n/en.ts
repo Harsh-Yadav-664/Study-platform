@@ -980,6 +980,15 @@ export const en = {
 
   /* ---------- misc ---------- */
   "ai.another": "Another set",
+  /* ---------- running code examples ---------- */
+  "run.run": "Run",
+  "run.running": "Running…",
+  "run.output": "Output",
+  "run.noOutput": "(no output)",
+  "run.timeout": "Stopped: it ran longer than 5 seconds.",
+  "run.compileError": "It didn't compile:",
+  "run.crashed": "It stopped with an error.",
+  "run.code": "Code",
 } as const;
 
 export type DictKey = keyof typeof en;

@@ -37,11 +37,15 @@ const EXACT: Record<string, string> = {
   "That request didn't look right.": "यह request ठीक नहीं लगी।",
   "Something went wrong on our side. Try again.": "हमारी तरफ़ कुछ गड़बड़ हो गई। फिर से try करें।",
   "Paste a bit more of the job description.": "Job description का थोड़ा और हिस्सा paste करें।",
+  "Running C++ and Java needs the code judge, which isn't set up on this site yet.":
+    "C++ और Java चलाने के लिए code judge चाहिए, जो इस site पर अभी सेट नहीं है।",
+  "Pick a subject that has practice paths, or open its roadmap.": "ऐसा subject चुनें जिसमें practice paths हों, या उसका roadmap खोलें।",
 };
 
 const PATTERNS: [RegExp, (m: RegExpExecArray) => string][] = [
   [/^Slow down a little\. Try again in (\d+)s\.$/, (m) => `थोड़ा धीरे। ${m[1]} seconds बाद फिर try करें।`],
   [/^The code checker had a problem: (.*)$/s, (m) => `Code checker में दिक्कत आई: ${m[1]}`],
+  [/^The code judge failed: (.*)$/s, (m) => `Code judge में दिक्कत आई: ${m[1]}`],
 ];
 
 /** The Hindi for an action's message, or the message itself when there is none. */
