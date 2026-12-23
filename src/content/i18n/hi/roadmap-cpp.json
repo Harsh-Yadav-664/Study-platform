@@ -22697,7 +22697,7 @@
  },
  "cpp-perf-simd.c5.o3": {
   "h": "79f9d2cb",
-  "hi": "for (int i = 0; i < n; ++i) total += ids[i];   // int है"
+  "hi": "for (int i = 0; i < n; ++i) total += ids[i];   // int"
  },
  "cpp-perf-simd.c5.prompt": {
   "h": "5eb49695",
@@ -28833,19 +28833,19 @@
  },
  "cpp-tpl-basics.c8.o0": {
   "h": "43a90aa9",
-  "hi": "typename C::const_iterator it = c.begin(); वाली line"
+  "hi": "typename C::const_iterator it = c.begin();"
  },
  "cpp-tpl-basics.c8.o1": {
   "h": "9a402e94",
-  "hi": "C::const_iterator it = c.begin(); वाली line"
+  "hi": "C::const_iterator it = c.begin();"
  },
  "cpp-tpl-basics.c8.o2": {
   "h": "c6001cc8",
-  "hi": "template C::const_iterator it = c.begin(); वाली line"
+  "hi": "template C::const_iterator it = c.begin();"
  },
  "cpp-tpl-basics.c8.o3": {
   "h": "91eb269c",
-  "hi": "class C::const_iterator it = c.begin(); वाली line"
+  "hi": "class C::const_iterator it = c.begin();"
  },
  "cpp-tpl-basics.c8.prompt": {
   "h": "d47918b1",
