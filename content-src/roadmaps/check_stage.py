@@ -25,6 +25,8 @@ for name in names:
     lib.prefetch([sn for t in mod.TOPICS for sn in lib.snippets_of(t)])
     for t in mod.TOPICS:
         lib.validate_topic(t, mod.STAGE["no"], errors, skills)
+    if getattr(mod, "MEDIA", None):
+        build.mediakit.validate(mod.MEDIA, {t["id"] for t in mod.TOPICS}, errors)
     print(f"{track}/{name}: {len(mod.TOPICS)} topics, {sum(len(t['checks']) for t in mod.TOPICS)} checks, "
           f"{sum(1 for t in mod.TOPICS if t.get('hook'))} hooks, kinds {sorted({c['kind'] for t in mod.TOPICS for c in t['checks']})}")
 if errors:

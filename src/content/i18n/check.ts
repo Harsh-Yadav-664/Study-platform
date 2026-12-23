@@ -23,7 +23,13 @@ const STOPWORDS = /\b(the|and|is|are|of|to|for|with|that|this|it|you|your|when|w
 
 /** Code, names or values (no ordinary English sentence words): fine to leave exactly as in English. */
 function looksLikeCode(s: string): boolean {
-  return !STOPWORDS.test(s.replace(/`[^`]*`/g, " "));
+  const t = s.replace(/`[^`]*`/g, " ");
+  if (!STOPWORDS.test(t)) return true;
+  // One line of source code, like `List<int> a = new ArrayList<>();`: punctuation that prose never has,
+  // and no run of four plain words in a row (an English sentence always has one).
+  const line = t.replace(/\/\/.*$/, "").replace(/"[^"]*"|'[^']*'/g, " ");
+  const codeShape = /[;{}]|->|::|==|\w\(|\w\[|<\w*>/.test(line) && !s.includes("\n");
+  return codeShape && !/[A-Za-z]+ [A-Za-z]+ [A-Za-z]+ [A-Za-z]+/.test(line);
 }
 
 function counts(list: string[]): Map<string, number> {
