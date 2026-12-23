@@ -1,0 +1,34 @@
+{
+ "path.dsa-python.blurb": {
+  "h": "79cd32c6",
+  "hi": "ज़्यादातर coding rounds के पीछे के दर्जन भर patterns, रटे हुए answers की तरह नहीं, patterns की तरह सिखाए गए।"
+ },
+ "path.dsa-python.title": {
+  "h": "c6b29cb0",
+  "hi": "Placements के लिए DSA"
+ },
+ "path.ml-python.blurb": {
+  "h": "da47edc3",
+  "hi": "NumPy, pandas, splits, metrics, linear models और embeddings, maths आसान शब्दों में।"
+ },
+ "path.ml-python.title": {
+  "h": "e8052ad8",
+  "hi": "ML engineer की बुनियाद"
+ },
+ "path.python-foundations.blurb": {
+  "h": "af242445",
+  "hi": "Variables से classes तक, पहली line से। जो पहले से आता है, उसे छोड़ दें।"
+ },
+ "path.python-foundations.title": {
+  "h": "fecc0bc1",
+  "hi": "Python बिल्कुल शुरू से"
+ },
+ "path.python-intermediate.blurb": {
+  "h": "0614e93b",
+  "hi": "Copies, generators, decorators और OOP: वो topics जिन्हें interviews में घुमा-फिराकर पूछा जाता है।"
+ },
+ "path.python-intermediate.title": {
+  "h": "484b6661",
+  "hi": "Python interview की गहराई"
+ }
+}

@@ -1,13 +1,19 @@
 import { isTrackId, TRACKS, type TrackId } from "@/content/tracks";
 import aiMl from "./ai-ml.json";
+import cp from "./cp.json";
+import cpp from "./cpp.json";
+import dsa from "./dsa.json";
+import java from "./java.json";
 import python from "./python.json";
-import { roadmapSchema, type Roadmap, type RoadmapCard, type RoadmapCheck, type RoadmapStage, type RoadmapTopic, type Tier } from "./schema";
+import { contentLang } from "@/content/i18n/lang";
+import { localizeStageHead, localizeTopic } from "@/content/i18n";
+import { roadmapSchema, type CodeLang, type Roadmap, type RoadmapCard, type RoadmapCheck, type RoadmapStage, type RoadmapTopic, type Tier } from "./schema";
 
 /**
  * Every built roadmap, one per track. Adding a track's roadmap is one import plus one entry here
  * (the JSON comes from `npm run roadmap:build`). Topic ids are unique across all tracks.
  */
-const RAW: unknown[] = [python, aiMl];
+const RAW: unknown[] = [python, aiMl, dsa, cpp, java, cp];
 
 export const ROADMAPS: Roadmap[] = RAW.map((r) => roadmapSchema.parse(r));
 
@@ -45,16 +51,63 @@ export function hasRoadmap(track: TrackId): boolean {
   return byTrack.has(track);
 }
 
+/** The language a track's code is in by default ("python" when it has no roadmap). */
+export function trackLang(track: TrackId): CodeLang {
+  return byTrack.get(track)?.roadmap.language ?? "python";
+}
+/** The default code language of a topic's track. */
+export function topicLang(topicId: string): CodeLang {
+  const t = byId.get(topicId);
+  return t ? trackLang(t.track) : "python";
+}
+
+/* ---- language ----
+ * Every accessor below returns content in the request's language (src/content/i18n/lang.ts).
+ * The *Raw variants are always English: use them for matching text (job ads, search index).
+ */
+const stageHeads = new Map<string, Map<number, RoadmapStage>>();
+for (const rm of ROADMAPS) stageHeads.set(rm.track, new Map(rm.stages.map((st) => [st.no, st])));
+
+const hiTopic = new Map<string, TopicWithStage>();
+function loc(t: TopicWithStage): TopicWithStage {
+  if (contentLang() !== "hi") return t;
+  let out = hiTopic.get(t.id);
+  if (!out) {
+    const st = stageHeads.get(t.track)?.get(t.stage);
+    out = { ...localizeTopic(t, "hi"), stageTitle: st ? localizeStageHead(t.track, st, "hi").title : t.stageTitle };
+    hiTopic.set(t.id, out);
+  }
+  return out;
+}
+const hiStages = new Map<string, RoadmapStage[]>();
+function locStages(track: TrackId, list: RoadmapStage[]): RoadmapStage[] {
+  if (contentLang() !== "hi") return list;
+  let out = hiStages.get(track);
+  if (!out) {
+    out = list.map((st) => ({ ...localizeStageHead(track, st, "hi"), topics: st.topics.map((t) => loc(byId.get(t.id)!)) }));
+    hiStages.set(track, out);
+  }
+  return out;
+}
+
 /** Topics of one track in roadmap order, or of every track when no track is given. */
-export function allTopics(track?: TrackId): TopicWithStage[] {
+export function allTopicsRaw(track?: TrackId): TopicWithStage[] {
   if (!track) return everything;
   return byTrack.get(track)?.topics ?? [];
 }
+export function allTopics(track?: TrackId): TopicWithStage[] {
+  const list = allTopicsRaw(track);
+  return contentLang() === "hi" ? list.map(loc) : list;
+}
 export function stages(track: TrackId): RoadmapStage[] {
-  return byTrack.get(track)?.roadmap.stages ?? [];
+  return locStages(track, byTrack.get(track)?.roadmap.stages ?? []);
+}
+export function getTopicRaw(id: string): TopicWithStage | undefined {
+  return byId.get(id);
 }
 export function getTopic(id: string): TopicWithStage | undefined {
-  return byId.get(id);
+  const t = byId.get(id);
+  return t ? loc(t) : undefined;
 }
 
 /** Stable ids for checks and interview cards: "<topic>#c<n>" and "<topic>#q<n>". */
@@ -68,7 +121,7 @@ export function cardId(topicId: string, i: number): string {
 export function getCheck(id: string): { topic: TopicWithStage; check: RoadmapCheck; index: number } | undefined {
   const m = /^([a-z0-9-]+)#c(\d+)$/.exec(id);
   if (!m) return undefined;
-  const topic = byId.get(m[1]);
+  const topic = getTopic(m[1]);
   const index = Number(m[2]);
   const check = topic?.checks[index];
   return topic && check ? { topic, check, index } : undefined;
@@ -77,7 +130,7 @@ export function getCheck(id: string): { topic: TopicWithStage; check: RoadmapChe
 export function getCard(id: string): { topic: TopicWithStage; card: RoadmapCard; index: number } | undefined {
   const m = /^([a-z0-9-]+)#q(\d+)$/.exec(id);
   if (!m) return undefined;
-  const topic = byId.get(m[1]);
+  const topic = getTopic(m[1]);
   const index = Number(m[2]);
   const card = topic?.interview[index];
   return topic && card ? { topic, card, index } : undefined;

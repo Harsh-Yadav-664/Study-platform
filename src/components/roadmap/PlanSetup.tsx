@@ -5,13 +5,15 @@ import { useState, useTransition } from "react";
 import { saveStudyPlan } from "@/server/actions/roadmap";
 import type { TrackId } from "@/content/tracks";
 import type { Goal } from "@/server/learner/studyPlan";
+import { useT } from "@/lib/i18n/client";
+import type { DictKey } from "@/lib/i18n";
 
 export const DAY_PRESETS = [3, 7, 14, 30, 90];
 export const MIN_PRESETS = [30, 60, 120, 240];
-export const GOAL_TEXT: Record<Goal, { title: string; note: string }> = {
-  basics: { title: "Basics", note: "The core you need to build with confidence" },
-  interview: { title: "Interview ready", note: "Basics plus everything interviews ask" },
-  mastery: { title: "Mastery", note: "All of it, the deepest parts included" },
+export const GOAL_TEXT: Record<Goal, { title: DictKey; note: DictKey }> = {
+  basics: { title: "goal.basics", note: "goal.basicsNote" },
+  interview: { title: "goal.interview", note: "goal.interviewNote" },
+  mastery: { title: "goal.mastery", note: "goal.masteryNote" },
 };
 
 export function PlanSetup({
@@ -21,6 +23,7 @@ export function PlanSetup({
   track: TrackId;
   initial: { goal: Goal; source: "mine" | "everyone"; days: number; minutesPerDay: number } | null;
 }) {
+  const tr = useT();
   const router = useRouter();
   const [goal, setGoal] = useState<Goal>(initial?.goal ?? "interview");
   const [source, setSource] = useState<"mine" | "everyone">(initial?.source ?? "mine");
@@ -41,12 +44,12 @@ export function PlanSetup({
   return (
     <div className="sheet p-5 md:p-6 space-y-6">
       <fieldset>
-        <legend className="kicker">Goal</legend>
+        <legend className="kicker">{tr("ps.goal")}</legend>
         <div className="mt-2 grid sm:grid-cols-3 gap-2.5">
           {(Object.keys(GOAL_TEXT) as Goal[]).map((g) => (
             <button key={g} type="button" className="choice !font-sans !text-[15px] flex-col !gap-0.5" data-selected={goal === g} onClick={() => setGoal(g)}>
-              <b>{GOAL_TEXT[g].title}</b>
-              <span className="text-ink-3 text-[14px]">{GOAL_TEXT[g].note}</span>
+              <b>{tr(GOAL_TEXT[g].title)}</b>
+              <span className="text-ink-3 text-[14px]">{tr(GOAL_TEXT[g].note)}</span>
             </button>
           ))}
         </div>
@@ -54,7 +57,7 @@ export function PlanSetup({
 
       <div className="grid sm:grid-cols-2 gap-6">
         <fieldset>
-          <legend className="kicker">Days you have</legend>
+          <legend className="kicker">{tr("ps.days")}</legend>
           <div className="mt-2 flex flex-wrap gap-2 items-center">
             {DAY_PRESETS.map((d) => (
               <button key={d} type="button" className={`btn btn-sm ${days === d ? "" : "btn-paper"}`} onClick={() => setDays(d)}>
@@ -62,7 +65,7 @@ export function PlanSetup({
               </button>
             ))}
             <input
-              aria-label="Days, custom"
+              aria-label={tr("ps.daysCustom")}
               className="field !w-[84px] !py-[7px]"
               type="number"
               min={1}
@@ -73,15 +76,15 @@ export function PlanSetup({
           </div>
         </fieldset>
         <fieldset>
-          <legend className="kicker">Minutes a day</legend>
+          <legend className="kicker">{tr("ps.minutes")}</legend>
           <div className="mt-2 flex flex-wrap gap-2 items-center">
             {MIN_PRESETS.map((m) => (
               <button key={m} type="button" className={`btn btn-sm ${minutes === m ? "" : "btn-paper"}`} onClick={() => setMinutes(m)}>
-                {m >= 60 ? `${m / 60} h` : `${m}`}
+                {m >= 60 ? `${m / 60} ${tr("ps.h")}` : `${m}`}
               </button>
             ))}
             <input
-              aria-label="Minutes a day, custom"
+              aria-label={tr("ps.minutesCustom")}
               className="field !w-[84px] !py-[7px]"
               type="number"
               min={15}
@@ -95,24 +98,24 @@ export function PlanSetup({
       </div>
 
       <fieldset>
-        <legend className="kicker">Path</legend>
+        <legend className="kicker">{tr("ps.path")}</legend>
         <div className="mt-2 grid sm:grid-cols-2 gap-2.5">
           <button type="button" className="choice !font-sans !text-[15px] flex-col !gap-0.5" data-selected={source === "mine"} onClick={() => setSource("mine")}>
-            <b>Fitted to me</b>
-            <span className="text-ink-3 text-[14px]">Skim what you&apos;ve proven, spend the time on the rest</span>
+            <b>{tr("ps.fitted")}</b>
+            <span className="text-ink-3 text-[14px]">{tr("ps.fittedNote")}</span>
           </button>
           <button type="button" className="choice !font-sans !text-[15px] flex-col !gap-0.5" data-selected={source === "everyone"} onClick={() => setSource("everyone")}>
-            <b>Full roadmap</b>
-            <span className="text-ink-3 text-[14px]">Every topic in order, the same for everyone</span>
+            <b>{tr("ps.full")}</b>
+            <span className="text-ink-3 text-[14px]">{tr("ps.fullNote")}</span>
           </button>
         </div>
       </fieldset>
 
       <div className="flex flex-wrap items-center gap-4">
         <button type="button" className="btn" onClick={save} disabled={pending}>
-          {initial ? "Rebuild my plan" : "Build my plan"}
+          {initial ? tr("ps.rebuild") : tr("ps.build")}
         </button>
-        <p className="text-[14px] text-ink-3">Day 1 starts today. Rebuilding starts the count again.</p>
+        <p className="text-[14px] text-ink-3">{tr("ps.day1")}</p>
       </div>
       {error && <p className="text-[15px] text-red">{error}</p>}
     </div>

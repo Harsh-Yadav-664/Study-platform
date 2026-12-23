@@ -5,6 +5,8 @@ import { useState, useTransition } from "react";
 import type { PathId } from "@/content/schema";
 import { authClient } from "@/lib/auth-client";
 import { saveSetup } from "@/server/actions";
+import { useLang, useT } from "@/lib/i18n/client";
+import { tf } from "@/lib/i18n";
 
 export function SettingsPanel({
   isGuest,
@@ -19,6 +21,8 @@ export function SettingsPanel({
   paths: { id: PathId; title: string }[];
   current: { pathId: string; dailyMinutes: number; targetDate: string };
 }) {
+  const tr = useT();
+  const lang = useLang();
   const router = useRouter();
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<string | null>(null);
@@ -30,7 +34,7 @@ export function SettingsPanel({
   const savePlan = () =>
     start(async () => {
       const r = await saveSetup({ pathId, dailyMinutes: minutes, targetDate: date || null });
-      setMsg(r.ok ? "Plan saved." : r.error);
+      setMsg(r.ok ? tr("set.planSaved") : r.error);
       router.refresh();
     });
 
@@ -38,21 +42,21 @@ export function SettingsPanel({
     start(async () => {
       setMsg(null);
       const r = await authClient.signUp.email({ name: form.name || "Learner", email: form.email, password: form.password });
-      if (r.error) return setMsg(r.error.message ?? "Couldn't save your account.");
-      setMsg("Saved. Your progress is now on this email.");
+      if (r.error) return setMsg(r.error.message ?? tr("set.accountFail"));
+      setMsg(tr("set.accountSaved"));
       router.refresh();
     });
 
   return (
     <div className="mx-auto max-w-[760px] px-5 md:px-12 py-10 space-y-12">
       <section>
-        <p className="kicker">Account</p>
+        <p className="kicker">{tr("set.account")}</p>
         {isGuest ? (
           <>
             <h1 className="display text-[36px] mt-2">
-              You&apos;re a guest. <em>Keep your progress.</em>
+              {tr("set.guest")} <em>{tr("set.keep")}</em>
             </h1>
-            <p className="mt-2 text-ink-2">Add an email and password. Everything you&apos;ve done moves with you.</p>
+            <p className="mt-2 text-ink-2">{tr("set.addEmail")}</p>
             <form
               className="mt-5 grid gap-3 max-w-[420px]"
               onSubmit={(e) => {
@@ -60,20 +64,20 @@ export function SettingsPanel({
                 saveAccount();
               }}
             >
-              <input className="field" placeholder="Your name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} aria-label="Name" />
-              <input className="field" type="email" required placeholder="Email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} aria-label="Email" />
+              <input className="field" placeholder={tr("set.yourName")} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} aria-label={tr("set.name")} />
+              <input className="field" type="email" required placeholder={tr("set.email")} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} aria-label={tr("set.email")} />
               <input
                 className="field"
                 type="password"
                 required
                 minLength={8}
-                placeholder="Password (8+ characters)"
+                placeholder={tr("set.pw8")}
                 value={form.password}
                 onChange={(e) => setForm({ ...form, password: e.target.value })}
-                aria-label="Password"
+                aria-label={tr("set.password")}
               />
               <button className="btn justify-self-start" disabled={pending}>
-                Save my progress
+                {tr("set.saveProgress")}
               </button>
             </form>
             {google && (
@@ -82,23 +86,23 @@ export function SettingsPanel({
                 disabled={pending}
                 onClick={() => start(async () => void (await authClient.signIn.social({ provider: "google", callbackURL: "/today" })))}
               >
-                Or continue with Google
+                {tr("set.google")}
               </button>
             )}
           </>
         ) : (
           <>
-            <h1 className="display text-[36px] mt-2">Settings</h1>
-            <p className="mt-2 text-ink-2">Signed in as {email}.</p>
+            <h1 className="display text-[36px] mt-2">{tr("header.settings")}</h1>
+            <p className="mt-2 text-ink-2">{tf(lang, "set.signedInAs", { email: email ?? "" })}</p>
           </>
         )}
       </section>
 
       <section>
-        <p className="kicker">Your plan</p>
+        <p className="kicker">{tr("set.yourPlan")}</p>
         <div className="mt-4 grid gap-4 max-w-[420px]">
           <label className="block">
-            <span className="text-[15px] font-medium">Goal</span>
+            <span className="text-[15px] font-medium">{tr("ps.goal")}</span>
             <select className="field mt-1" value={pathId} onChange={(e) => setPathId(e.target.value as PathId)}>
               {paths.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -108,15 +112,15 @@ export function SettingsPanel({
             </select>
           </label>
           <label className="block">
-            <span className="text-[15px] font-medium">Minutes a day</span>
+            <span className="text-[15px] font-medium">{tr("ps.minutes")}</span>
             <input className="field mt-1" type="number" min={10} max={180} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} />
           </label>
           <label className="block">
-            <span className="text-[15px] font-medium">Target date (optional)</span>
+            <span className="text-[15px] font-medium">{tr("set.target")}</span>
             <input className="field mt-1" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
           </label>
           <button className="btn btn-ink justify-self-start" onClick={savePlan} disabled={pending}>
-            Save plan
+            {tr("set.savePlan")}
           </button>
         </div>
       </section>
@@ -134,7 +138,7 @@ export function SettingsPanel({
             })
           }
         >
-          {isGuest ? "Leave (guest progress is lost)" : "Sign out"}
+          {isGuest ? tr("set.leave") : tr("set.signOut")}
         </button>
       </section>
     </div>

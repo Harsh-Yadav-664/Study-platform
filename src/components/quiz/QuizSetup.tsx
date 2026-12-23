@@ -5,7 +5,7 @@ import { useState } from "react";
 import type { DictKey } from "@/lib/i18n";
 import { useT } from "@/lib/i18n/client";
 
-export type SetupScope = "all" | "stage" | "studied" | "weak";
+export type SetupScope = "all" | "stage" | "studied" | "weak" | "mixed";
 
 export interface SetupTrack {
   id: string;
@@ -28,6 +28,7 @@ const SCOPES: { id: SetupScope; label: DictKey; note: DictKey }[] = [
   { id: "stage", label: "quiz.scope.stage", note: "quiz.scope.stageNote" },
   { id: "studied", label: "quiz.scope.studied", note: "quiz.scope.studiedNote" },
   { id: "weak", label: "quiz.scope.weak", note: "quiz.scope.weakNote" },
+  { id: "mixed", label: "quiz.scope.mixed", note: "quiz.scope.mixedNote" },
 ];
 
 /** Builds the address of a quiz with these settings. Client only: the quiz page has its own copy. */
@@ -104,7 +105,7 @@ export function QuizSetup({ tracks, initial }: { tracks: SetupTrack[]; initial: 
               name="scope"
               title={t(s.label)}
               note={t(s.note)}
-              badge={s.id === "studied" ? count(track.studied) : s.id === "weak" ? count(track.weak) : undefined}
+              badge={s.id === "studied" || s.id === "mixed" ? count(track.studied) : s.id === "weak" ? count(track.weak) : undefined}
               selected={v.scope === s.id}
               onSelect={() => setV({ ...v, scope: s.id })}
             />

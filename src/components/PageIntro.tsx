@@ -27,7 +27,14 @@ export type IntroPage =
   | "prove"
   | "profile"
   | "search"
-  | "quiz";
+  | "quiz"
+  | "daily"
+  | "assess"
+  | "certificate"
+  | "visualise"
+  | "glossary"
+  | "readiness"
+  | "cards";
 
 const STORE_PREFIX = "lf-intro-hidden:";
 const CHANGE_EVENT = "lf-intro-change";

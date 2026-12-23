@@ -2,25 +2,36 @@ import { PageIntro } from "@/components/PageIntro";
 import Link from "next/link";
 import { JudgeNotice, MapMeter, Swatch } from "@/components/bits";
 import { FeatureLinks, PLAN_WAYS, PRACTICE_WAYS, PlanDoors, RoadmapSwitch } from "@/components/FeatureLinks";
-import { DEPTH_LABEL } from "@/components/roadmap/labels";
+import { depthLabel } from "@/components/roadmap/labels";
+import { contentLang } from "@/content/i18n/lang";
+import { t, tf, type DictKey, type Lang } from "@/lib/i18n";
 import { requireEnrolledUser } from "@/server/page-auth";
 import { getActiveStudyViews, type StudyView } from "@/server/roadmap";
 import { focusTrack } from "@/server/tracks";
 import { getTodayView, mistakeLabel } from "@/server/views";
+import { inLang } from "@/lib/i18n/server";
+import { StreakBadge } from "@/components/habit/StreakBadge";
+import { getStreakView } from "@/server/habit/daily";
+import { getDaily } from "@/server/habit/store";
+import { istDay } from "@/server/habit/streak";
 
-function greeting(): string {
+function greeting(lang: Lang): string {
   const h = Number(new Intl.DateTimeFormat("en-IN", { hour: "numeric", hour12: false, timeZone: "Asia/Kolkata" }).format(new Date()));
-  if (h < 12) return "Morning";
-  if (h < 17) return "Afternoon";
-  return "Evening";
+  if (h < 12) return t(lang, "today.morning");
+  if (h < 17) return t(lang, "today.afternoon");
+  return t(lang, "today.evening");
 }
 
-export default async function TodayPage() {
+async function TodayPageBody() {
   const { user } = await requireEnrolledUser("/today");
-  const [v, studies] = await Promise.all([
+  const [v, studies, streak, daily] = await Promise.all([
     getTodayView(user.id).then((x) => x!),
     focusTrack(user.id).then((focus) => getActiveStudyViews(user.id, focus)),
+    getStreakView(user.id),
+    getDaily(user.id, istDay()),
   ]);
+  const lang = contentLang();
+  const T = (k: DictKey) => t(lang, k);
   const daysLeft = v.daysLeft;
   const nothingToday = !v.plan.learn && v.plan.reviews.length === 0 && v.plan.prove.length === 0;
 
@@ -29,36 +40,49 @@ export default async function TodayPage() {
       <div className="px-5 md:px-12 py-10">
         <p className="kicker">{v.pathTitle}</p>
         <h1 className="display text-[38px] md:text-[46px] mt-2">
-          {greeting()}. <em>Here&apos;s today.</em>
+          {greeting(lang)}. <em>{T("today.heresToday")}</em>
         </h1>
         <p className="mt-3 inline-block font-mono text-[14px] border-[1.5px] border-ink px-3 py-1.5 bg-paper-2">
-          About {Math.max(v.plan.minutes, 5)} min · your plan is {v.dailyMinutes} min a day
+          {tf(lang, "today.about", { n: Math.max(v.plan.minutes, 5), daily: v.dailyMinutes })}
         </p>
         <PageIntro page="today" start={{ href: "/roadmap", label: "intro.today.start" }} className="mt-5" />
 
+        <section className="mt-6 max-w-[760px] sheet p-5 flex flex-wrap items-center gap-4" aria-label={T("daily.kicker")}>
+          <div className="flex-1 min-w-[220px]">
+            <p className="font-semibold">{daily?.done ? T("daily.todayCardDone") : T("daily.todayCard")}</p>
+            <p className="text-[15px] text-ink-2">{T("daily.todayCardNote")}</p>
+            <div className="mt-2">
+              <StreakBadge s={streak} lang={lang} href={null} />
+            </div>
+          </div>
+          <Link href="/daily" className={`btn btn-sm ${daily?.done ? "btn-paper" : ""}`}>
+            {daily?.done ? T("daily.kicker") : T("daily.start")} →
+          </Link>
+        </section>
+
         <div className="mt-8 max-w-[760px]">
           <p className="text-[16.5px] mb-3">
-            <b>Your roadmap.</b>{" "}
+            <b>{T("today.yourRoadmap")}</b>{" "}
             <span className="text-ink-2">
-              {v.placed ? "Switch between your path and the full syllabus any time." : "You haven't taken the 5-minute check, so your path starts from zero. The full roadmap is open either way."}
+              {v.placed ? T("today.switchNote") : T("today.noCheckNote")}
             </span>
           </p>
-          <RoadmapSwitch current={null} placed={v.placed} />
+          <RoadmapSwitch current={null} placed={v.placed} lang={lang} />
         </div>
 
-        <RoadmapToday studies={studies} />
+        <RoadmapToday studies={studies} lang={lang} />
 
         <div className="mt-10 space-y-10">
           {v.plan.reviews.length > 0 && (
             <section>
-              <SectionHead n="1" title="Keep what you learned" note="Reviews are due right before you'd forget." />
+              <SectionHead n="1" title={T("today.keep")} note={T("today.keepNote")} />
               <div className="mt-4 sheet p-5 flex flex-wrap items-center gap-4">
                 <div className="flex-1 min-w-[220px]">
-                  <p className="font-semibold">{v.plan.reviews.length} quick review{v.plan.reviews.length > 1 ? "s" : ""}</p>
+                  <p className="font-semibold">{tf(lang, v.plan.reviews.length > 1 ? "today.reviewsMany" : "today.reviewsOne", { n: v.plan.reviews.length })}</p>
                   <p className="text-[15px] text-ink-2">{v.plan.reviews.map((r) => r.skill.title).join(" · ")}</p>
                 </div>
                 <Link href="/review" className="btn btn-sm">
-                  Start reviews
+                  {T("today.startReviews")}
                 </Link>
               </div>
             </section>
@@ -68,17 +92,17 @@ export default async function TodayPage() {
             <section>
               <SectionHead
                 n={v.plan.reviews.length ? "2" : "1"}
-                title="Skip what you know"
-                note="Two solo questions each. Pass and the lesson is skipped."
+                title={T("today.skip")}
+                note={T("today.skipNote")}
               />
               <div className="mt-4 grid sm:grid-cols-2 gap-4">
                 {v.plan.prove.map(({ skill }) => (
                   <Link key={skill.id} href={`/prove/${skill.id}`} className="sheet p-5 block hover:bg-card transition-colors">
                     <span className="flex items-center gap-2 kicker">
-                      <Swatch status={skill.status} /> looks familiar
+                      <Swatch status={skill.status} lang={lang} /> {T("today.familiar")}
                     </span>
                     <p className="display text-[21px] mt-2">{skill.title}</p>
-                    <p className="mt-3 text-[15px] font-semibold text-red">Prove it →</p>
+                    <p className="mt-3 text-[15px] font-semibold text-red">{T("today.proveIt")} →</p>
                   </Link>
                 ))}
               </div>
@@ -89,18 +113,18 @@ export default async function TodayPage() {
             <section>
               <SectionHead
                 n={String(1 + (v.plan.reviews.length ? 1 : 0) + (v.plan.prove.length ? 1 : 0))}
-                title="Learn one new thing"
-                note="One skill a day is plenty if you finish its ladder."
+                title={T("today.learnOne")}
+                note={T("today.learnNote")}
               />
               <Link href={`/learn/${v.plan.learn.id}`} className="mt-4 sheet p-6 md:p-7 block hover:bg-card transition-colors">
-                <span className="tag">NEXT SKILL · {v.plan.learn.minutes} MIN</span>
+                <span className="tag">{tf(lang, "today.nextSkill", { n: v.plan.learn.minutes })}</span>
                 <p className="display text-[30px] md:text-[34px] mt-3">{v.plan.learn.title}</p>
                 <p className="mt-2 text-[17px] text-ink-2 max-w-[60ch]">{v.plan.learn.outcome}</p>
-                <span className="btn mt-5">Start the ladder</span>
+                <span className="btn mt-5">{T("today.startLadder")}</span>
               </Link>
               {v.plan.upNext.length > 0 && (
                 <p className="mt-4 text-[15px] text-ink-3">
-                  After that: {v.plan.upNext.map((s) => s.title).join(" → ")}
+                  {T("today.afterThat")} {v.plan.upNext.map((s) => s.title).join(" → ")}
                 </p>
               )}
             </section>
@@ -111,14 +135,14 @@ export default async function TodayPage() {
               <p className="display text-[26px]">
                 {v.plan.finishedPath ? (
                   <>
-                    Every skill on this path is proven. <em>Time for the interview room.</em>
+                    {T("today.allProven")} <em>{T("today.timeInterview")}</em>
                   </>
                 ) : (
-                  <>Nothing due right now.</>
+                  <>{T("today.nothingDue")}</>
                 )}
               </p>
               <Link href="/interview" className="btn mt-4">
-                Open the interview room
+                {T("today.openInterview")}
               </Link>
             </section>
           )}
@@ -127,46 +151,46 @@ export default async function TodayPage() {
 
       <aside className="lg:border-l-[1.5px] border-ink bg-paper-3/70 px-5 md:px-7 py-10 space-y-8">
         <div>
-          <p className="kicker">Your map</p>
+          <p className="kicker">{T("today.yourMap")}</p>
           <div className="mt-3">
-            <MapMeter known={v.counts.known} shaky={v.counts.shaky} total={v.counts.total} />
+            <MapMeter known={v.counts.known} shaky={v.counts.shaky} total={v.counts.total} lang={lang} />
           </div>
           <div className="mt-2 flex justify-between font-mono text-[13px] text-ink-3">
-            <span>{v.counts.known} proven</span>
-            <span>{v.counts.shaky} shaky</span>
-            <span>{v.counts.notLearned} to learn</span>
+            <span>{tf(lang, "today.proven", { n: v.counts.known })}</span>
+            <span>{tf(lang, "today.shaky", { n: v.counts.shaky })}</span>
+            <span>{tf(lang, "today.toLearn", { n: v.counts.notLearned })}</span>
           </div>
           <Link href="/map" className="link-quiet text-[14px] mt-3 inline-block">
-            Open the map
+            {T("today.openMap")}
           </Link>
         </div>
         <div>
-          <p className="kicker">Solved alone</p>
+          <p className="kicker">{T("header.solvedAlone")}</p>
           <p className="display text-[40px] mt-1">
             {v.solo.solvedAlone}
-            <span className="text-[18px] text-ink-3 font-sans"> / {v.solo.attempted} first tries</span>
+            <span className="text-[18px] text-ink-3 font-sans"> / {tf(lang, "today.firstTries", { n: v.solo.attempted })}</span>
           </p>
-          <p className="text-[14.5px] text-ink-2">The only number we track. No hints, first try.</p>
+          <p className="text-[14.5px] text-ink-2">{T("today.onlyNumber")}</p>
         </div>
         {v.topMistake && (
           <div>
-            <p className="kicker">Coach, in the margin</p>
+            <p className="kicker">{T("today.coachMargin")}</p>
             <p className="margin-note mt-3">
-              Your most common slip so far: {mistakeLabel(v.topMistake.tag).toLowerCase()} ({v.topMistake.count}×). Watch for it today.
+              {tf(lang, "today.commonSlip", { label: mistakeLabel(v.topMistake.tag).toLowerCase(), n: v.topMistake.count })}
             </p>
           </div>
         )}
         {daysLeft !== null && (
           <div className="dashed p-4">
-            <p className="font-mono text-[13px] text-ink-3">TARGET</p>
+            <p className="font-mono text-[13px] text-ink-3">{T("today.target")}</p>
             <p className="display text-[24px]">
-              {daysLeft > 0 ? `${daysLeft} days left` : "Target date reached"}
+              {daysLeft > 0 ? tf(lang, "today.daysLeft", { n: daysLeft }) : T("today.targetReached")}
             </p>
           </div>
         )}
-        <FeatureLinks title="Roadmaps and plans" items={PLAN_WAYS} />
-        <FeatureLinks title="Practice" items={PRACTICE_WAYS} />
-        <JudgeNotice judge={v.judge} />
+        <FeatureLinks title={T("today.roadmapsPlans")} items={PLAN_WAYS} lang={lang} />
+        <FeatureLinks title={T("nav.practice")} items={PRACTICE_WAYS} lang={lang} />
+        <JudgeNotice judge={v.judge} lang={lang} />
       </aside>
     </div>
   );
@@ -187,16 +211,17 @@ function planHref(s: StudyView): string {
 }
 
 /** Today's slice of every plan the learner has made, merged: a topic in two plans shows once. */
-function RoadmapToday({ studies }: { studies: StudyView[] }) {
+function RoadmapToday({ studies, lang }: { studies: StudyView[]; lang: Lang }) {
+  const T = (k: DictKey) => t(lang, k);
   const active = studies.filter((s) => s.settings);
   if (active.length === 0) {
     return (
       <section className="mt-8">
         <p className="text-[16.5px]">
-          <b>Got a deadline?</b> <span className="text-ink-2">Make a plan and today fills with the right topics.</span>
+          <b>{T("today.deadline")}</b> <span className="text-ink-2">{T("today.deadlineNote")}</span>
         </p>
         <div className="mt-3">
-          <PlanDoors withRoadmap={false} />
+          <PlanDoors withRoadmap={false} lang={lang} />
         </div>
       </section>
     );
@@ -222,11 +247,11 @@ function RoadmapToday({ studies }: { studies: StudyView[] }) {
     <section className="mt-8 sheet p-5 md:p-6">
       <div className="flex items-baseline justify-between gap-4 flex-wrap">
         <h2 className="display text-[22px]">
-          {many ? "Your plans today" : `${first.title}, day ${first.settings!.dayNumber} of ${first.settings!.days}`}
+          {many ? T("today.plansToday") : tf(lang, "today.planDay", { title: first.title, day: first.settings!.dayNumber, days: first.settings!.days })}
         </h2>
         {!many && (
           <Link href={planHref(first)} className="link-quiet text-[14px]">
-            Whole plan
+            {T("today.wholePlan")}
           </Link>
         )}
       </div>
@@ -238,7 +263,7 @@ function RoadmapToday({ studies }: { studies: StudyView[] }) {
               <Link href={planHref(s)} className="link-quiet">
                 {s.title}
               </Link>{" "}
-              day {s.settings!.dayNumber} of {s.settings!.days}
+              {tf(lang, "today.dayOf", { day: s.settings!.dayNumber, days: s.settings!.days })}
             </span>
           ))}
         </p>
@@ -251,22 +276,22 @@ function RoadmapToday({ studies }: { studies: StudyView[] }) {
                 href={b.practice ? `/learn/${b.practice.id}` : `/roadmap/${b.topicId}`}
                 className="py-2.5 grid grid-cols-[76px_1fr_auto] gap-3 items-baseline group"
               >
-                <span className="font-mono text-[12.5px] uppercase tracking-wide text-ink-3">{b.practice ? "Practice" : DEPTH_LABEL[b.depth]}</span>
+                <span className="font-mono text-[12.5px] uppercase tracking-wide text-ink-3">{b.practice ? T("plan.practice") : depthLabel(lang, b.depth)}</span>
                 <span>
                   <span className="font-semibold group-hover:text-red transition-colors">{b.practice ? b.practice.title : b.title}</span>
                   {many && <span className="ml-2 font-mono text-[12.5px] text-ink-4">{plan}</span>}
                 </span>
-                <span className="font-mono text-[13px] text-ink-3">{b.minutes} min</span>
+                <span className="font-mono text-[13px] text-ink-3">{tf(lang, "topic.min", { n: b.minutes })}</span>
               </Link>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="mt-3 text-[15.5px] text-ink-2">Every topic in your goal is done. Today is recall.</p>
+        <p className="mt-3 text-[15.5px] text-ink-2">{T("today.allDone")}</p>
       )}
       {(recall.length > 0 || dueCards > 0) && (
         <p className="mt-4 text-[15px] text-ink-2">
-          Recall:{" "}
+          {T("today.recall")}{" "}
           {recall.map((r, i) => (
             <span key={r.id}>
               {i > 0 && ", "}
@@ -275,14 +300,18 @@ function RoadmapToday({ studies }: { studies: StudyView[] }) {
               </Link>
             </span>
           ))}
-          {recall.length > 0 && dueCards > 0 && " and "}
+          {recall.length > 0 && dueCards > 0 && ` ${T("today.and")} `}
           {dueCards > 0 && (
             <Link href="/questions" className="link-quiet">
-              {dueCards} interview question{dueCards > 1 ? "s" : ""}
+              {tf(lang, dueCards > 1 ? "today.cardsMany" : "today.cardsOne", { n: dueCards })}
             </Link>
           )}
         </p>
       )}
     </section>
   );
+}
+
+export default async function TodayPage() {
+  return inLang(() => TodayPageBody());
 }

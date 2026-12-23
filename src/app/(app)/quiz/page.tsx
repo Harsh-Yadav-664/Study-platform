@@ -5,7 +5,7 @@ import { PageIntro } from "@/components/PageIntro";
 import { QuizRun } from "@/components/quiz/QuizRun";
 import { QuizSetup, type SetupTrack, type SetupValues } from "@/components/quiz/QuizSetup";
 import { t } from "@/lib/i18n";
-import { getLang } from "@/lib/i18n/server";
+import { getLang, inLang } from "@/lib/i18n/server";
 import * as rs from "@/server/learner/roadmapStore";
 import { requirePageUser } from "@/server/page-auth";
 import { getQuiz, isStudied, isWeak, QUIZ_SCOPES, stageExists } from "@/server/quiz";
@@ -47,7 +47,7 @@ async function setupTracks(userId: string): Promise<SetupTrack[]> {
   });
 }
 
-export default async function QuizPage({ searchParams }: { searchParams: Promise<Params> }) {
+async function QuizPageBody({ searchParams }: { searchParams: Promise<Params> }) {
   const user = await requirePageUser();
   const [lang, sp] = await Promise.all([getLang(), searchParams]);
   const parsed = quizSchema.safeParse({
@@ -108,4 +108,8 @@ export default async function QuizPage({ searchParams }: { searchParams: Promise
       </div>
     </div>
   );
+}
+
+export default async function QuizPage(props: Parameters<typeof QuizPageBody>[0]) {
+  return inLang(() => QuizPageBody(props));
 }

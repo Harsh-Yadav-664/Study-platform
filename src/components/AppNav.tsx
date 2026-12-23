@@ -8,16 +8,17 @@ export function AppNav({ dueCount }: { dueCount: number }) {
   const path = usePathname();
   const t = useT();
   const items: { href: string; label: string; also?: string[] }[] = [
-    { href: "/today", label: t("nav.today") },
+    { href: "/today", label: t("nav.today"), also: ["/daily"] },
     { href: "/roadmap", label: t("nav.roadmap"), also: ["/tracks", "/search"] },
     {
       href: "/practice",
       label: dueCount > 0 ? `${t("nav.practice")} · ${dueCount}` : t("nav.practice"),
-      also: ["/review", "/questions", "/drills", "/interview", "/mistakes"],
+      also: ["/review", "/questions", "/drills", "/interview", "/mistakes", "/visualise", "/glossary", "/cards"],
     },
+    { href: "/assess", label: t("nav.tests"), also: ["/certificate"] },
     { href: "/quiz", label: t("nav.quiz") },
     { href: "/plan", label: t("nav.plan") },
-    { href: "/progress", label: t("nav.progress"), also: ["/map", "/proof", "/prove", "/profile"] },
+    { href: "/progress", label: t("nav.progress"), also: ["/map", "/proof", "/prove", "/profile", "/readiness"] },
   ];
   return (
     <nav className="flex gap-6 overflow-x-auto text-[15px] -mb-px" aria-label={t("nav.main")}>

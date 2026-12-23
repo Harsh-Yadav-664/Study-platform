@@ -1,5 +1,5 @@
 import type { Item, ItemRole, PathId, Skill } from "@/content/schema";
-import { curriculumFor, getItem, getItemsForSkill, getPath, getSkill, PATHS } from "@/content/registry";
+import { allPaths, curriculumFor, getItem, getItemsForSkill, getPath, getSkill } from "@/content/registry";
 import { toPublicItem, type PublicItem } from "@/server/content/public";
 import { judgeMode } from "@/server/judge";
 import { isLlmConfigured } from "@/server/coach";
@@ -10,6 +10,9 @@ import { allTopics } from "@/content/roadmap";
 import { getTrack, trackForPath } from "@/content/tracks";
 import type { RoadmapMedia } from "@/content/roadmap/schema";
 import { mistakeLabelFor } from "@/lib/diagnosis";
+import { contentLang } from "@/content/i18n/lang";
+import { interleave } from "@/lib/interleave";
+import { glossaryHits, type GlossaryHit } from "@/content/glossary/match";
 
 export type SkillCard = Pick<Skill, "id" | "title" | "outcome" | "minutes" | "path"> & {
   status: MasteryStatus;
@@ -170,6 +173,24 @@ export const ROLE_LABEL: Record<ItemRole, string> = {
   check: "Solo check",
 };
 
+const ROLE_LABEL_HI: Record<ItemRole, string> = {
+  hook: "पहले अंदाज़ा",
+  predict: "Output बताइए",
+  order: "Lines को क्रम में लगाएँ",
+  fix: "Bug ठीक करें",
+  ai_review: "AI के code का review",
+  modify: "चलता code बदलें",
+  write: "खुद लिखें",
+  transfer: "वही idea, नया problem",
+  explain: "अपने शब्दों में बताइए",
+  check: "Solo check",
+};
+
+/** A step's name in the request's language. */
+export function roleLabel(role: ItemRole): string {
+  return (contentLang() === "hi" ? ROLE_LABEL_HI : ROLE_LABEL)[role];
+}
+
 export type LessonRoute = "quick" | "deep";
 
 /**
@@ -233,6 +254,8 @@ export interface LessonView {
   coachKind: "llm" | "built-in";
   mistakeTags: string[];
   theory: LessonTheory[];
+  /** Glossary words used in the idea text, for tap-to-explain */
+  terms: GlossaryHit[];
 }
 
 function lessonTheory(skill: Skill, m: Record<string, { status: MasteryStatus }>): LessonTheory[] {
@@ -271,7 +294,7 @@ export async function getLessonView(userId: string, skillId: string, route: Less
   const real = attemptRows.filter((a) => a.mode !== "placement");
   const steps = items.map((item) => ({
     item: toPublicItem(item),
-    label: ROLE_LABEL[item.role],
+    label: roleLabel(item.role),
     passed: real.some((a) => a.itemId === item.id && a.passed),
     tried: real.some((a) => a.itemId === item.id),
   }));
@@ -296,6 +319,7 @@ export async function getLessonView(userId: string, skillId: string, route: Less
     coachKind: isLlmConfigured() ? "llm" : "built-in",
     mistakeTags: mistakes.map((x) => x.tag),
     theory: lessonTheory(skill, m),
+    terms: glossaryHits([skill.idea, skill.analogy], { lang: contentLang(), track: trackForPath(skill.path) }),
   };
 }
 
@@ -311,15 +335,19 @@ export interface DrillView {
 
 export async function getReviewView(userId: string): Promise<DrillView> {
   const [due, counts] = await Promise.all([store.dueReviewSkills(userId), store.attemptCountsByItem(userId)]);
-  const items = due.slice(0, 6).flatMap((skillId) =>
+  // Interleaved: skills from different paths take turns, so a review never runs one subject in a row.
+  const skills = interleave(due.slice(0, 8), (id) => getSkill(id)?.path ?? "");
+  const items = skills.flatMap((skillId) =>
     pickCheckItems(getItemsForSkill(skillId), counts, 1).map((id) => ({
       item: toPublicItem(getItem(id)!),
       skillTitle: getSkill(skillId)?.title ?? skillId,
     }))
   );
   return {
-    title: "Reviews",
-    subtitle: "Spaced out on purpose. Recalling something just before you'd forget it is what makes it stick.",
+    title: hi() ? "Reviews" : "Reviews",
+    subtitle: hi()
+      ? "जानबूझकर अंतराल पर। भूलने से ठीक पहले किसी चीज़ को याद करना ही उसे पक्का करता है।"
+      : "Spaced out on purpose. Recalling something just before you'd forget it is what makes it stick.",
     context: "review",
     items,
     judge: judgeMode(),
@@ -332,8 +360,10 @@ export async function getProveView(userId: string, skillId: string): Promise<Dri
   const counts = await store.attemptCountsByItem(userId);
   const ids = pickCheckItems(getItemsForSkill(skillId), counts, 2);
   return {
-    title: `Prove it: ${skill.title}`,
-    subtitle: "Two solo questions, no hints. Pass them and this skill turns green, so you skip the lesson.",
+    title: hi() ? `साबित करें: ${skill.title}` : `Prove it: ${skill.title}`,
+    subtitle: hi()
+      ? "दो solo सवाल, कोई hint नहीं। पास करें और यह skill हरी हो जाएगी, तो lesson छोड़ सकते हैं।"
+      : "Two solo questions, no hints. Pass them and this skill turns green, so you skip the lesson.",
     context: "prove",
     items: ids.map((id) => ({ item: toPublicItem(getItem(id)!), skillTitle: skill.title })),
     judge: judgeMode(),
@@ -378,8 +408,10 @@ export async function getInterviewList(userId: string) {
 
 /* ---------------- proof ---------------- */
 
+const hi = () => contentLang() === "hi";
+
 export function mistakeLabel(tag: string): string {
-  return mistakeLabelFor(tag);
+  return mistakeLabelFor(tag, contentLang());
 }
 
 export interface ProofView {
@@ -420,9 +452,12 @@ export async function getProofView(userId: string): Promise<ProofView | null> {
   };
 }
 
-export const PUBLIC_PATHS = PATHS.map((p) => ({
-  id: p.id,
-  title: p.title,
-  blurb: p.blurb,
-  skills: curriculumFor(p.id).length,
-}));
+/** Paths a learner can pick, in the request's language. */
+export function publicPaths() {
+  return allPaths().map((p) => ({
+    id: p.id,
+    title: p.title,
+    blurb: p.blurb,
+    skills: curriculumFor(p.id).length,
+  }));
+}

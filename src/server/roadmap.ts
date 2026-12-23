@@ -1,8 +1,12 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { allTopics, cardId, checkId, getTopic, hasRoadmap, roadmapTotals, stages, type TopicWithStage } from "@/content/roadmap";
+import { interleave } from "@/lib/interleave";
+import { glossaryHits, type GlossaryHit } from "@/content/glossary/match";
+import { allTopics, cardId, checkId, getTopic, getTopicRaw, hasRoadmap, roadmapTotals, stages, topicLang, type TopicWithStage } from "@/content/roadmap";
 import { getTrack, isTrackId, TRACK_IDS, trackForPath, type TrackId } from "@/content/tracks";
-import type { CheckKind, RoadmapCheck, RoadmapHook, RoadmapMedia, Tier } from "@/content/roadmap/schema";
+import type { CheckKind, CodeLang, RoadmapCheck, RoadmapHook, RoadmapMedia, Tier } from "@/content/roadmap/schema";
 import { getSkill } from "@/content/registry";
+import { topicHindiGap } from "@/content/i18n";
+import { contentLang } from "@/content/i18n/lang";
 import { orderLineId } from "@/server/content/public";
 import { getServerSecret } from "@/server/secret";
 import * as rs from "@/server/learner/roadmapStore";
@@ -98,7 +102,18 @@ function stateOf(p: rs.TopicProgressRow | undefined, deadline: Date | null): Top
   return p.briefRead || p.deepRead ? "reading" : "new";
 }
 
-const DAY_LABEL = (i: number) => (i === 0 ? "Today" : i === 1 ? "Tomorrow" : `Day ${i + 1}`);
+const DAY_LABEL = (i: number) =>
+  contentLang() === "hi"
+    ? i === 0
+      ? "आज"
+      : i === 1
+        ? "कल"
+        : `दिन ${i + 1}`
+    : i === 0
+      ? "Today"
+      : i === 1
+        ? "Tomorrow"
+        : `Day ${i + 1}`;
 
 /** The topics a plan covers: a track's whole roadmap, or the topics saved with a job plan. */
 function planScope(key: PlanKey, row: rs.StudyPlanRow | null): TopicWithStage[] {
@@ -187,7 +202,7 @@ function studyViewFor(state: LearnerState, key: PlanKey): StudyView {
   return {
     key,
     track: key === "jd" ? null : key,
-    title: key === "jd" ? settings?.label ?? "Job plan" : getTrack(key).title,
+    title: key === "jd" ? settings?.label ?? (contentLang() === "hi" ? "Job plan" : "Job plan") : getTrack(key).title,
     settings: settings
       ? {
           goal: settings.goal as Goal,
@@ -248,6 +263,8 @@ export type ChoiceKind = Exclude<CheckKind, "order">;
 interface PublicCheckBase {
   id: string;
   prompt: string;
+  /** The language of `code` / the lines (the check's own, else its track's) */
+  lang: CodeLang;
   /** Set on mixed sets (the random quiz) so the learner sees where a question comes from */
   topic?: { id: string; title: string };
 }
@@ -273,14 +290,15 @@ export function shuffled<T>(arr: readonly T[], rand: () => number = Math.random)
 
 export function toPublicCheck(id: string, c: RoadmapCheck, rand: () => number = Math.random): PublicCheck {
   const kind = c.kind;
+  const lang: CodeLang = c.lang ?? topicLang(id.split("#")[0]);
   if (kind === "order") {
     const lines = c.options.map((text, i) => ({ id: orderLineId(id, i), text }));
     let mixed = shuffled(lines, rand);
     // Never hand out the answer: a shuffle that came back in order (or reads the same) is rotated.
     if (mixed.every((l, i) => l.text === lines[i].text)) mixed = [...mixed.slice(1), mixed[0]];
-    return { id, kind, prompt: c.prompt, code: null, lines: mixed };
+    return { id, kind, lang, prompt: c.prompt, code: null, lines: mixed };
   }
-  return { id, kind, prompt: c.prompt, code: c.code ?? null, options: [...c.options] };
+  return { id, kind, lang, prompt: c.prompt, code: c.code ?? null, options: [...c.options] };
 }
 
 /** Line ids sent back for an order check, as original line indices. Null if they aren't exactly this check's lines. */
@@ -358,6 +376,8 @@ export interface TopicView {
   id: string;
   track: TrackId;
   trackTitle: string;
+  /** The language the topic's code examples are in by default */
+  lang: CodeLang;
   title: string;
   stageTitle: string;
   stageNo: number;
@@ -388,6 +408,10 @@ export interface TopicView {
   planDepth: Depth | null;
   prev: { id: string; title: string } | null;
   next: { id: string; title: string } | null;
+  /** Hindi reader, and some of this topic's text isn't in the Hindi store yet: offer the AI translation */
+  offerAiTranslation: boolean;
+  /** Glossary words used in the notes, for tap-to-explain */
+  terms: GlossaryHit[];
 }
 
 export async function getTopicView(userId: string, topicId: string): Promise<TopicView | null> {
@@ -415,6 +439,7 @@ export async function getTopicView(userId: string, topicId: string): Promise<Top
     id: t.id,
     track: t.track,
     trackTitle: getTrack(t.track).title,
+    lang: topicLang(t.id),
     title: t.title,
     stageTitle: t.stageTitle,
     stageNo: t.stage,
@@ -441,6 +466,8 @@ export async function getTopicView(userId: string, topicId: string): Promise<Top
     planDepth: row.depth,
     prev: prev ? { id: prev.id, title: prev.title } : null,
     next: next ? { id: next.id, title: next.title } : null,
+    offerAiTranslation: contentLang() === "hi" && topicHindiGap(getTopicRaw(t.id)!).missing > 0,
+    terms: glossaryHits([t.brief, t.deep, t.hook?.picture ?? ""], { lang: contentLang(), track: t.track }),
   };
 }
 
@@ -474,7 +501,9 @@ export async function getCardDrill(userId: string, limit = 12): Promise<CardDril
     });
   }
   due.sort((a, b) => states.get(a)!.dueDate.getTime() - states.get(b)!.dueDate.getTime());
-  const pick = [...due, ...fresh].slice(0, limit);
+  // Interleaved: new cards are taken across topics in turn, and no topic sits twice in a row where it can be avoided.
+  const byTopic = (id: string) => id.split("#q")[0];
+  const pick = interleave([...due, ...interleave(fresh, byTopic)].slice(0, limit), byTopic);
   return {
     dueCount: due.length,
     newCount: fresh.length,

@@ -2,6 +2,8 @@ import { allTopics, type TopicWithStage } from "@/content/roadmap";
 import { allSkills, getPath } from "@/content/registry";
 import type { Skill } from "@/content/schema";
 import { getTrack, TRACKS, trackForPath, type TrackId } from "@/content/tracks";
+import { contentLang, withLang } from "@/content/i18n/lang";
+import type { Lang } from "@/lib/i18n";
 
 /**
  * Topic search for the header box and /search.
@@ -48,7 +50,7 @@ export interface SearchOptions {
 export function tokenize(text: string): string[] {
   return text
     .toLowerCase()
-    .split(/[^a-z0-9]+/)
+    .split(/[^a-z0-9\u0900-\u0963\u0966-\u097f]+/)
     .filter((w) => w.length > 0);
 }
 
@@ -219,7 +221,8 @@ interface Index {
   df: Map<string, number>;
 }
 
-let INDEX: Index | null = null;
+/** One index per language: Hindi learners search Hindi titles and notes (English tech words stay in them). */
+const INDEX = new Map<Lang, Index>();
 
 /** Markdown to one plain line. Keeps __dunder__ names intact. */
 function plain(md: string): string {
@@ -237,7 +240,7 @@ function sentences(md: string): string[] {
   return md
     .split(/\n+/)
     .map(plain)
-    .flatMap((line) => line.split(/(?<=[.!?])\s+(?=[A-Z0-9])/))
+    .flatMap((line) => line.split(/(?<=[.!?])\s+(?=[A-Z0-9])|(?<=[।])\s+/))
     .map((s) => s.trim())
     .filter((s) => s.length > 0);
 }
@@ -335,9 +338,10 @@ function lessonDoc(s: Skill): Doc {
   };
 }
 
-function getIndex(): Index {
-  if (INDEX) return INDEX;
-  const docs: Doc[] = [...allTopics().map(topicDoc), ...allSkills().map(lessonDoc)];
+function getIndex(lang: Lang): Index {
+  const hit = INDEX.get(lang);
+  if (hit) return hit;
+  const docs: Doc[] = withLang(lang, () => [...allTopics().map(topicDoc), ...allSkills().map(lessonDoc)]);
   const vocab = new Set<string>();
   const df = new Map<string, number>();
   for (const d of docs) {
@@ -348,8 +352,9 @@ function getIndex(): Index {
       df.set(w, (df.get(w) ?? 0) + 1);
     }
   }
-  INDEX = { docs, vocab: [...vocab], df };
-  return INDEX;
+  const idx: Index = { docs, vocab: [...vocab], df };
+  INDEX.set(lang, idx);
+  return idx;
 }
 
 /* ---------------- the query ---------------- */
@@ -587,9 +592,28 @@ function snippetFor(doc: Doc, matched: Set<string>): string {
  * only what the topic page shows anyway.
  */
 export function searchTopics(q: string, opts: SearchOptions = {}): SearchHit[] {
+  const lang = contentLang();
+  const hits = searchIn(getIndex(lang), q, opts);
+  if (lang === "en") return hits;
+  // Hindi: also try the English text (a learner may type an English phrase the Hindi notes reword),
+  // and show those hits with their Hindi title and line.
+  const limit = Math.max(1, Math.min(100, Math.floor(opts.limit ?? 20)));
+  if (hits.length >= limit) return hits;
+  const local = new Map(getIndex(lang).docs.map((d) => [`${d.kind}:${d.id}`, d]));
+  const seen = new Set(hits.map((h) => `${h.kind}:${h.topicId}`));
+  const extra = searchIn(getIndex("en"), q, opts)
+    .filter((h) => !seen.has(`${h.kind}:${h.topicId}`))
+    .flatMap((h): SearchHit[] => {
+      const d = local.get(`${h.kind}:${h.topicId}`);
+      if (!d) return [];
+      return [{ ...h, title: d.title, trackTitle: d.trackTitle, stageTitle: d.stageTitle, snippet: d.fallbackSnippet, titleParts: [{ text: d.title, hit: false }], snippetParts: [{ text: d.fallbackSnippet, hit: false }] }];
+    });
+  return [...hits, ...extra].slice(0, limit);
+}
+
+function searchIn(idx: Index, q: string, opts: SearchOptions): SearchHit[] {
   const query = q.slice(0, 100);
   if (!query.trim()) return [];
-  const idx = getIndex();
   const groups = parseQuery(query, idx);
   const required = groups.filter((g) => !g.soft).length;
   if (required === 0) return [];

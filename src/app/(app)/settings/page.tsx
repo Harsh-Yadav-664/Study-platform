@@ -2,9 +2,10 @@ import { PageIntro } from "@/components/PageIntro";
 import { SettingsPanel } from "@/components/SettingsPanel";
 import { isGoogleOAuthConfigured } from "@/server/auth";
 import { requireEnrolledUser } from "@/server/page-auth";
-import { PUBLIC_PATHS } from "@/server/views";
+import { publicPaths } from "@/server/views";
+import { inLang } from "@/lib/i18n/server";
 
-export default async function SettingsPage() {
+async function SettingsPageBody() {
   const { user, enrollment } = await requireEnrolledUser("/settings");
   return (
     <>
@@ -15,7 +16,7 @@ export default async function SettingsPage() {
       isGuest={Boolean(user.isAnonymous)}
       email={user.isAnonymous ? null : user.email}
       google={isGoogleOAuthConfigured()}
-      paths={PUBLIC_PATHS}
+      paths={publicPaths()}
       current={{
         pathId: enrollment.pathId,
         dailyMinutes: enrollment.dailyMinutes,
@@ -24,4 +25,8 @@ export default async function SettingsPage() {
     />
     </>
   );
+}
+
+export default async function SettingsPage() {
+  return inLang(() => SettingsPageBody());
 }

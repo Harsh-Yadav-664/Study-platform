@@ -6,13 +6,13 @@ import { Logo } from "@/components/Logo";
 import { SearchBox } from "@/components/SearchBox";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { t } from "@/lib/i18n";
-import { getLang } from "@/lib/i18n/server";
+import { getLang, inLang } from "@/lib/i18n/server";
 import { requirePageUser } from "@/server/page-auth";
 import { getShellView } from "@/server/views";
 
 export const dynamic = "force-dynamic";
 
-export default async function AppLayout({ children }: { children: React.ReactNode }) {
+async function AppLayoutBody({ children }: { children: React.ReactNode }) {
   const user = await requirePageUser();
   const [shell, lang] = await Promise.all([getShellView(user), getLang()]);
   return (
@@ -62,4 +62,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <main className="flex-1">{children}</main>
     </div>
   );
+}
+
+export default async function AppLayout(props: Parameters<typeof AppLayoutBody>[0]) {
+  return inLang(() => AppLayoutBody(props));
 }

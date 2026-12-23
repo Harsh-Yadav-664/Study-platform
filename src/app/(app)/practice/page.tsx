@@ -4,6 +4,10 @@ import { requirePageUser } from "@/server/page-auth";
 import * as rs from "@/server/learner/roadmapStore";
 import * as store from "@/server/learner/store";
 import { getMistakeNotebook } from "@/server/mistakes";
+import { pageT } from "@/lib/i18n/page";
+import { inLang } from "@/lib/i18n/server";
+import { getStreakView } from "@/server/habit/daily";
+import { focusTrack } from "@/server/tracks";
 
 interface Room {
   href: string;
@@ -13,55 +17,65 @@ interface Room {
   badge?: string;
 }
 
-export default async function PracticePage() {
+async function PracticePageBody() {
   const user = await requirePageUser();
-  const [dueSkills, dueCards, notebook] = await Promise.all([
+  const [dueSkills, dueCards, notebook, streak, focus] = await Promise.all([
     store.dueReviewSkills(user.id),
     rs.dueCardIds(user.id),
     getMistakeNotebook(user.id),
+    getStreakView(user.id),
+    focusTrack(user.id),
   ]);
 
+  const { T, F } = pageT();
   const rooms: Room[] = [
     {
       href: "/review",
-      title: "Review",
-      note: "Short, spaced checks on skills you've proven, right before you'd forget them.",
-      badge: dueSkills.length ? `${dueSkills.length} due` : undefined,
+      title: T("pr.review"),
+      note: T("pr.reviewNote"),
+      badge: dueSkills.length ? F("pr.due", { n: dueSkills.length }) : undefined,
     },
     {
       href: "/questions",
-      title: "Interview questions",
-      note: "Flashcards from the roadmap, asked the way interviewers ask them.",
-      badge: dueCards.length ? `${dueCards.length} due` : undefined,
+      title: T("rm.interviewQs"),
+      note: T("pr.cardsNote"),
+      badge: dueCards.length ? F("pr.due", { n: dueCards.length }) : undefined,
     },
     {
       href: "/drills/ai-code",
-      title: "Review AI code",
-      note: "Read code an assistant wrote and find what's wrong before it ships.",
+      title: T("rm.reviewAi"),
+      note: T("pr.aiNote"),
     },
     {
       href: "/mistakes",
-      title: "Your mistakes",
-      note: "The slips you make most, with your own code, and exercises that target each one.",
-      badge: notebook.entries.length ? `${notebook.entries.length} kinds` : undefined,
+      title: T("pr.mistakes"),
+      note: T("pr.mistakesNote"),
+      badge: notebook.entries.length ? F("pr.kinds", { n: notebook.entries.length }) : undefined,
     },
     {
       href: "/interview",
-      title: "Interview room",
-      note: "Timed, no hints, scored like the real thing.",
+      title: T("pr.room"),
+      note: T("pr.roomNote"),
     },
     {
       href: "/map",
-      title: "Hands-on lessons",
-      note: "Every skill as a short ladder: guess, predict, fix, then write it. Open any skill on your map.",
+      title: T("pr.lessons"),
+      note: T("pr.lessonsNote"),
     },
+    { href: "/daily", title: T("daily.kicker"), note: T("pr.dailyNote"), badge: streak.current > 0 ? F("streak.days", { n: streak.current }) : undefined },
+    { href: `/quiz?track=${focus}&scope=mixed&count=10`, title: T("quiz.scope.mixed"), note: T("pr.mixedNote") },
+    { href: "/assess", title: T("pr.tests"), note: T("pr.testsNote") },
+    { href: "/certificate", title: T("cert.kicker"), note: T("pr.certNote") },
+    { href: "/visualise", title: T("vis.kicker"), note: T("pr.visNote") },
+    { href: "/glossary", title: T("glossary.kicker"), note: T("pr.glossaryNote") },
+    { href: `/cards?track=${focus}`, title: T("cards.kicker"), note: T("pr.cardsExportNote") },
   ];
 
   return (
     <div className="mx-auto max-w-[1100px] px-5 md:px-12 py-10">
-      <p className="kicker">Practice</p>
+      <p className="kicker">{T("nav.practice")}</p>
       <h1 className="display text-[38px] md:text-[46px] mt-2">
-        Keep it sharp. <em>Pick a room.</em>
+        {T("pr.title")} <em>{T("pr.titleEm")}</em>
       </h1>
       <PageIntro page="practice" start={{ href: "/review", label: "intro.practice.startReview" }} className="mt-5" />
       <ul className="mt-8 grid sm:grid-cols-2 gap-4 stagger">
@@ -79,4 +93,8 @@ export default async function PracticePage() {
       </ul>
     </div>
   );
+}
+
+export default async function PracticePage() {
+  return inLang(() => PracticePageBody());
 }

@@ -3,6 +3,8 @@ import { t, type Lang } from "@/lib/i18n";
 import type { LoadedPanel, PanelDataMap, PanelId } from "@/server/profile/types";
 import { AccountPanel } from "./AccountPanel";
 import { ActivityPanel } from "./ActivityPanel";
+import { HabitPanel } from "./HabitPanel";
+import { ReadinessPanel } from "./ReadinessPanel";
 import { MistakesPanel } from "./MistakesPanel";
 import { NextStepsPanel } from "./NextStepsPanel";
 import type { PanelProps } from "./parts";
@@ -16,6 +18,8 @@ type PanelView<K extends PanelId> = (props: PanelProps<PanelDataMap[K]>) => Reac
 const VIEWS: { [K in PanelId]: PanelView<K> } = {
   summary: SummaryPanel,
   "next-steps": NextStepsPanel,
+  habit: HabitPanel,
+  readiness: ReadinessPanel,
   activity: ActivityPanel,
   revise: RevisePanel,
   strengths: StrengthsPanel,

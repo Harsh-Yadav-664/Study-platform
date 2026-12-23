@@ -1,5 +1,6 @@
 "use client";
 
+import { useLang } from "@/lib/i18n/client";
 import { useEffect, useSyncExternalStore } from "react";
 import { Monitor, Moon, Sun } from "lucide-react";
 
@@ -17,6 +18,7 @@ const DARK_QUERY = "(prefers-color-scheme: dark)";
 const THEME_COLOR: Record<ResolvedTheme, string> = { light: "#f3eee3", dark: "#1c1a16" };
 const NEXT: Record<ThemeMode, ThemeMode> = { system: "light", light: "dark", dark: "system" };
 const NAME: Record<ThemeMode, string> = { system: "system (follows your device)", light: "light", dark: "dark" };
+const NAME_HI: Record<ThemeMode, string> = { system: "system (आपके device जैसा)", light: "light", dark: "dark" };
 
 /* Used only when localStorage is blocked (some private modes), so the toggle still works for the visit. */
 let memoryMode: ThemeMode = "system";
@@ -76,6 +78,7 @@ const serverMode = (): ThemeMode => "system";
 
 /** Small button that cycles System → Light → Dark and remembers the choice on this device. */
 export function ThemeToggle({ className = "" }: { className?: string }) {
+  const lang = useLang();
   const mode = useSyncExternalStore(subscribe, readMode, serverMode);
 
   useEffect(() => {
@@ -91,7 +94,7 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
 
   const next = NEXT[mode];
   const icon = { size: 18, strokeWidth: 1.75, "aria-hidden": true } as const;
-  const label = `Theme: ${NAME[mode]}. Switch to ${NAME[next]}`;
+  const label = lang === "hi" ? `Theme: ${NAME_HI[mode]}। ${NAME_HI[next]} पर बदलें` : `Theme: ${NAME[mode]}. Switch to ${NAME[next]}`;
 
   return (
     <button

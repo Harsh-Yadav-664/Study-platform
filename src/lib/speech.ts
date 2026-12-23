@@ -699,3 +699,15 @@ export function rankVoices<V extends VoiceLike>(voices: readonly V[], lang: Spee
 export function pickVoice<V extends VoiceLike>(voices: readonly V[], lang: SpeechLang): V | null {
   return rankVoices(voices, lang)[0]?.voice ?? null;
 }
+
+/**
+ * Which voice should read this text: Hindi only when the learner reads in Hindi and the text is
+ * Hindi (a string not yet translated is read by an English voice, not mangled by a Hindi one).
+ */
+export function speechLangFor(text: string, uiLang: SpeechLang): SpeechLang {
+  if (uiLang !== "hi") return "en";
+  const plain = text.replace(/```[\s\S]*?```/g, " ").replace(/`[^`]*`/g, " ");
+  const deva = (plain.match(/[\u0900-\u097F]/g) ?? []).length;
+  const latin = (plain.match(/[A-Za-z]/g) ?? []).length;
+  return deva > 0 && deva >= latin * 0.25 ? "hi" : "en";
+}

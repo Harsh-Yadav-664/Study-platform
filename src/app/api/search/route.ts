@@ -3,6 +3,7 @@ import { z } from "zod";
 import { TRACK_IDS } from "@/content/tracks";
 import { getServerSession } from "@/server/auth";
 import { checkRateLimit } from "@/server/rateLimit";
+import { inLang } from "@/lib/i18n/server";
 import { searchTopics, type TextPart } from "@/server/search";
 
 export const dynamic = "force-dynamic";
@@ -42,7 +43,8 @@ export async function GET(req: NextRequest) {
   const parsed = querySchema.safeParse({ q: params.get("q") ?? "", track: params.get("track") || undefined });
   if (!parsed.success) return NextResponse.json({ error: "That search didn't look right." }, { status: 400 });
 
-  const hits: SearchApiHit[] = searchTopics(parsed.data.q, { track: parsed.data.track, limit: HITS }).map((h) => ({
+  const found = await inLang(() => searchTopics(parsed.data.q, { track: parsed.data.track, limit: HITS }));
+  const hits: SearchApiHit[] = found.map((h) => ({
     kind: h.kind,
     title: h.title,
     track: h.trackId,

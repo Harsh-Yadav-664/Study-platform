@@ -1,5 +1,47 @@
 # Changelog
 
+## 2026-12-22 (v9, features from the competitor research)
+
+Research and sources: docs/COMPETITORS.md.
+
+- **Daily challenge and streak** (`/daily`): three questions a day, one recall from a weak or due topic and two fresh ones from the next topics on your path, drawn once per day (India time). The day counts only if every answer was your own; showing an answer first still teaches but doesn't count. A freeze is earned every 7 days in a row (up to 2) and covers one missed day. Shown on Today, Practice and the profile.
+- **Mixed practice**: a new quiz scope with one question per topic and neighbours from different roadmap stages. Reviews now alternate skill paths, and the interview-card drill takes new cards across topics in turn.
+- **Timed online-assessment mocks** (`/assess`): "campus OA style" (concepts, output and fill-in, code reading, 2 coding problems; 60 minutes) and "product-company style" (fewer quick questions, 3 harder coding problems; 75 minutes). Each section has its own server-checked timer, there's no help, answers are graded on the server (coding by hidden tests), late answers don't count, and the report shows each section and the areas that lost the most marks. Styles only: no company's real test is copied or named.
+- **Certificate exams** (`/certificate`): one per subject, unlocked after half of its core and interview topics, 40 random questions in 45 minutes, pass mark 70% (bands Pass, Merit 80%, Distinction 90%), one attempt a week, an account needed (the certificate carries your name). Passing issues a public verify page (`/verify/<id>`) that shows only the name, subject, band and date, and says it is a LogicForge certificate, not a degree or a government qualification.
+- **Tap-a-term glossary**: 303 words with a Hindi meaning, a plain line in English and in Hindi and a tiny example. Lesson text underlines the first use of each word (never inside code; ML words stay out of Python lessons); tap or hover for the note. `/glossary` searches all of them in either language.
+- **Code visualiser** (`/visualise`): runs Python under `sys.settrace` in the browser's Pyodide worker (same 5-second kill, 400-step cap) and steps forward and back through each line with every frame's variables, which names share one object, return values and the output. "Visualise my code" on practice exercises opens it with your code (not in solo checks or the interview room).
+- **Flashcard export** (`/cards`): a topic's or a subject's interview cards (with their twisted wordings) and memory hooks as an Anki TSV, a CSV, or a page that prints cleanly, in the learner's language.
+- **Job readiness** (`/readiness`): a 0-100 score for SDE intern, Python developer, data analyst, ML engineer and GenAI developer from finished topics, their check scores and lesson mastery, with the three things that would raise it most. Also a profile panel.
+- New pages are on the home page (features 09-12), the nav (Tests), Practice and Today; the setup page can send a guest back to any of them.
+- Search box keeps "Search" readable on narrow phones.
+- Privacy draft says what daily challenges, tests and certificate pages store and show.
+- Database: migration 0004 adds `streaks`, `daily_challenges`, `exams` and `certificates`; guest progress in them moves with the account.
+
+## Unreleased: C++, Java, DSA and competitive programming tracks
+
+- Roadmaps can now be written in C++ and Java as well as Python. The build compiles and runs every
+  C++ (g++ -std=c++20 -O2) and Java (JDK 21 source mode) check in parallel, with a result cache.
+  A check can name its own language (`lang="cpp"`) so the DSA track can mix Python, C++ and Java.
+- Four new tracks with full outlines (content-src/roadmaps/<track>/OUTLINE.md): C++ (96 topics),
+  Java (90), DSA (90, with system design basics) and competitive programming (89, with quant-firm
+  puzzles). Stage 0 of each is written; `content-src/roadmaps/outline.py` tracks progress.
+- Code examples can be run from the topic page: Python in the browser, C++ and Java on the code judge
+  (Judge0 in production; g++/java only in the local demo on 127.0.0.1). Examples in several languages
+  show as tabs and remember the learner's pick.
+- Job-description plans now recognise C++, Java, Spring, competitive programming, low-latency, quant
+  and system design. Roadmap-only tracks can't be "focused" (there is no skill path to enrol in).
+- CI installs JDK 21 for the Java checks.
+
+## 2026-12-22 (v8, teaching in Hindi)
+
+- **Lessons teach in Hindi, not just the menus.** Picking हिंदी now serves every roadmap topic (brief, in-depth, covers, memory hook, diagram labels, video notes), every quick check (question, options, explanation), interview cards and their twisted wordings, and the hands-on lessons (idea, analogy, trace notes, prompts, hints, option feedback, approaches, visible test names, model answers) in simple spoken Hindi, with tech words kept in English letters. Code, outputs and answers never change.
+- **Stored, not translated on the fly.** Hindi lives in `src/content/i18n/hi/*.json`, each string tied to a hash of its English. Edited English falls back to English until it is translated again. `npm run hindi:status` shows coverage; `npm run content:validate` checks every stored string (code blocks identical, the same inline code, Hindi present, length limits). Workflow and style guide: docs/HINDI.md. The on-demand AI translation button now shows only on topics that still have English left.
+- **Explain-it-back answers in Hindi count.** Each rubric word group has Hindi and Roman-Hindi equivalents, and the grader keeps Devanagari.
+- **Coach in Hindi.** The AI coach answers in simple Hindi for Hindi readers, and in Hindi/Hinglish for anyone who writes to it that way. The built-in coach, mistake names and questions, and Python error meanings are in Hindi too.
+- **Read-aloud in Hindi** uses a hi-IN voice for Hindi text and an English voice for any string still in English; code is mentioned in Hindi, not read out.
+- **The whole interface in Hindi:** home page, today, roadmap, topic page, lessons and exercises, reviews, proof, map, mistakes, plans, job-ad planner, interview room, settings, sign-in, errors and server messages. Wording made consistent (topic, plan, practice in English letters instead of mixed transliterations). Legal pages stay English, with a Hindi note saying why.
+- Devanagari font (IBM Plex Sans Devanagari) and slightly taller line height in Hindi.
+
 ## 2026-12-18 (v7, more questions, sharper search, setup explains itself)
 
 - **916 more checks.** Every Python and AI/ML topic now has 11 or 12 checks (Python 1,251, AI and ML 1,076), so the 5-question mix repeats far less. Most new ones are real-world scenarios, then predict, fill the blank, put in order and concept. Existing check ids are unchanged, so saved progress still lines up.

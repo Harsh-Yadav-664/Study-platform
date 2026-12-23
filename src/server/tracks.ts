@@ -1,6 +1,6 @@
 import { allTopics, hasRoadmap, roadmapTracks } from "@/content/roadmap";
 import { skillsInPath } from "@/content/registry";
-import { getTrack, isTrackId, TRACKS, trackForPath, type TrackId } from "@/content/tracks";
+import { allTracks, getTrack, isTrackId, trackForPath, type TrackId } from "@/content/tracks";
 import * as rs from "@/server/learner/roadmapStore";
 import * as store from "@/server/learner/store";
 
@@ -12,14 +12,18 @@ export async function focusTrack(userId: string): Promise<TrackId> {
 
 /** Tracks that exist on the site right now: a roadmap is built or at least one skill is written. */
 export function liveTracks() {
-  return TRACKS.filter((t) => hasRoadmap(t.id) || t.paths.some((p) => skillsInPath(p).length > 0));
+  return allTracks().filter((t) => hasRoadmap(t.id) || t.paths.some((p) => skillsInPath(p).length > 0));
 }
 
 export interface TrackCard {
+  /** Topics planned in the outline while the track is still being written, else null */
+  planned: number | null;
   id: TrackId;
   title: string;
   blurb: string;
   focused: boolean;
+  /** False for a roadmap-only track: there is no skill path to focus on */
+  canFocus: boolean;
   roadmap: { done: number; total: number } | null;
   skills: { proven: number; total: number };
   plan: { days: number; minutesPerDay: number; daysLeft: number } | null;
@@ -44,6 +48,8 @@ export async function getTracksView(userId: string): Promise<{ focus: TrackId; t
         title: t.title,
         blurb: t.blurb,
         focused: t.id === focus,
+        canFocus: t.paths.length > 0,
+        planned: t.planned && topics.length < t.planned ? t.planned : null,
         roadmap: hasRoadmap(t.id) ? { done: topics.filter((x) => progress.get(x.id)?.completedAt).length, total: topics.length } : null,
         skills: { proven: skills.filter((s) => mastery[s.id]?.status === "known").length, total: skills.length },
         plan: plan ? { days: plan.days, minutesPerDay: plan.minutesPerDay, daysLeft: rs.planDaysLeft(plan) } : null,

@@ -21,7 +21,7 @@ import { newSeed, shuffled, toPublicCheck, type PublicCheck } from "@/server/roa
  * Answers, explanations and `expect` never leave the server: every question goes through toPublicCheck.
  */
 
-export const QUIZ_SCOPES = ["all", "stage", "studied", "weak"] as const;
+export const QUIZ_SCOPES = ["all", "stage", "studied", "weak", "mixed"] as const;
 export type QuizScope = (typeof QUIZ_SCOPES)[number];
 export const QUIZ_COUNTS = [10, 20] as const;
 export type QuizCount = (typeof QUIZ_COUNTS)[number];
@@ -94,6 +94,7 @@ function inScope(scope: QuizScope, t: TopicWithStage, input: QuizInput, stageId:
   if (scope === "stage") return t.stage === stageId;
   if (scope === "studied") return isStudied(p);
   if (scope === "weak") return isWeak(p, input.deadline ?? null, input.now ?? new Date());
+  if (scope === "mixed") return isStudied(p);
   return true;
 }
 
@@ -102,6 +103,7 @@ function scopeChain(scope: QuizScope): QuizScope[] {
   if (scope === "weak") return ["weak", "studied", "all"];
   if (scope === "studied") return ["studied", "all"];
   if (scope === "stage") return ["stage", "all"];
+  if (scope === "mixed") return ["mixed", "all"];
   return ["all"];
 }
 
@@ -191,7 +193,9 @@ export function buildQuiz(input: QuizInput, opts: Omit<QuizOptions, "track">): {
   const perTopic = new Map<string, number>();
   const picks: Pick[] = [];
   // One topic never fills most of a quiz: past this many, the next wider scope is used instead.
-  const cap = Math.max(2, Math.ceil(opts.count / 4));
+  // Mixed practice is interleaving: one question per topic, so every answer needs a different idea.
+  const mixed = opts.scope === "mixed";
+  const cap = mixed ? 1 : Math.max(2, Math.ceil(opts.count / 4));
   let widenedTo: QuizScope | null = null;
 
   for (const scope of scopeChain(opts.scope)) {
@@ -210,8 +214,9 @@ export function buildQuiz(input: QuizInput, opts: Omit<QuizOptions, "track">): {
     picks.push(...pickFrom(topics, opts.count - picks.length, used, kindCount, seen, rand, perTopic, Infinity));
   }
 
+  // Mixed practice also keeps neighbours in different stages of the roadmap, not only different topics.
   const ordered = spreadOut(
-    picks.map((p) => ({ ...p, topicId: p.topic.id })),
+    picks.map((p) => ({ ...p, topicId: mixed ? `stage-${p.topic.stage}` : p.topic.id })),
     rand
   );
   const note: QuizNote | undefined =

@@ -88,3 +88,39 @@ TOPICS = [
     ),
 ]
 ```
+
+## C++, Java, DSA and competitive programming tracks
+Each track's full topic list is in `<track>/OUTLINE.md`; write stages in that order and keep the ids.
+`python3 -I content-src/roadmaps/outline.py --all` shows what is written against each outline.
+
+| track | folder | snippets run as | topic ids |
+|---|---|---|---|
+| C++ | `cpp/` | C++20, `g++ -std=c++20 -O2` | `cpp-…` |
+| Java | `java/` | Java 21, `java Main.java` | `java-…` |
+| DSA | `dsa/` | Python (checks may set `lang="cpp"` or `lang="java"`) | `algo-…` |
+| Competitive programming | `cp/` | C++20 | `cp-…` |
+
+The build needs `g++` (13+) and a JDK 21+ on PATH. Compiled snippets run in parallel and their results are
+cached in `~/.cache/logicforge/run-cache.json` (keyed by language, compiler version and code), so rebuilding
+is fast; `LF_NO_RUN_CACHE=1` turns the cache off. C++/Java snippets get 10 s (Java 30 s) and no environment.
+
+### Writing C++ and Java snippets
+- A snippet without `main` is wrapped: C++ gets `#include <bits/stdc++.h>`, `using namespace std;` and
+  `int main() { … }`; Java gets `import java.util.*` (plus `function` and `stream`) and a `Main` class with
+  `public static void main(String[] args) throws Exception { … }`. If the snippet declares functions,
+  classes or structs, write the whole program with its own `main` (and includes) instead.
+- For the C++ track, write `std::` explicitly in teaching code (the wrapper's `using namespace std;` is only
+  a convenience); in the CP track, contest style without `std::` is fine.
+- Error options: `"Error: CompileError"` when it doesn't compile; C++ uncaught exceptions as
+  `"Error: std::out_of_range"` (the type name from `terminate`), other crashes as `"Error: RuntimeError"`;
+  Java uncaught exceptions as `"Error: ArithmeticException"` (simple class name). Printed lines come first,
+  as in Python.
+- Never predict undefined behaviour (signed overflow, out-of-bounds reads, uninitialised values): its output
+  can change with the compiler. Teach UB with `concept`/`review` checks instead.
+- Avoid output that depends on `unordered_map`/`HashMap` iteration order, addresses, time or randomness.
+- Read input from a string (`istringstream`, `new Scanner("…")`), never from stdin: the build gives none.
+- In fenced blocks write ```cpp or ```java. In the DSA track, give a snippet in all three languages as
+  consecutive fences (```python, then ```cpp, then ```java, blank lines between are fine): the site shows
+  them as one example with language tabs.
+- Python snippets run inside the build process with no time limit: never offer a `fill` option that loops
+  forever (for example `i **= 2` from `i = 1`).

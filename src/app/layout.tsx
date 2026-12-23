@@ -6,6 +6,9 @@ import "@fontsource/fraunces/700.css";
 import "@fontsource/ibm-plex-sans/400.css";
 import "@fontsource/ibm-plex-sans/500.css";
 import "@fontsource/ibm-plex-sans/600.css";
+import "@fontsource/ibm-plex-sans-devanagari/400.css";
+import "@fontsource/ibm-plex-sans-devanagari/500.css";
+import "@fontsource/ibm-plex-sans-devanagari/600.css";
 import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/500.css";
 import "@fontsource/ibm-plex-mono/600.css";
@@ -14,11 +17,22 @@ import { htmlLang } from "@/lib/i18n";
 import { LangProvider } from "@/lib/i18n/client";
 import { getLang } from "@/lib/i18n/server";
 
-export const metadata: Metadata = {
-  title: "LogicForge: Python that fits you and your time",
-  description:
-    "Python from zero to interview level and beyond, fitted to what you know and the time you have. Find your gaps in 5 minutes, skip what you know, and prove the rest alone.",
-};
+const META = {
+  en: {
+    title: "LogicForge: Python that fits you and your time",
+    description:
+      "Python from zero to interview level and beyond, fitted to what you know and the time you have. Find your gaps in 5 minutes, skip what you know, and prove the rest alone.",
+  },
+  hi: {
+    title: "LogicForge: आपके हिसाब से और आपके समय में Python",
+    description:
+      "Python शून्य से interview level और उससे आगे, हिंदी में, आपकी जानकारी और आपके समय के हिसाब से। 5 मिनट में अपनी कमियाँ पहचानें, जो आता है उसे छोड़ें, और बाकी खुद हल करके साबित करें।",
+  },
+} as const;
+
+export async function generateMetadata(): Promise<Metadata> {
+  return META[await getLang()];
+}
 
 export const viewport: Viewport = {
   themeColor: [

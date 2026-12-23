@@ -1,6 +1,9 @@
 import { allTopics, getCard, getCheck, getTopic, hasRoadmap, roadmapTracks, type TopicWithStage } from "@/content/roadmap";
 import { getItem, getPath, getSkill, skillsInPath } from "@/content/registry";
-import { getTrack, trackForPath, type TrackId } from "@/content/tracks";
+import { getTrack, isTrackId, trackForPath, type TrackId } from "@/content/tracks";
+import { listExams, myCertificates } from "@/server/exams";
+import { getStreakView } from "@/server/habit/daily";
+import { getReadiness } from "@/server/readiness";
 import { t, type DictKey, type Lang } from "@/lib/i18n";
 import { planDaysLeft, planDeadline, type TopicProgressRow } from "@/server/learner/roadmapStore";
 import { recallDue } from "@/server/learner/studyPlan";
@@ -287,6 +290,37 @@ export const PANELS = [
           3,
           ctx.say
         ),
+      };
+    },
+  },
+  {
+    id: "habit",
+    title: "profile.habit.title",
+    description: "profile.habit.description",
+    wide: false,
+    async load(ctx) {
+      const [streak, certs, exams] = await Promise.all([getStreakView(ctx.user.id), myCertificates(ctx.user.id), listExams(ctx.user.id, 5)]);
+      const last = exams.find((e) => e.finishedAt && e.scorePct !== null);
+      return {
+        streak,
+        certificates: certs.slice(0, 4).map((c) => ({ id: c.id, track: isTrackId(c.track) ? getTrack(c.track).title : c.track, band: c.band, issued: dayKey(c.issuedAt) })),
+        lastTest: last
+          ? { id: last.id, kind: last.kind, track: isTrackId(last.track) ? getTrack(last.track).title : last.track, pct: last.scorePct ?? 0, date: dayKey(last.finishedAt!) }
+          : null,
+      };
+    },
+  },
+  {
+    id: "readiness",
+    title: "profile.readiness.title",
+    description: "profile.readiness.description",
+    wide: false,
+    async load(ctx) {
+      const all = await getReadiness(ctx.user.id, ctx.say("ready.exercises"));
+      const best = [...all].sort((a, b) => b.score - a.score)[0];
+      return {
+        roles: all.map((r) => ({ id: r.role.id, title: r.role.title, score: r.score })),
+        best: best ? { title: best.role.title, score: best.score, boost: best.boosts[0] ? { title: best.boosts[0].title, href: best.boosts[0].href } : null } : null,
       };
     },
   },

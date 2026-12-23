@@ -55,6 +55,51 @@ const DSA_SKILLS = [
 
 export const JD_AREAS: JdArea[] = [
   {
+    id: "cpp",
+    label: "C++",
+    keywords: ["c++", "cpp", "c++11", "c++14", "c++17", "c++20", "c++23", "modern c++", "stl", "raii", "smart pointers", "move semantics"],
+    topics: [{ track: "cpp", prefixes: ["cpp-"] }],
+  },
+  {
+    id: "low-latency",
+    label: "Low-latency and high-performance systems",
+    keywords: ["low latency", "low-latency", "high frequency", "high-frequency", "hft", "latency-sensitive", "lock-free", "real-time systems", "market data", "order book", "trading systems", "performance-critical"],
+    topics: [
+      { track: "cpp", prefixes: ["cpp-ll-", "cpp-perf-", "cpp-conc-atomics", "cpp-conc-patterns"] },
+      { track: "java", prefixes: ["java-iv-fintech", "java-jvm-jit", "java-jvm-tuning", "java-conc-jmm"] },
+    ],
+  },
+  {
+    id: "java",
+    label: "Java",
+    keywords: ["java", "java 8", "java 11", "java 17", "java 21", "core java", "jvm", "j2ee", "jakarta ee", "collections framework", "multithreading in java"],
+    topics: [{ track: "java", prefixes: ["java-"] }],
+  },
+  {
+    id: "spring",
+    label: "Spring Boot and Java backends",
+    keywords: ["spring", "spring boot", "spring mvc", "hibernate", "jpa", "microservices", "kafka", "maven", "gradle", "junit", "mockito"],
+    topics: [{ track: "java", prefixes: ["java-eco-", "java-des-architecture"] }],
+  },
+  {
+    id: "competitive-programming",
+    label: "Competitive programming",
+    keywords: ["competitive programming", "codeforces", "codechef", "atcoder", "icpc", "acm icpc", "hackerrank", "topcoder", "contest rating"],
+    topics: [{ track: "cp", prefixes: ["cp-"] }],
+  },
+  {
+    id: "quant",
+    label: "Quant puzzles, probability and trading coding",
+    keywords: ["quantitative", "quant", "quant developer", "quantitative developer", "quantitative research", "probability puzzles", "brainteasers", "market making", "derivatives", "options pricing"],
+    topics: [{ track: "cp", prefixes: ["cp-quant-", "cp-math-probability"] }],
+  },
+  {
+    id: "system-design",
+    label: "System design",
+    keywords: ["system design", "distributed systems", "scalability", "high availability", "low-level design", "lld", "hld", "object-oriented design"],
+    topics: [{ track: "dsa", prefixes: ["algo-sd-"] }],
+  },
+  {
     id: "python-core",
     label: "Core Python",
     keywords: ["python", "python3", "pythonic"],
@@ -117,15 +162,21 @@ export const JD_AREAS: JdArea[] = [
   {
     id: "dsa",
     label: "Data structures and algorithms",
-    keywords: ["data structures", "algorithms", "algorithmic", "dsa", "leetcode", "problem solving", "problem-solving", "big o", "big-o", "time complexity", "competitive programming"],
-    topics: [{ track: "python", prefixes: ["ds-complexity", "std-collections", "std-heapq-bisect", "fn-recursion", "cr-builtins", "cr-patterns", "cr-bitwise"] }],
+    keywords: ["data structures", "algorithms", "algorithmic", "dsa", "leetcode", "problem solving", "problem-solving", "big o", "big-o", "time complexity"],
+    topics: [
+      { track: "dsa", prefixes: ["algo-"] },
+      { track: "python", prefixes: ["ds-complexity", "std-collections", "std-heapq-bisect", "fn-recursion", "cr-builtins", "cr-patterns", "cr-bitwise"] },
+    ],
     skills: DSA_SKILLS,
   },
   {
     id: "coding-interviews",
     label: "Coding interviews",
     keywords: ["coding interview", "coding interviews", "coding round", "coding rounds", "technical interview", "technical interviews", "live coding", "whiteboard", "pair programming"],
-    topics: [{ track: "python", prefixes: ["cr-"] }],
+    topics: [
+      { track: "dsa", prefixes: ["algo-iv-", "algo-start-"] },
+      { track: "python", prefixes: ["cr-"] },
+    ],
   },
   {
     id: "databases",
@@ -283,8 +334,7 @@ export const JD_UNTAUGHT: JdUntaught[] = [
   { id: "git", label: "Git and version control", keywords: ["git", "github", "gitlab", "bitbucket", "version control"] },
   { id: "linux", label: "Linux and the shell", keywords: ["linux", "unix", "bash", "shell scripting"] },
   { id: "frontend", label: "Front-end web", keywords: ["javascript", "typescript", "react", "html", "css", "node.js", "nodejs", "next.js"] },
-  { id: "other-languages", label: "Other languages", keywords: ["java", "c++", "c#", "golang", "rust", "scala", "kotlin"] },
-  { id: "system-design", label: "System design", keywords: ["system design", "distributed systems", "scalability", "high availability"] },
+  { id: "other-languages", label: "Other languages", keywords: ["c#", "golang", "rust", "scala", "kotlin"] },
   { id: "bi", label: "BI and spreadsheets", keywords: ["tableau", "power bi", "powerbi", "excel", "looker"] },
 ];
 

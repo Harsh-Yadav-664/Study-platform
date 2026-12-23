@@ -130,9 +130,22 @@ export interface AccountData {
   plans: { key: string; title: string; daysLeft: number; href: string }[];
 }
 
+export interface HabitData {
+  streak: { current: number; best: number; freezes: number; alive: boolean; doneToday: boolean };
+  certificates: { id: string; track: string; band: string; issued: string }[];
+  lastTest: { id: string; kind: string; track: string; pct: number; date: string } | null;
+}
+
+export interface ReadinessData {
+  roles: { id: string; title: string; score: number }[];
+  best: { title: string; score: number; boost: { title: string; href: string } | null } | null;
+}
+
 export interface PanelDataMap {
   summary: SummaryData;
   "next-steps": NextStepsData;
+  habit: HabitData;
+  readiness: ReadinessData;
   activity: ActivityPanelData;
   revise: ReviseData;
   strengths: StrengthsData;

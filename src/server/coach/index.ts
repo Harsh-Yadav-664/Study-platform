@@ -1,10 +1,10 @@
 import { and, eq, gte, ne, sql } from "drizzle-orm";
 import type { Item } from "@/content/schema";
 import { askFor, mistakeLabelFor } from "@/lib/diagnosis";
-import { ERROR_MEANINGS } from "@/lib/errors";
+import { errorMeanings } from "@/lib/errors";
 import { getDb } from "@/server/db";
 import { coachMessages } from "@/server/db/schema";
-import { SOCRATIC_SYSTEM_PROMPT } from "./prompts";
+import { coachSystemPrompt } from "./prompts";
 import { estimateCostUsd, isLlmConfigured as llmConfigured, llmComplete, type LlmArgs, type LlmResult } from "./llm";
 
 export interface CoachInput {
@@ -19,6 +19,8 @@ export interface CoachInput {
   hintsSeen: number;
   /** Who asks. Needed for the daily AI limit; without it the built-in coach answers. */
   userId?: string;
+  /** The learner's interface language; Hindi learners get Hindi replies. */
+  lang?: "en" | "hi";
 }
 
 export interface CoachReply {
@@ -64,37 +66,66 @@ export async function aiRepliesToday(userId: string, now = new Date()): Promise<
   return Number(row?.n ?? 0);
 }
 
+/** Words of the built-in coach, per language. */
+const BUILT_IN = {
+  en: {
+    wantsAnswer: "I'll keep to hints, because solving it yourself is what sticks. If you'd rather see it, \"Show the answer\" above is there. Your call.",
+    onLine: (n: number) => ` on line ${n}`,
+    readError: "Read the last line of the error: it names what went wrong.",
+    failing: (name: string) => `Your code runs, but "${name}" fails. Take that case's input and walk through your code line by line on paper. Where does it go a different way than you expect?`,
+    lookAt: (n: number) => `Look at line ${n}. `,
+    repeat: (tag: string) => `This is the "${tag}" trap again. It's come up before, so it's worth slowing down here.`,
+    question: (q: string) => `Question for you: ${q}`,
+    start: "Say in one sentence what the code should do with the first example. Then check if each line moves toward that.",
+  },
+  hi: {
+    wantsAnswer: "मैं hints तक ही रहूँगा, क्योंकि खुद solve करने से ही बात याद रहती है। अगर आप answer देखना चाहें, तो ऊपर \"Show the answer\" है। फ़ैसला आपका।",
+    onLine: (n: number) => `, line ${n} पर`,
+    readError: "Error की आख़िरी line पढ़ें: उसमें लिखा होता है कि क्या गलत हुआ।",
+    failing: (name: string) => `आपका code चलता है, पर "${name}" fail हो रहा है। उस case का input लेकर अपना code काग़ज़ पर line by line चलाएँ। कहाँ वह आपकी सोच से अलग रास्ता लेता है?`,
+    lookAt: (n: number) => `Line ${n} देखें। `,
+    repeat: (tag: string) => `यह फिर से "${tag}" वाली गलती है। यह पहले भी हो चुकी है, इसलिए यहाँ थोड़ा रुककर सोचना अच्छा रहेगा।`,
+    question: (q: string) => `आपके लिए सवाल: ${q}`,
+    start: "एक sentence में बताइए कि पहले example के साथ code को क्या करना चाहिए। फिर देखें कि हर line उस तरफ़ बढ़ती है या नहीं।",
+  },
+};
+
+/** Hindi, Hinglish or Devanagari in the learner's question. */
+export function writesHindi(text: string): boolean {
+  return /[\u0900-\u097f]/.test(text) || /\b(kya|kaise|kyun|kyu|nahi|nahin|hai|hain|batao|samajh|mujhe|kar|karna|hota)\b/i.test(text);
+}
+
 /** The built-in coach: no AI key needed. Socratic, never gives the answer. */
 export function builtInCoach(input: CoachInput): CoachReply {
+  const lang = input.lang === "hi" || writesHindi(input.question) ? "hi" : "en";
+  const w = BUILT_IN[lang];
   const parts: string[] = [];
   const q = input.question.toLowerCase();
-  const wantsAnswer = /\b(answer|solution|solve it|full code|just tell|write it)\b/.test(q);
+  const wantsAnswer = /\b(answer|solution|solve it|full code|just tell|write it|bata do|batao|likh do)\b|जवाब|उत्तर|हल/.test(q);
 
-  if (wantsAnswer) {
-    parts.push("I'll keep to hints, because solving it yourself is what sticks. If you'd rather see it, \"Show the answer\" above is there. Your call.");
-  }
+  if (wantsAnswer) parts.push(w.wantsAnswer);
   if (input.lastError) {
-    const meaning = ERROR_MEANINGS[input.lastError.type];
-    const where = input.lastError.line ? ` on line ${input.lastError.line}` : "";
-    parts.push(`${input.lastError.type}${where}. ${meaning ?? "Read the last line of the error: it names what went wrong."}`);
+    const meaning = errorMeanings(lang)[input.lastError.type];
+    const where = input.lastError.line ? w.onLine(input.lastError.line) : "";
+    parts.push(`${input.lastError.type}${where}. ${meaning ?? w.readError}`);
   } else if (input.failedTests && input.failedTests.length > 0) {
-    parts.push(`Your code runs, but "${input.failedTests[0]}" fails. Take that case's input and walk through your code line by line on paper. Where does it go a different way than you expect?`);
+    parts.push(w.failing(input.failedTests[0]));
   }
-  const spotted = (input.diagnosis ?? []).map((d) => ({ d, ask: askFor(d.tag, d.detail) })).find((x) => x.ask);
+  const spotted = (input.diagnosis ?? []).map((d) => ({ d, ask: askFor(d.tag, d.detail, lang) })).find((x) => x.ask);
   if (spotted) {
-    const where = spotted.d.line ? `Look at line ${spotted.d.line}. ` : "";
+    const where = spotted.d.line ? w.lookAt(spotted.d.line) : "";
     parts.push(`${where}${spotted.ask}`);
   }
   const repeat = input.mistakeTags.find((t) => t === input.item.mistakeTag);
-  if (repeat) parts.push(`This is the "${repeat.replace(/-/g, " ")}" trap again. It's come up before, so it's worth slowing down here.`);
+  if (repeat) parts.push(w.repeat(lang === "hi" ? mistakeLabelFor(repeat, "hi") : repeat.replace(/-/g, " ")));
 
   const hints = input.item.hints;
   if (hints) {
     const next = hints[Math.min(input.hintsSeen, 1)];
-    parts.push(`Question for you: ${hints[0]}`);
+    parts.push(w.question(hints[0]));
     if (input.hintsSeen >= 1 && next !== hints[0]) parts.push(next);
   } else if (parts.length === 0) {
-    parts.push("Say in one sentence what the code should do with the first example. Then check if each line moves toward that.");
+    parts.push(w.start);
   }
   return { text: parts.join("\n\n"), source: "built-in", model: "built-in" };
 }
@@ -132,7 +163,10 @@ export interface CoachDeps {
   limit?: number;
 }
 
-const LIMIT_NOTE = "You've used today's AI coach replies, so the built-in coach is answering. More tomorrow.";
+const LIMIT_NOTE = {
+  en: "You've used today's AI coach replies, so the built-in coach is answering. More tomorrow.",
+  hi: "आज के AI coach replies खत्म हो गए, इसलिए अभी built-in coach जवाब दे रहा है। कल फिर मिलेंगे।",
+};
 
 /**
  * The coach. Uses the configured AI model when there is one, the learner is under the daily limit
@@ -153,11 +187,11 @@ export async function askCoach(input: CoachInput, deps: CoachDeps = {}): Promise
   }
   if (used >= limit) {
     const fallback = builtInCoach(input);
-    return { ...fallback, text: `${LIMIT_NOTE}\n\n${fallback.text}` };
+    return { ...fallback, text: `${LIMIT_NOTE[input.lang === "hi" ? "hi" : "en"]}\n\n${fallback.text}` };
   }
 
   const reply = await (deps.complete ?? llmComplete)({
-    system: SOCRATIC_SYSTEM_PROMPT,
+    system: coachSystemPrompt(input.lang === "hi" ? "hi" : "en"),
     prompt: buildContext(input),
     maxTokens: 350,
     temperature: 0.4,

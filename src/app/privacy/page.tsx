@@ -22,6 +22,7 @@ const SECTIONS: LegalSection[] = [
       "Your account: your email, your name if you give one, and a scrambled copy of your password (we can't read it). If you sign in with Google, we get your name, email and profile picture from Google. If you start without an account, we make a guest account with no email.",
       "Your learning: which topics you've studied, your answers and code on exercises and checks, your scores, mistakes and review schedule, and your study plans. We need this to fit lessons to you.",
       "Coach messages: what you ask the coach and its replies, with the model name and how many tokens it used, so we can keep costs in check.",
+      "Daily challenge, timed tests and certificates: your daily streak, your answers and scores on timed tests, and the certificates you earn. A certificate's verify page is public to anyone with its link and shows only the name on your account, the subject, the result band and the date.",
       "Job ads you paste into the job plan are read once to match skills and are never stored or sent to an AI.",
       "Server logs: your IP address and browser details may appear in our host's logs for security and debugging.",
     ],
