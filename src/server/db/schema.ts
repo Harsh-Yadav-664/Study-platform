@@ -144,6 +144,15 @@ export const enrollments = pgTable("enrollments", {
   targetDate: timestamp("target_date"),
 });
 
+/** Small per-learner choices that aren't tied to a skill path, e.g. the subject they're focused on. */
+export const learnerPrefs = pgTable("learner_prefs", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  focusTrack: text("focus_track"),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
 export const attempts = pgTable("attempts", {
   id: text("id").primaryKey(),
   userId: text("user_id")

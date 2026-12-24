@@ -5,6 +5,7 @@ import { judgeMode } from "@/server/judge";
 import { isLlmConfigured } from "@/server/coach";
 import { buildTodayPlan, pickCheckItems } from "@/server/learner/plan";
 import * as store from "@/server/learner/store";
+import { focusTrack } from "@/server/tracks";
 import type { MasteryStatus } from "@/types/learning";
 import { allTopics } from "@/content/roadmap";
 import { getTrack, trackForPath } from "@/content/tracks";
@@ -43,17 +44,18 @@ export interface ShellView {
 }
 
 export async function getShellView(user: { id: string; name: string; isAnonymous?: boolean | null }): Promise<ShellView> {
-  const [solo, due, enrollment] = await Promise.all([
+  const [solo, due, enrollment, focus] = await Promise.all([
     store.soloStats(user.id),
     store.dueReviewSkills(user.id),
     store.getEnrollment(user.id),
+    focusTrack(user.id),
   ]);
   return {
     solvedAlone: solo.solvedAlone,
     soloAttempted: solo.attempted,
     dueCount: due.length,
     pathTitle: enrollment ? getPath(enrollment.pathId)?.title ?? "" : "",
-    focusTrackTitle: getTrack(trackForPath(enrollment?.pathId)).title,
+    focusTrackTitle: getTrack(focus).title,
     isGuest: Boolean(user.isAnonymous),
     name: user.name,
   };

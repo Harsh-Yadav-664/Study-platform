@@ -1,10 +1,10 @@
 /** Every word on the home page, in English and Hindi. `{name}` slots are filled with fill(). */
 const en = {
-  kicker: "Python, from zero to interview-ready",
-  h1a: "Every Python topic.",
+  kicker: "Python · AI and ML · DSA · C++ · Java · Competitive coding",
+  h1a: "Six subjects, zero to interview.",
   h1b: "Fitted to you, or all of it.",
-  lead: "Open the full roadmap right now, or take a 5-minute check and skip what you already know. Then size it to three days or three months.",
-  openPy: "Open the Python roadmap",
+  lead: "Every topic in order, in English or Hindi. Open any roadmap right now, or take a 5-minute check and skip what you already know. Then size it to three days or three months.",
+  openPy: "Choose a subject",
   findLevel: "Find my level in 5 min",
   noTest: "No test needed to look around. No account, nothing to install.",
   orJob: "Or plan from a job ad",
@@ -48,7 +48,7 @@ const en = {
   moreGo: "Try it",
 
   counts:
-    "{topics} Python topics · {cards} interview questions · {twists} rewordings · {checks} quick checks · {diagrams} diagrams · {videos} video clips",
+    "{topics} topics in 6 subjects · {cards} interview questions · {twists} rewordings · {checks} quick checks · {diagrams} diagrams · {videos} videos",
   f1label: "The full roadmap",
   f1a: "See everything.",
   f1b: "No test first.",
@@ -203,23 +203,25 @@ const en = {
   everyA: "Everything Python,",
   everyB: "in one place.",
   openAll: "Open all {n} topics →",
-  pyFirstA: "Python first.",
-  pyFirstB: "More on the way.",
+  pyFirstA: "Pick a subject.",
+  pyFirstB: "Every one is complete.",
   tPy: "Python",
-  complete: "Complete",
+  complete: "Open",
   tPyBody:
     "{n} topics from zero through internals, coding rounds and real projects, plus hands-on lessons and an interview room.",
   tMl: "AI and ML",
-  growing: "Growing",
+  growing: "Open",
   tMlBody:
     "{n} topics: maths, NumPy, pandas, models, deep learning and LLM apps.",
   tDsa: "DSA",
-  practiceReady: "Practice ready",
+  practiceReady: "Open",
   tDsaBody:
-    "Hands-on lessons on the patterns behind most coding rounds, and a roadmap with code in Python, C++ and Java: {n} topics so far.",
-  beingWritten: "Being written",
-  tNewBody: "{blurb} {n} topics so far, more every week.",
+    "{n} topics on every pattern coding rounds ask, with code in Python, C++ and Java, plus hands-on lessons.",
+  beingWritten: "Open",
+  tNewBody: "{blurb} {n} topics.",
   beforeStart: "Before you start",
+  topicsN: "{n} topics",
+  openIt: "Open the roadmap →",
   lookA: "Look around first,",
   lookB: "or find your level now.",
   faq: [
@@ -253,11 +255,11 @@ const en = {
 export type HomeCopy = typeof en;
 
 const hi: HomeCopy = {
-  kicker: "Python, बिल्कुल शुरू से interview-ready तक",
-  h1a: "Python का हर topic।",
+  kicker: "Python · AI और ML · DSA · C++ · Java · Competitive coding",
+  h1a: "छह subjects, शुरू से interview तक।",
   h1b: "आपके हिसाब से, या पूरा का पूरा।",
-  lead: "अभी पूरा roadmap खोलें, या 5 मिनट का check देकर वह छोड़ दें जो आपको पहले से आता है। फिर उसे तीन दिन या तीन महीने में फ़िट करें।",
-  openPy: "Python roadmap खोलें",
+  lead: "हर topic सही क्रम में, हिंदी या English में। कोई भी roadmap अभी खोलें, या 5 मिनट का check देकर वह छोड़ दें जो आपको पहले से आता है। फिर उसे तीन दिन या तीन महीने में फ़िट करें।",
+  openPy: "Subject चुनें",
   findLevel: "5 मिनट में अपना level जानें",
   noTest: "घूमकर देखने के लिए कोई test नहीं। न account, न कुछ install करना।",
   orJob: "या job ad से plan बनाएँ",
@@ -301,7 +303,7 @@ const hi: HomeCopy = {
   moreGo: "आज़माएँ",
 
   counts:
-    "{topics} Python topics · {cards} interview सवाल · {twists} नए रूप · {checks} quick checks · {diagrams} diagrams · {videos} video clips",
+    "6 subjects में {topics} topics · {cards} interview सवाल · {twists} नए रूप · {checks} quick checks · {diagrams} diagrams · {videos} videos",
   f1label: "पूरा roadmap",
   f1a: "सब कुछ देखें।",
   f1b: "पहले कोई test नहीं।",
@@ -460,23 +462,25 @@ const hi: HomeCopy = {
   everyA: "Python का सब कुछ,",
   everyB: "एक ही जगह।",
   openAll: "सारे {n} topics खोलें →",
-  pyFirstA: "पहले Python।",
-  pyFirstB: "और भी आ रहा है।",
+  pyFirstA: "Subject चुनें।",
+  pyFirstB: "हर एक पूरा है।",
   tPy: "Python",
-  complete: "पूरा",
+  complete: "खुला",
   tPyBody:
     "शुरू से internals, coding rounds और असली projects तक {n} topics, साथ में हाथ से करने वाले lessons और एक interview room।",
   tMl: "AI और ML",
-  growing: "बढ़ रहा है",
+  growing: "खुला",
   tMlBody:
     "{n} topics: maths, NumPy, pandas, models, deep learning और LLM apps।",
   tDsa: "DSA",
-  practiceReady: "Practice तैयार",
+  practiceReady: "खुला",
   tDsaBody:
-    "ज़्यादातर coding rounds के पीछे के patterns पर हाथ से करने वाले lessons, और Python, C++ व Java code वाला roadmap: अभी तक {n} topics।",
-  beingWritten: "लिखा जा रहा है",
-  tNewBody: "{blurb} अभी तक {n} topics, हर हफ़्ते और।",
+    "Coding rounds में पूछे जाने वाले हर pattern पर {n} topics, Python, C++ और Java code के साथ, और हाथ से करने वाले lessons।",
+  beingWritten: "खुला",
+  tNewBody: "{blurb} {n} topics।",
   beforeStart: "शुरू करने से पहले",
+  topicsN: "{n} topics",
+  openIt: "Roadmap खोलें →",
   lookA: "पहले घूमकर देखें,",
   lookB: "या अभी अपना level जानें।",
   faq: [

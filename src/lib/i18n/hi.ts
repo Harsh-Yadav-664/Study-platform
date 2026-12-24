@@ -35,6 +35,8 @@ export const hi: Record<DictKey, string> = {
   /* ---------- public site header and footer ---------- */
   "site.nav": "Site",
   "site.roadmap": "Roadmap",
+  "site.subjects": "Subjects",
+  "site.trackSyllabus": "{track} syllabus",
   "site.plans": "Plan",
   "site.howYouLearn": "कैसे सीखेंगे",
   "site.syllabus": "Syllabus",
@@ -353,7 +355,7 @@ export const hi: Record<DictKey, string> = {
   "start.sessionError": "Session शुरू नहीं हो सका। क्या server अपने database के साथ चल रहा है?",
   "start.jobFirst": "पहले दो छोटे सवाल, फिर आप job ad paste करें। इन्हीं से आपका plan तय होगा।",
   "start.lookTitle": "पहले बस देखना चाहते हैं?",
-  "start.lookBody": "पूरा Python roadmap अभी खोलें। न check, न सवाल। बाद में इसे अपने हिसाब से सेट कर सकते हैं।",
+  "start.lookBody": "किसी भी subject का पूरा roadmap अभी खोलें। न check, न सवाल। बाद में इसे अपने हिसाब से सेट कर सकते हैं।",
   "start.lookButton": "पूरा roadmap खोलें →",
   "start.step1": "स्टेप 1 / 2",
   "start.goalHeading": "आप",

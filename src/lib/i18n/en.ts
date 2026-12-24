@@ -34,6 +34,8 @@ export const en = {
   /* ---------- public site header and footer ---------- */
   "site.nav": "Site",
   "site.roadmap": "Roadmap",
+  "site.subjects": "Subjects",
+  "site.trackSyllabus": "{track} syllabus",
   "site.plans": "Plans",
   "site.howYouLearn": "How you learn",
   "site.syllabus": "Syllabus",
@@ -352,7 +354,7 @@ export const en = {
   "start.sessionError": "Couldn't start a session. Is the server running with its database?",
   "start.jobFirst": "Two quick questions first, then you paste the job ad. The answers size your plan.",
   "start.lookTitle": "Just want to look around first?",
-  "start.lookBody": "Open the full Python roadmap now. No check, no questions. You can fit it to you later.",
+  "start.lookBody": "Open any subject's full roadmap now. No check, no questions. You can fit it to you later.",
   "start.lookButton": "Open the full roadmap →",
   "start.step1": "Step 1 of 2",
   "start.goalHeading": "What do you want to",

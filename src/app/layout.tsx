@@ -19,14 +19,14 @@ import { getLang } from "@/lib/i18n/server";
 
 const META = {
   en: {
-    title: "LogicForge: Python that fits you and your time",
+    title: "LogicForge: coding, from zero to interview, fitted to you",
     description:
-      "Python from zero to interview level and beyond, fitted to what you know and the time you have. Find your gaps in 5 minutes, skip what you know, and prove the rest alone.",
+      "Python, AI and ML, DSA, C++, Java and competitive coding, from zero to interview level, in English or Hindi. Fitted to what you know and the time you have: find your gaps in 5 minutes, skip what you know, and prove the rest alone.",
   },
   hi: {
-    title: "LogicForge: आपके हिसाब से और आपके समय में Python",
+    title: "LogicForge: coding, शुरू से interview तक, आपके हिसाब से",
     description:
-      "Python शून्य से interview level और उससे आगे, हिंदी में, आपकी जानकारी और आपके समय के हिसाब से। 5 मिनट में अपनी कमियाँ पहचानें, जो आता है उसे छोड़ें, और बाकी खुद हल करके साबित करें।",
+      "Python, AI और ML, DSA, C++, Java और competitive coding, शुरू से interview level तक, हिंदी या English में, आपकी जानकारी और आपके समय के हिसाब से। 5 मिनट में अपनी कमियाँ पहचानें, जो आता है उसे छोड़ें, और बाकी खुद हल करके साबित करें।",
   },
 } as const;
 

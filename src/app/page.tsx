@@ -3,7 +3,7 @@ import { GuessDemo } from "@/components/home/GuessDemo";
 import { SiteFooter, SiteHeader } from "@/components/home/SiteHeader";
 import { OpenRoadmap } from "@/components/OpenRoadmap";
 import { hasRoadmap, roadmapTotals, stages } from "@/content/roadmap";
-import { getTrack } from "@/content/tracks";
+import { getTrack, TRACK_IDS } from "@/content/tracks";
 import { getServerSession } from "@/server/auth";
 import { inLang } from "@/lib/i18n/server";
 import { contentLang } from "@/content/i18n/lang";
@@ -19,7 +19,8 @@ async function LandingBody() {
   const signedIn = Boolean(session);
   const c = homeCopy(contentLang());
   const py = roadmapTotals("python");
-  const ml = roadmapTotals("ai-ml");
+  const all = roadmapTotals();
+  const lang = contentLang();
   const pyStages = stages("python");
   const check = signedIn ? "/check" : "/start";
   const startJob = signedIn ? "/plan/job" : "/start?next=/plan/job";
@@ -65,9 +66,9 @@ async function LandingBody() {
             {c.lead}
           </p>
           <div className="mt-8 grid sm:grid-cols-[auto_auto] gap-3 sm:gap-4 justify-start" style={i(3)}>
-            <OpenRoadmap signedIn={signedIn} className="btn text-[18px] px-7 py-3.5 text-center">
+            <a href="#subjects" className="btn text-[18px] px-7 py-3.5 text-center">
               {c.openPy}
-            </OpenRoadmap>
+            </a>
             <Link href={check} className="btn btn-paper text-[18px] px-7 py-3.5 text-center">
               {c.findLevel}
             </Link>
@@ -80,6 +81,37 @@ async function LandingBody() {
           </p>
         </div>
         <GuessDemo />
+      </section>
+
+      {/* ---------- subjects: every track, one click away ---------- */}
+      <section id="subjects" className="mx-auto max-w-[1200px] px-5 md:px-8 pb-14 scroll-mt-16">
+        <h2 className="display text-[30px] md:text-[40px]">
+          {c.pyFirstA} <em>{c.pyFirstB}</em>
+        </h2>
+        <div className="mt-6 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {TRACK_IDS.filter((id) => hasRoadmap(id)).map((id) => {
+            const tr = getTrack(id);
+            const body =
+              id === "python" ? fill(c.tPyBody, { n: roadmapTotals(id).topics })
+              : id === "ai-ml" ? fill(c.tMlBody, { n: roadmapTotals(id).topics })
+              : id === "dsa" ? fill(c.tDsaBody, { n: roadmapTotals(id).topics })
+              : lang === "hi" ? tr.hi.blurb : tr.blurb;
+            return (
+              <div key={id} className="sheet p-5 flex flex-col">
+                <div className="flex items-baseline justify-between gap-3">
+                  <h3 className="display text-[24px]">{lang === "hi" ? tr.hi.title : tr.title}</h3>
+                  <span className="font-mono text-[13px] text-ink-3 whitespace-nowrap">
+                    {fill(c.topicsN, { n: roadmapTotals(id).topics })}
+                  </span>
+                </div>
+                <p className="mt-2 text-[15.5px] text-ink-2 flex-1">{body}</p>
+                <OpenRoadmap signedIn={signedIn} track={id} className="btn btn-paper mt-4 self-start text-[15.5px] px-4 py-2">
+                  {c.openIt}
+                </OpenRoadmap>
+              </div>
+            );
+          })}
+        </div>
       </section>
 
       {/* ---------- what you get: one glance at every feature ---------- */}
@@ -104,7 +136,7 @@ async function LandingBody() {
             ))}
           </div>
           <p className="mt-7 font-mono text-[14.5px] text-paper/75">
-            {fill(c.counts, { topics: py.topics, cards: py.cards, twists: py.twists, checks: py.checks, diagrams: py.diagrams, videos: py.videos })}
+            {fill(c.counts, { topics: all.topics, cards: all.cards, twists: all.twists, checks: all.checks, diagrams: all.diagrams, videos: all.videos })}
           </p>
         </div>
       </section>
@@ -485,50 +517,6 @@ async function LandingBody() {
         </div>
       </section>
 
-      {/* ---------- tracks ---------- */}
-      <section className="mx-auto max-w-[1200px] px-5 md:px-8 py-16 md:py-20">
-        <h2 className="display text-[34px] md:text-[46px]">
-          {c.pyFirstA} <em>{c.pyFirstB}</em>
-        </h2>
-        <div className="mt-10 grid md:grid-cols-3 gap-5">
-          <TrackCard
-            title={c.tPy}
-            state={c.complete}
-            done
-            body={fill(c.tPyBody, { n: py.topics })}
-            href="/syllabus"
-          />
-          <TrackCard
-            title={c.tMl}
-            state={c.growing}
-            body={fill(c.tMlBody, { n: ml.topics })}
-            href="/syllabus?track=ai-ml"
-          />
-          <TrackCard
-            title={c.tDsa}
-            state={c.practiceReady}
-            body={fill(c.tDsaBody, { n: roadmapTotals("dsa").topics })}
-            href={hasRoadmap("dsa") ? "/syllabus?track=dsa" : practice}
-          />
-        </div>
-        <div className="mt-5 grid md:grid-cols-3 gap-5">
-          {(["cpp", "java", "cp"] as const)
-            .filter((id) => hasRoadmap(id))
-            .map((id) => {
-              const tr = getTrack(id);
-              return (
-                <TrackCard
-                  key={id}
-                  title={tr.title}
-                  state={c.beingWritten}
-                  body={fill(c.tNewBody, { blurb: tr.blurb, n: roadmapTotals(id).topics })}
-                  href={`/syllabus?track=${id}`}
-                />
-              );
-            })}
-        </div>
-      </section>
-
       {/* ---------- FAQ ---------- */}
       <section id="faq" className="border-t-[1.5px] border-ink bg-paper-3 scroll-mt-16">
         <div className="mx-auto max-w-[900px] px-5 md:px-8 py-16 md:py-20">
@@ -551,9 +539,9 @@ async function LandingBody() {
             {c.lookA} <em>{c.lookB}</em>
           </p>
           <div className="mt-7 flex flex-col sm:flex-row gap-3 sm:gap-4">
-            <OpenRoadmap signedIn={signedIn} className="btn text-[17px] px-6 py-3 text-center">
+            <a href="#subjects" className="btn text-[17px] px-6 py-3 text-center">
               {c.openPy}
-            </OpenRoadmap>
+            </a>
             <Link href={check} className="btn btn-paper text-[17px] px-6 py-3 text-center">
               {c.findLevel}
             </Link>
@@ -615,20 +603,6 @@ function Feature({
         <div className={flip ? "lg:order-1" : ""}>{visual}</div>
       </div>
     </section>
-  );
-}
-
-function TrackCard({ title, state, body, href, done }: { title: string; state: string; body: string; href: string; done?: boolean }) {
-  return (
-    <Link href={href} className="sheet p-6 lift block">
-      <div className="flex items-center justify-between gap-3">
-        <h3 className="display text-[26px]">{title}</h3>
-        <span className={`font-mono text-[13px] px-2 py-0.5 border border-ink ${done ? "bg-moss-soft" : "bg-paper-3"}`}>
-          {state}
-        </span>
-      </div>
-      <p className="mt-3 text-[16.5px] text-ink-2">{body}</p>
-    </Link>
   );
 }
 

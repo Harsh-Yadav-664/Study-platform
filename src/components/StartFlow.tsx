@@ -11,6 +11,16 @@ import { tf } from "@/lib/i18n";
 import { useLang, useT } from "@/lib/i18n/client";
 import type { DictKey } from "@/lib/i18n";
 
+/** Every subject's roadmap opens in one click, no check needed. */
+const SUBJECTS: [string, string, string][] = [
+  ["python", "Python", "Python"],
+  ["ai-ml", "AI and ML", "AI और ML"],
+  ["dsa", "DSA", "DSA"],
+  ["cpp", "C++", "C++"],
+  ["java", "Java", "Java"],
+  ["cp", "Competitive coding", "Competitive coding"],
+];
+
 const NEXT_LABEL: Partial<Record<string, DictKey>> = {
   "/check": "start.next.check",
   "/plan/job": "start.next.job",
@@ -69,14 +79,16 @@ export function StartFlow({
         </p>
       )}
       {!hasSession && next !== "/plan/job" && (
-        <div className="mb-10 sheet p-5 md:p-6 flex flex-col sm:flex-row sm:items-center gap-4">
-          <div className="flex-1">
-            <p className="display text-[23px] md:text-[26px]">{t("start.lookTitle")}</p>
-            <p className="mt-1 text-[15.5px] text-ink-2">{t("start.lookBody")}</p>
+        <div className="mb-10 sheet p-5 md:p-6">
+          <p className="display text-[23px] md:text-[26px]">{t("start.lookTitle")}</p>
+          <p className="mt-1 text-[15.5px] text-ink-2">{t("start.lookBody")}</p>
+          <div className="mt-4 flex flex-wrap gap-2.5">
+            {SUBJECTS.map(([id, en, hi]) => (
+              <OpenRoadmap key={id} signedIn={hasSession} track={id} className="btn btn-paper text-[15.5px] px-4 py-2 whitespace-nowrap">
+                {lang === "hi" ? hi : en} →
+              </OpenRoadmap>
+            ))}
           </div>
-          <OpenRoadmap signedIn={hasSession} className="btn btn-paper text-[16.5px] px-5 py-2.5 whitespace-nowrap">
-            {t("start.lookButton")}
-          </OpenRoadmap>
         </div>
       )}
       {hasSession && next !== "/plan/job" && (

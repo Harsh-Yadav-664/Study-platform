@@ -4,9 +4,13 @@ import { allTracks, getTrack, isTrackId, trackForPath, type TrackId } from "@/co
 import * as rs from "@/server/learner/roadmapStore";
 import * as store from "@/server/learner/store";
 
-/** The subject the learner is focused on, from the path they're enrolled in. */
+/**
+ * The subject the learner is focused on: the one they picked (any track, roadmap-only ones too),
+ * else the track of the path they're enrolled in.
+ */
 export async function focusTrack(userId: string): Promise<TrackId> {
-  const e = await store.getEnrollment(userId);
+  const [pref, e] = await Promise.all([store.getFocusPref(userId), store.getEnrollment(userId)]);
+  if (pref && isTrackId(pref) && (hasRoadmap(pref) || getTrack(pref).paths.length > 0)) return pref;
   return trackForPath(e?.pathId);
 }
 
@@ -30,13 +34,12 @@ export interface TrackCard {
 }
 
 export async function getTracksView(userId: string): Promise<{ focus: TrackId; tracks: TrackCard[] }> {
-  const [enrollment, progress, mastery, plans] = await Promise.all([
-    store.getEnrollment(userId),
+  const [focus, progress, mastery, plans] = await Promise.all([
+    focusTrack(userId),
     rs.getTopicProgress(userId),
     store.getMasteryMap(userId),
     rs.getStudyPlans(userId),
   ]);
-  const focus = trackForPath(enrollment?.pathId);
   return {
     focus,
     tracks: liveTracks().map((t) => {
@@ -48,7 +51,7 @@ export async function getTracksView(userId: string): Promise<{ focus: TrackId; t
         title: t.title,
         blurb: t.blurb,
         focused: t.id === focus,
-        canFocus: t.paths.length > 0,
+        canFocus: true,
         planned: t.planned && topics.length < t.planned ? t.planned : null,
         roadmap: hasRoadmap(t.id) ? { done: topics.filter((x) => progress.get(x.id)?.completedAt).length, total: topics.length } : null,
         skills: { proven: skills.filter((s) => mastery[s.id]?.status === "known").length, total: skills.length },
