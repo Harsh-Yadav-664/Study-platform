@@ -7,7 +7,7 @@ import { RoadmapSwitch } from "@/components/FeatureLinks";
 import { requirePageUser } from "@/server/page-auth";
 import { getMasteryMap } from "@/server/learner/store";
 import { TrackSwitch } from "@/components/roadmap/TrackSwitch";
-import { getStudyView, type TopicRow } from "@/server/roadmap";
+import { getStudyView, trackHindiShare, type TopicRow } from "@/server/roadmap";
 import { GOALS } from "@/server/learner/studyPlan";
 import { roadmapTrack, roadmapTrackTabs } from "@/server/tracks";
 import { inLang } from "@/lib/i18n/server";
@@ -54,6 +54,9 @@ async function RoadmapPageBody({ searchParams }: { searchParams: Promise<{ view?
       </p>
       <PageIntro page="roadmap" className="mt-5" />
       <TrackSwitch base="/roadmap" tabs={roadmapTrackTabs()} current={track} />
+      {lang === "hi" && trackHindiShare(track) < 0.5 && (
+        <p className="mt-5 max-w-[70ch] text-[15px] text-ink-2 border-l-2 border-red pl-3">{T("rm.notHindiYet")}</p>
+      )}
 
       <div className="mt-7 max-w-[760px]">
         <RoadmapSwitch current={mine ? "mine" : "all"} track={track} placed={placed || Boolean(v.settings)} lang={lang} />

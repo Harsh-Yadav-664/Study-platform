@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { VideoMedia } from "@/content/roadmap/schema";
+import { useT } from "@/lib/i18n/client";
 
 function clock(s: number) {
   const m = Math.floor(s / 60);
@@ -14,6 +15,7 @@ function clock(s: number) {
  */
 export function VideoClip({ v, compact = false }: { v: VideoMedia; compact?: boolean }) {
   const [open, setOpen] = useState(false);
+  const tr = useT();
   const clip = v.start !== null || v.end !== null;
   const params = new URLSearchParams({ rel: "0", autoplay: "1", modestbranding: "1" });
   if (v.start !== null) params.set("start", String(v.start));
@@ -42,6 +44,7 @@ export function VideoClip({ v, compact = false }: { v: VideoMedia; compact?: boo
             <span className="block font-semibold leading-snug group-hover:text-red transition-colors">{v.title}</span>
             <span className="block text-[13.5px] text-ink-3 mt-0.5">
               {v.by}
+              {v.lang === "hi" && <> · {tr("video.inHindi")}</>}
               {clip && (
                 <>
                   {" "}
@@ -55,7 +58,7 @@ export function VideoClip({ v, compact = false }: { v: VideoMedia; compact?: boo
       )}
       {!compact && <p className="mt-2 text-[14.5px] text-ink-2">{v.why}</p>}
       <a href={watch} target="_blank" rel="noreferrer" className="link-quiet text-[13px] mt-1 inline-block">
-        Open on YouTube ↗
+        {tr("video.openYoutube")} ↗
       </a>
     </div>
   );

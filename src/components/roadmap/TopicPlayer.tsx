@@ -29,7 +29,10 @@ export function TopicPlayer({ t }: { t: TopicView }) {
   const checkRef = useRef<HTMLDivElement>(null);
   const toc = headings(t.deep);
   const diagrams = t.media.filter((m) => m.kind === "diagram");
-  const videos = t.media.filter((m) => m.kind === "video");
+  // Hindi learners see the Hindi-language videos first.
+  const videos = t.media
+    .filter((m) => m.kind === "video")
+    .sort((a, b) => (lang === "hi" ? Number(b.lang === "hi") - Number(a.lang === "hi") : 0));
 
   function switchTab(next: Tab) {
     setTab(next);
