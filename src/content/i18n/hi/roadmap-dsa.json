@@ -215,6 +215,10 @@
   "h": "14b8957f",
   "hi": "XOR pairs को cancel करता है; x & (x - 1) सबसे निचला 1 हटाता है; mask एक set है।"
  },
+ "algo-ads-bits.m0.why": {
+  "h": "3aba1c84",
+  "hi": "Binary numbers, shifts और masks से bits को get, set और clear करना।"
+ },
  "algo-ads-bits.q0.a": {
   "h": "0a5aaa2d",
   "hi": "सारे elements का XOR लें। बराबर values cancel हो जाती हैं (a ^ a = 0) और क्रम से फ़र्क नहीं पड़ता, इसलिए सिर्फ़ अकेली value बचती है।"
@@ -1167,6 +1171,10 @@
   "h": "29753968",
   "hi": "[5, 2, 7, 1] पर एक segment tree"
  },
+ "algo-ads-range.m1.why": {
+  "h": "2eb5b0f6",
+  "hi": "Fenwick tree किसी value को update कैसे करता है और prefix sums तेज़ कैसे रखता है।"
+ },
  "algo-ads-range.q0.a": {
   "h": "0fc3ee40",
   "hi": "जब array कभी नहीं बदलता तब prefix sum काफ़ी है: O(n) build के बाद हर range sum O(1)। जैसे ही point update queries के साथ मिलते हैं, हर update O(n) का पड़ेगा, इसलिए आप Fenwick या segment tree पर जाते हैं जहाँ दोनों O(log n) हैं।"
@@ -1498,6 +1506,10 @@
  "algo-ads-trie.m0.title": {
   "h": "477b2f95",
   "hi": "car, card, care और dog रखने वाला एक trie"
+ },
+ "algo-ads-trie.m1.why": {
+  "h": "00692ed1",
+  "hi": "Trie का परिचय: words कैसे insert होते हैं और search और prefix check कैसे काम करते हैं।"
  },
  "algo-ads-trie.q0.a": {
   "h": "eebe16fd",
@@ -3239,6 +3251,14 @@
   "h": "e640e7b3",
   "hi": "best = max(...)"
  },
+ "algo-arr-sliding-window.m1.why": {
+  "h": "e37cccfa",
+  "hi": "एक classic problem पर brute force से optimal तक variable-size sliding window बनाता है।"
+ },
+ "algo-arr-sliding-window.m2.why": {
+  "h": "18b594e7",
+  "hi": "Sliding-window problem पहचानना, और fixed और variable window का फ़र्क।"
+ },
  "algo-arr-sliding-window.q0.a": {
   "h": "02f7514d",
   "hi": "हर character के last index के साथ sliding window। जब current character पिछली बार window के अंदर ही दिखा हो, तो `left` को उसके आगे jump कराएँ। सबसे अच्छी width track करें। O(n) time, O(alphabet) space।"
@@ -4474,6 +4494,14 @@
  "algo-bs-basics.m1.title": {
   "h": "f170ed9a",
   "hi": "एक half हमेशा sorted होता है"
+ },
+ "algo-bs-basics.m2.why": {
+  "h": "b90f1a69",
+  "hi": "Bug के बिना binary search लिखने का तरीका, पहली true value ढूँढने समेत।"
+ },
+ "algo-bs-basics.m3.why": {
+  "h": "d2ee6b7d",
+  "hi": "Binary search का basic template और start, end, mid का logic।"
  },
  "algo-bs-basics.q0.a": {
   "h": "c9995922",
@@ -6510,6 +6538,14 @@
  "algo-dp-intro.m0.w5.sub": {
   "h": "c7516c3a",
   "hi": "compute हुआ"
+ },
+ "algo-dp-intro.m1.why": {
+  "h": "e95068fc",
+  "hi": "धीमे recursive solution को memoised बनाता है और बताता है कि वो तेज़ क्यों हो जाता है।"
+ },
+ "algo-dp-intro.m2.why": {
+  "h": "612559a2",
+  "hi": "DP problem कैसे पहचानें और DP recursion से कैसे निकलता है।"
  },
  "algo-dp-intro.q0.a": {
   "h": "5eb1dd71",
@@ -8831,6 +8867,14 @@
   "h": "a8caa539",
   "hi": "Edges 0–1, 0–2, 2–3 की adjacency list"
  },
+ "algo-graph-basics.m1.why": {
+  "h": "450126e3",
+  "hi": "Graph के प्रकार, और adjacency list, matrix और edge list representations।"
+ },
+ "algo-graph-basics.m2.why": {
+  "h": "f81e6774",
+  "hi": "Graph की शब्दावली और code में graph को store करना।"
+ },
  "algo-graph-basics.q0.a": {
   "h": "48003cdd",
   "hi": "लगभग हर चीज़ के लिए adjacency list: O(V + E) memory और O(V + E) में traversals। Matrix सिर्फ़ तब जब V छोटा हो (कुछ हज़ार) या graph dense हो और O(1) edge checks चाहिए हों, जैसे Floyd-Warshall में।"
@@ -11019,6 +11063,10 @@
   "h": "e25b18ab",
   "hi": "union(1, 4) roots को जोड़ता है"
  },
+ "algo-graph-union-find.m1.why": {
+  "h": "63ee88ff",
+  "hi": "Union-find क्या करता है और कहाँ काम आता है, animated examples के साथ।"
+ },
  "algo-graph-union-find.q0.a": {
   "h": "47a10a9d",
   "hi": "एक parent array जिसमें हर group एक tree है और root उसका representative है। find root तक चलता है, union दो roots को जोड़ता है। Path compression और union by size या rank के साथ हर operation amortised O(α(n)) है, यानी असल में constant।"
@@ -11654,6 +11702,14 @@
  "algo-greedy-basics.m0.title": {
   "h": "46d8736a",
   "hi": "Activity selection, end time से sorted"
+ },
+ "algo-greedy-basics.m1.why": {
+  "h": "1c3001be",
+  "hi": "Greedy method क्या है और वो हर कदम पर सबसे अच्छा choice लेकर solution कैसे बनाता है।"
+ },
+ "algo-greedy-basics.m2.why": {
+  "h": "e395c5f1",
+  "hi": "Classic greedy problems हल करता है और हर एक में लिया गया choice समझाता है।"
  },
  "algo-greedy-basics.q0.a": {
   "h": "47ba804d",
@@ -12883,6 +12939,10 @@
   "h": "201593e7",
   "hi": "Key से bucket तक"
  },
+ "algo-hash-basics.m1.why": {
+  "h": "b208fdb7",
+  "hi": "Hashing, collisions और chaining, और lookups औसतन O(1) क्यों होते हैं।"
+ },
  "algo-hash-basics.q0.a": {
   "h": "35f3621d",
   "hi": "Hash function key को सीधे एक slot पर भेज देता है, और अच्छे hash व सीमित load factor के साथ हर slot में average में constant keys होती हैं। अगर बहुत सी keys एक slot में टकराएँ, तो lookup को उन सबसे तुलना करनी पड़ती है, जो O(n) है।"
@@ -13262,6 +13322,10 @@
  "algo-hash-design.m1.w5.sub": {
   "h": "2da6e73b",
   "hi": "यहाँ तक पहुँचा ही नहीं"
+ },
+ "algo-hash-design.m2.why": {
+  "h": "a63a3efc",
+  "hi": "Hash map अंदर से कैसे काम करता है: hashing, collisions और rehashing।"
  },
  "algo-hash-design.q0.a": {
   "h": "61519214",
@@ -13919,6 +13983,10 @@
   "h": "77180f0f",
   "hi": "Min-heap, tree के रूप में और array के रूप में"
  },
+ "algo-heap-basics.m1.why": {
+  "h": "2e1f8b8d",
+  "hi": "Min-heap array में कैसे रखा जाता है और insert और remove उसका क्रम कैसे बनाए रखते हैं।"
+ },
  "algo-heap-basics.q0.a": {
   "h": "19129f1e",
   "hi": "एक complete binary tree जिसमें हर parent अपने children से ≤ (min-heap) या ≥ (max-heap) होता है। इसे array में store करते हैं: index i के children 2i+1 और 2i+2 हैं, parent (i-1)//2 है, इसलिए pointers की ज़रूरत नहीं पड़ती।"
@@ -14566,6 +14634,10 @@
  "algo-heap-patterns.m0.title": {
   "h": "b0904c5b",
   "hi": "दो heaps से running median"
+ },
+ "algo-heap-patterns.m1.why": {
+  "h": "2bd40a97",
+  "hi": "Top-k जैसे problems पहचानना और min-heap या max-heap चुनना।"
  },
  "algo-heap-patterns.q0.a": {
   "h": "a7f69a75",
@@ -15230,6 +15302,10 @@
  "algo-iv-mock.m0.title": {
   "h": "3909f7a4",
   "hi": "45 minute का एक coding round"
+ },
+ "algo-iv-mock.m1.why": {
+  "h": "61d32c9f",
+  "hi": "एक असली coding interview: सवाल साफ़ करना, सोच बोलकर बताना और solution बेहतर करना।"
  },
  "algo-iv-mock.q0.a": {
   "h": "11a8bc56",
@@ -17279,6 +17355,14 @@
   "h": "304ff7fb",
   "hi": "None"
  },
+ "algo-ll-basics.m1.why": {
+  "h": "7962ef20",
+  "hi": "Nodes से linked list कैसे बनती है और insert और delete कैसे होते हैं, code के साथ।"
+ },
+ "algo-ll-basics.m2.why": {
+  "h": "c285160f",
+  "hi": "Nodes, head और traversal का परिचय, और शुरू से linked list बनाना।"
+ },
  "algo-ll-basics.q0.a": {
   "h": "238bdd4b",
   "hi": "`prev`, `cur` और `nxt` के साथ एक बार चलें: `cur.next` save करें, `cur.next` को `prev` की तरफ़ point कराएँ, फिर दोनों को आगे बढ़ाएँ। `prev` return करें। O(n) time, O(1) space; recursive version O(n) stack लेता है।"
@@ -18903,6 +18987,14 @@
   "h": "627dce62",
   "hi": "Fast power: 3^13 mod m"
  },
+ "algo-math-number.m2.why": {
+  "h": "6ceb9de9",
+  "hi": "Picture से दिखाता है कि Euclidean algorithm GCD क्यों निकालता है।"
+ },
+ "algo-math-number.m3.why": {
+  "h": "32fb19ac",
+  "hi": "Coding rounds के लिए sieve of Eratosthenes, modular arithmetic और Euclid का algorithm।"
+ },
  "algo-math-number.q0.a": {
   "h": "cd0ac3de",
   "hi": "यह (a, b) को (b, a % b) से बदलता रहता है जब तक b 0 न हो जाए; आखिरी non-zero value GCD है। Numbers हर दो steps में कम से कम आधे हो जाते हैं, इसलिए यह O(log min(a, b)) है।"
@@ -19511,6 +19603,10 @@
   "h": "1a581f2c",
   "hi": "[1, 2, 3] के subsets का choice tree"
  },
+ "algo-rec-backtracking.m1.why": {
+  "h": "d2cd599e",
+  "hi": "Permutations का decision tree बनाकर उसे backtracking code में बदलता है।"
+ },
  "algo-rec-backtracking.q0.a": {
   "h": "43fbb0dc",
   "hi": "Choose-explore-unchoose से backtrack करें, या 0..2ⁿ−1 पर bitmask iterate करें। 2ⁿ subsets हैं और हर एक को copy करने में n तक लगता है, इसलिए O(n·2ⁿ) time और output के अलावा O(n) extra space।"
@@ -19854,6 +19950,10 @@
  "algo-rec-basics.m0.title": {
   "h": "fb2804dd",
   "hi": "fact(3) का call stack"
+ },
+ "algo-rec-basics.m1.why": {
+  "h": "22544327",
+  "hi": "Recursion को फ़ैसलों की तरह सोचना और recursive problems पहचानना।"
  },
  "algo-rec-basics.q0.a": {
   "h": "74ad83d1",
@@ -21222,6 +21322,10 @@
  "algo-sd-basics.m0.wrap.sub": {
   "h": "a66c9d90",
   "hi": "5 min: failures, 10x"
+ },
+ "algo-sd-basics.m1.why": {
+  "h": "11b47107",
+  "hi": "System design rounds में पूछे जाने वाले building blocks और trade-offs का परिचय।"
  },
  "algo-sd-basics.q0.a": {
   "h": "a5db540d",
@@ -24103,6 +24207,10 @@
   "h": "624e9130",
   "hi": "दो stacks से एक queue"
  },
+ "algo-sq-basics.m1.why": {
+  "h": "50ed46d7",
+  "hi": "Stacks और queues की तुलना, और दोनों को linked list से बनाना।"
+ },
  "algo-sq-basics.q0.a": {
   "h": "943ced31",
   "hi": "In-stack में push करें। Pop के लिए, अगर out-stack खाली है, तो in-stack का सब कुछ उसमें move करें (जिससे order उल्टा हो जाता है), फिर out-stack से pop करें। हर element ज़्यादा से ज़्यादा एक बार move होता है, इसलिए operations amortised O(1) हैं, एक अकेले pop का worst case O(n) है।"
@@ -24442,6 +24550,10 @@
  "algo-sq-monotonic.m0.x.sub": {
   "h": "9b1bd37f",
   "hi": "top से compare करें"
+ },
+ "algo-sq-monotonic.m1.why": {
+  "h": "85325ab4",
+  "hi": "Next greater element जैसे problems पहचानना जो stack से हल होते हैं।"
  },
  "algo-sq-monotonic.q0.a": {
   "h": "be2019f2",
@@ -25703,6 +25815,14 @@
   "h": "2ea61283",
   "hi": "Limits से complexity (लगभग 1 second)"
  },
+ "algo-start-big-o.m1.why": {
+  "h": "2b4cc664",
+  "hi": "Gayle Laakmann McDowell छोटे code examples से Big-O पढ़ना और simplify करना समझाती हैं।"
+ },
+ "algo-start-big-o.m2.why": {
+  "h": "c2cd3121",
+  "hi": "आम loops और recursion की time और space complexity step by step निकालता है।"
+ },
  "algo-start-big-o.q0.a": {
   "h": "c56b7566",
   "hi": "काम input size के साथ ज़्यादा से ज़्यादा linearly बढ़ता है, constant factors को छोड़कर: बड़े n के लिए n दोगुना करने पर काम लगभग दोगुना होता है।"
@@ -26910,6 +27030,14 @@
  "algo-tree-basics.m0.title": {
   "h": "7c4e6e62",
   "hi": "एक tree, चार orders"
+ },
+ "algo-tree-basics.m1.why": {
+  "h": "6b203833",
+  "hi": "Depth-first और breadth-first traversals और classic tree problems, साफ़ drawings के साथ।"
+ },
+ "algo-tree-basics.m2.why": {
+  "h": "942cfbf6",
+  "hi": "Binary tree बनाना, और preorder, inorder, postorder और level-order traversals।"
  },
  "algo-tree-basics.q0.a": {
   "h": "fd677b62",

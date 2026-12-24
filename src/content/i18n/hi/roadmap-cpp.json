@@ -1311,6 +1311,14 @@
   "h": "81b10438",
   "hi": "छोटी चीज़ें by value, बड़ी चीज़ें by const&, और local का reference कभी return न करें।"
  },
+ "cpp-basics-functions.m0.why": {
+  "h": "3d71c3dd",
+  "hi": "Modern C++ में functions को declare, define और overload करना, और arguments pass करना।"
+ },
+ "cpp-basics-functions.m1.why": {
+  "h": "827dfff1",
+  "hi": "Functions और prototypes को छोटे examples के साथ हिंदी में समझाता है।"
+ },
  "cpp-basics-functions.q0.a": {
   "h": "dad568c7",
   "hi": "By value सस्ते types के लिए या जब function को अपनी copy चाहिए; by `const T&` बड़े objects के लिए जिन्हें वह सिर्फ़ पढ़ता है; by `T&` जब उसे caller का object बदलना ही है। बड़े vector को by value pass करने पर हर call में हर element copy होता है।"
@@ -3431,6 +3439,10 @@
   "h": "876b4c27",
   "hi": "Members declaration के क्रम में बनते हैं, constructor body चलने से पहले।"
  },
+ "cpp-class-ctors.m0.why": {
+  "h": "23fdd791",
+  "hi": "Constructors और objects कैसे initialise होते हैं, हिंदी में।"
+ },
  "cpp-class-ctors.q0.a": {
   "h": "e25423ac",
   "hi": "उसी क्रम में जिसमें वे class में declare हुए हैं, member initialiser list में क्रम चाहे जो हो। Base classes members से पहले initialise होती हैं।"
@@ -4686,6 +4698,10 @@
  "cpp-class-rule-of-five.m0.title": {
   "h": "5d06dfd8",
   "hi": "Shallow copy बनाम deep copy"
+ },
+ "cpp-class-rule-of-five.m1.why": {
+  "h": "ddae616c",
+  "hi": "Special member functions को एक-एक करके दिखाता है, और कब पाँचों लिखने पड़ते हैं।"
  },
  "cpp-class-rule-of-five.q0.a": {
   "h": "416c85f1",
@@ -7379,6 +7395,10 @@
   "h": "8f7e1767",
   "hi": "joinable रहते destroy"
  },
+ "cpp-conc-threads.m1.why": {
+  "h": "3af2cfdb",
+  "hi": "Standard C++ में threads, mutexes, atomics और condition variables का परिचय।"
+ },
  "cpp-conc-threads.q0.a": {
   "h": "0dd399bc",
   "hi": "उसका destructor देखता है कि वह अब भी joinable है और `std::terminate` call करता है, जिससे program मर जाता है। यही तब भी होता है जब आप किसी अब भी joinable thread में नया thread move-assign करें। `std::jthread` अपने destructor में join करके इससे बचता है।"
@@ -8066,6 +8086,10 @@
  "cpp-err-exceptions.m0.title": {
   "h": "a4743e25",
   "hi": "pay() से handler तक stack unwinding"
+ },
+ "cpp-err-exceptions.m1.why": {
+  "h": "4bb8bbc2",
+  "hi": "Exceptions को throw और catch करना, और अच्छा code कौन सी guarantees देता है।"
  },
  "cpp-err-exceptions.q0.a": {
   "h": "b1df2418",
@@ -10475,6 +10499,10 @@
   "h": "89c21800",
   "hi": "Compiler मानता है कि UB कभी नहीं होता; जो checks UB पर टिके हैं, वे हटा दिए जाते हैं।"
  },
+ "cpp-int-ub.m0.why": {
+  "h": "e2d2c431",
+  "hi": "Undefined behaviour क्या है और compilers उसका फ़ायदा कैसे उठाते हैं।"
+ },
  "cpp-int-ub.q0.a": {
   "h": "13efbcf9",
   "hi": "Implementation-defined behaviour में हर compiler का एक documented चुनाव होता है (`sizeof(long)`)। Unspecified behaviour कई सही नतीजों में से कोई एक चुनता है और उसे document नहीं करता (arguments के evaluation का क्रम)। Undefined behaviour पर कोई शर्त ही नहीं होती: compiler मान सकता है कि यह कभी नहीं होता, इसलिए जो execution वहाँ तक पहुँचता है वह पूरा का पूरा बेमतलब हो जाता है।"
@@ -12086,6 +12114,10 @@
  "cpp-iv-quant.m0.title": {
   "h": "c81c3f57",
   "hi": "दो threads के बीच SPSC ring buffer"
+ },
+ "cpp-iv-quant.m1.why": {
+  "h": "c91a02c6",
+  "hi": "असली trading systems में इस्तेमाल होने वाले data structures और design के फ़ैसले।"
  },
  "cpp-iv-quant.q0.a": {
   "h": "da8a78a4",
@@ -14107,6 +14139,10 @@
   "h": "9eddc3b1",
   "hi": "Tail को measure करें, hot path को allocation, locks और syscalls से खाली रखें, और event से पहले ही सब तैयार कर लें।"
  },
+ "cpp-ll-principles.m0.why": {
+  "h": "626d9d8c",
+  "hi": "एक trading firm के engineer बताते हैं कि low-latency C++ systems कैसे बनते और मापे जाते हैं।"
+ },
  "cpp-ll-principles.q0.a": {
   "h": "4306b504",
   "hi": "Latency एक event में लगने वाला समय है; throughput हर unit time में होने वाले events हैं। Batching, buffering और Nagle जैसी coalescing से throughput बढ़ता है पर हर event का इंतज़ार बढ़ जाता है, इसलिए latency-critical systems हर event को आते ही process करते हैं।"
@@ -15891,6 +15927,10 @@
   "h": "41806c33",
   "hi": "const declarations को दाएँ से बाएँ पढ़ें"
  },
+ "cpp-mem-const.m1.why": {
+  "h": "f46bfbd9",
+  "hi": "Pointers, references और members पर const कैसे काम करता है और वो क्या वादा करता है।"
+ },
  "cpp-mem-const.q0.a": {
   "h": "015b84e7",
   "hi": "यह कि उसे call करने से object के non-mutable members नहीं बदलते: इसके अंदर `this` का type `const T*` होता है। यही एकमात्र तरह का member function है जिसे आप const object पर या const reference के ज़रिए call कर सकते हैं।"
@@ -16514,6 +16554,10 @@
  "cpp-mem-pointers.m0.y.sub": {
   "h": "02b24438",
   "hi": "int = 7"
+ },
+ "cpp-mem-pointers.m1.why": {
+  "h": "060f918a",
+  "hi": "Addresses, pointers और dereferencing को हिंदी में समझाता है।"
  },
  "cpp-mem-pointers.q0.a": {
   "h": "a51db91e",
@@ -18675,6 +18719,10 @@
   "h": "499da21a",
   "hi": "std::string की copy बनाम move"
  },
+ "cpp-mod-move.m1.why": {
+  "h": "850a4e21",
+  "hi": "Rvalue references, std::move और move constructors को साफ़ examples से समझाता है।"
+ },
  "cpp-mod-move.q0.a": {
   "h": "bf685c9a",
   "hi": "Run time पर कुछ नहीं। यह rvalue reference में एक `static_cast` है, जिससे overload resolution move constructor या move assignment चुन पाता है। चुराने का काम move operation करता है।"
@@ -20167,6 +20215,10 @@
   "h": "2580cd1d",
   "hi": "बनने और टूटने का क्रम"
  },
+ "cpp-oop-inheritance.m1.why": {
+  "h": "cb40f496",
+  "hi": "C++ में inheritance, virtual functions और object-oriented design।"
+ },
  "cpp-oop-inheritance.q0.a": {
   "h": "82776cfc",
   "hi": "ये inherited members के access की ऊपरी सीमा तय करते हैं: public उसे वैसा ही रखता है, protected base के public members को protected बना देता है, private public और protected members को private बना देता है। सिर्फ़ public inheritance में बाहर का code `Derived*` को `Base*` में बदल सकता है; बाकी दोनों is-a रिश्ते को छिपा देते हैं।"
@@ -21467,6 +21519,10 @@
   "h": "a5edc6cc",
   "hi": "हर class की एक"
  },
+ "cpp-oop-virtual.m1.why": {
+  "h": "65246c7a",
+  "hi": "Virtual functions और runtime polymorphism को हिंदी में समझाता है।"
+ },
  "cpp-oop-virtual.q0.a": {
   "h": "08b3de32",
   "hi": "हर polymorphic class की function pointers वाली एक vtable होती है और हर object अपनी class की table का vptr रखता है, जो construction के दौरान set होता है। Virtual call vptr load करती है, उस function का slot चुनती है और indirect call करती है, इसलिए object का dynamic type तय करता है कि कौन सी body चलेगी।"
@@ -22174,6 +22230,10 @@
  "cpp-perf-cache.m0.title": {
   "h": "68319456",
   "hi": "Load किस memory hierarchy से होकर गुज़रता है"
+ },
+ "cpp-perf-cache.m1.why": {
+  "h": "87f1695a",
+  "hi": "Data और CPU caches को ध्यान में रखकर design करने की बात, ठोस examples के साथ।"
  },
  "cpp-perf-cache.q0.a": {
   "h": "c5fd2611",
@@ -23474,6 +23534,14 @@
  "cpp-start-first-program.hook.remember": {
   "h": "e53e5b11",
   "hi": "endl नहीं, \"\\n\" इस्तेमाल करें, और getline से पहले बची हुई newline skip करें।"
+ },
+ "cpp-start-first-program.m0.why": {
+  "h": "3fb34390",
+  "hi": "शुरुआत करने वालों का पूरा course: compiler set up करना और पहले programs step by step लिखना।"
+ },
+ "cpp-start-first-program.m1.why": {
+  "h": "fb7bb2db",
+  "hi": "C++ का परिचय और programs लिखना कैसे शुरू करें, हिंदी में।"
  },
  "cpp-start-first-program.q0.a": {
   "h": "0f42f3c7",
@@ -25662,6 +25730,14 @@
  "cpp-stl-choosing.m0.vec.sub": {
   "h": "d6dbd8d9",
   "hi": "default choice"
+ },
+ "cpp-stl-choosing.m1.why": {
+  "h": "65e970af",
+  "hi": "Standard containers की सैर: इस्तेमाल और cost में वो कैसे अलग हैं।"
+ },
+ "cpp-stl-choosing.m2.why": {
+  "h": "f0d25331",
+  "hi": "मुख्य STL containers और algorithms, हिंदी में।"
  },
  "cpp-stl-choosing.q0.a": {
   "h": "5241b955",
@@ -27943,6 +28019,10 @@
   "h": "cfc9f6f5",
   "hi": "Crash से backtrace तक"
  },
+ "cpp-tool-debug.m1.why": {
+  "h": "6a613548",
+  "hi": "Debugger से C++ programs में bugs ढूँढना करके दिखाता है।"
+ },
  "cpp-tool-debug.q0.a": {
   "h": "20f7f6e0",
   "hi": "Core dumps चालू करें (या systemd-coredump से इकट्ठा करें), बिल्कुल वही binary और उसके debug symbols रखें, core को gdb में load करें और `bt` और `frame`/`info locals` से शुरू करें। फिर AddressSanitizer और UBSan के साथ reproduce करें, क्योंकि ऐसे कई crashes use-after-free, out-of-bounds या data race होते हैं।"
@@ -28966,6 +29046,14 @@
  "cpp-tpl-basics.m0.tpl.sub": {
   "h": "205faa42",
   "hi": "header में recipe"
+ },
+ "cpp-tpl-basics.m1.why": {
+  "h": "d76dd40e",
+  "hi": "Function और class templates, और compiler उन्हें कैसे instantiate करता है।"
+ },
+ "cpp-tpl-basics.m2.why": {
+  "h": "556136a1",
+  "hi": "Simple generic code के साथ templates का परिचय, हिंदी में।"
  },
  "cpp-tpl-basics.q0.a": {
   "h": "8fc354a5",

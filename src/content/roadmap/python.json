@@ -1037,7 +1037,8 @@
        "by": "Ned Batchelder, PyCon 2015",
        "why": "The clearest explanation of names, objects and aliasing there is.",
        "start": null,
-       "end": null
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -2821,7 +2822,8 @@
        "by": "Ned Batchelder, PyCon 2013",
        "why": "How for loops really work, and how to stop writing index loops.",
        "start": null,
-       "end": null
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -3272,7 +3274,8 @@
        "by": "Raymond Hettinger, PyCon 2015",
        "why": "Why style rules matter less than clear code, with a real refactor.",
        "start": null,
-       "end": null
+       "end": null,
+       "lang": "en"
       }
      ]
     }
@@ -4249,7 +4252,8 @@
        "by": "Raymond Hettinger, PyCon 2017",
        "why": "How dicts got fast and compact, from the person who explains it best.",
        "start": null,
-       "end": null
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -4917,7 +4921,8 @@
        "by": "Raymond Hettinger, PyCon 2013",
        "why": "Dozens of small rewrites: enumerate, zip, dict tricks and more.",
        "start": null,
-       "end": null
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -5245,7 +5250,8 @@
        "by": "Ned Batchelder, PyCon 2015",
        "why": "The clearest explanation of names, objects and aliasing there is.",
        "start": null,
-       "end": null
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -5754,7 +5760,8 @@
        "by": "Ned Batchelder, PyCon 2018",
        "why": "Big-O explained without maths jargon, with Python examples.",
        "start": null,
-       "end": null
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -5985,7 +5992,8 @@
        "by": "Ned Batchelder, PyCon 2012",
        "why": "Bytes vs text, and the rules that end encoding errors.",
        "start": null,
-       "end": null
+       "end": null,
+       "lang": "en"
       }
      ]
     }
@@ -6225,7 +6233,8 @@
        "by": "Jack Diederich, PyCon 2018",
        "why": "What makes a function easy to read, call and change.",
        "start": null,
-       "end": null
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -7171,7 +7180,8 @@
        "by": "Corey Schafer",
        "why": "Walks through each scope with small examples.",
        "start": null,
-       "end": null
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -8234,7 +8244,8 @@
        "by": "Corey Schafer",
        "why": "Builds a decorator step by step, from closures to real use.",
        "start": null,
-       "end": null
+       "end": null,
+       "lang": "en"
       }
      ]
     }
@@ -9037,7 +9048,8 @@
        "by": "Corey Schafer",
        "why": "Writes a context manager as a class and with contextlib.",
        "start": null,
-       "end": null
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -10251,7 +10263,8 @@
        "by": "David Beazley, PyCon 2015",
        "why": "Everything about import, packages and the module cache.",
        "start": null,
-       "end": null
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -10572,7 +10585,8 @@
        "by": "David Beazley, PyCon 2015",
        "why": "Everything about import, packages and the module cache.",
        "start": null,
-       "end": null
+       "end": null,
+       "lang": "en"
       }
      ]
     }
@@ -10807,7 +10821,8 @@
        "by": "Raymond Hettinger, PyCon 2013",
        "why": "Instance, class and static methods and properties, shown on one evolving class.",
        "start": null,
-       "end": null
+       "end": null,
+       "lang": "en"
       },
       {
        "kind": "video",
@@ -10816,7 +10831,8 @@
        "by": "Jack Diederich, PyCon 2012",
        "why": "When a function beats a class. A good check on over-engineering.",
        "start": null,
-       "end": null
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -11316,7 +11332,8 @@
        "by": "Raymond Hettinger, PyCon 2013",
        "why": "Instance, class and static methods and properties, shown on one evolving class.",
        "start": null,
-       "end": null
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -11770,7 +11787,8 @@
        "by": "Raymond Hettinger, PyCon 2015",
        "why": "What super() actually does, and why the MRO makes it powerful.",
        "start": null,
-       "end": null
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -12298,7 +12316,8 @@
        "by": "Raymond Hettinger, PyCon 2015",
        "why": "What super() actually does, and why the MRO makes it powerful.",
        "start": null,
-       "end": null
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -12761,7 +12780,8 @@
        "by": "Raymond Hettinger, PyCon 2018",
        "why": "What @dataclass writes for you, and when to use it.",
        "start": null,
-       "end": null
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -13729,7 +13749,8 @@
        "by": "Ned Batchelder, PyCon 2013",
        "why": "How for loops really work, and how to stop writing index loops.",
        "start": null,
-       "end": null
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -17429,7 +17450,8 @@
        "by": "Ned Batchelder, PyCon 2014",
        "why": "Why and how to write tests, from zero.",
        "start": null,
-       "end": null
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -18177,7 +18199,8 @@
        "by": "David Beazley, PyCon 2015",
        "why": "Threads, processes and coroutines built live from scratch.",
        "start": null,
-       "end": null
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -18419,7 +18442,8 @@
        "by": "David Beazley, PyCon 2015",
        "why": "Threads, processes and coroutines built live from scratch.",
        "start": null,
-       "end": null
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -18949,7 +18973,8 @@
        "by": "David Beazley, PyCon 2015",
        "why": "Threads, processes and coroutines built live from scratch.",
        "start": null,
-       "end": null
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -19190,7 +19215,8 @@
        "by": "David Beazley, keynote",
        "why": "A frank look at how async works and where it gets hard.",
        "start": null,
-       "end": null
+       "end": null,
+       "lang": "en"
       }
      ]
     }
@@ -20260,7 +20286,8 @@
        "by": "Nina Zakharenko, PyCon 2016",
        "why": "Reference counting, garbage collection and the GIL, with drawings.",
        "start": null,
-       "end": null
+       "end": null,
+       "lang": "en"
       }
      ]
     },

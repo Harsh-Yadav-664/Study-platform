@@ -799,6 +799,10 @@
   "h": "0ef0a206",
   "hi": "जब कुछ न मिलना मुमकिन हो तो Optional return करें; उससे कभी null return न करें।"
  },
+ "java-api-optional.m0.why": {
+  "h": "8b50eef9",
+  "hi": "एक JDK engineer बताते हैं कि Optional का सही इस्तेमाल क्या है और आम गलतियाँ क्या हैं।"
+ },
  "java-api-optional.q0.a": {
   "h": "b33adfc9",
   "hi": "यह 'यह शायद न हो' को method के return type में दिखा देता है, ताकि callers को उसे संभालना पड़े। यह Java से null को ख़त्म नहीं करता: Optional variable खुद भी null हो सकता है, और इसे fields या parameters के लिए इस्तेमाल नहीं करना चाहिए।"
@@ -3879,6 +3883,14 @@
   "h": "31288602",
   "hi": "Literals, new String और intern()"
  },
+ "java-basics-strings.m1.why": {
+  "h": "be69a35d",
+  "hi": "String immutability, string pool, और StringBuilder कब इस्तेमाल करें।"
+ },
+ "java-basics-strings.m2.why": {
+  "h": "b4d25dc7",
+  "hi": "Java strings और आम string operations, हिंदी में।"
+ },
  "java-basics-strings.q0.a": {
   "h": "331bf5e6",
   "hi": "ताकि strings को सुरक्षित तरीके से share किया जा सके: string pool, HashMap keys के लिए cache हुए hash codes, paths और class names पर security checks जिन्हें बाद में बदला न जा सके, और बिना locks के thread safety।"
@@ -6079,6 +6091,10 @@
   "h": "9e2fd5ef",
   "hi": "entrySet views"
  },
+ "java-col-overview.m1.why": {
+  "h": "7ac0f88c",
+  "hi": "Collections framework की interfaces और classes का परिचय।"
+ },
  "java-col-overview.q0.a": {
   "h": "7c22c276",
   "hi": "एक Collection, `add(E)` वाले अकेले elements का group है; एक Map key-value pairs रखता है और उस contract को पूरा नहीं कर सकता। इसकी जगह वह keySet(), values() और entrySet() को collection views की तरह देता है।"
@@ -7226,6 +7242,10 @@
  "java-conc-executors.m0.title": {
   "h": "a56a1b33",
   "hi": "Submit किया गया task कहाँ जाता है"
+ },
+ "java-conc-executors.m1.why": {
+  "h": "3eb16b17",
+  "hi": "Thread pools और ExecutorService से tasks submit करना।"
  },
  "java-conc-executors.q0.a": {
   "h": "968ddb61",
@@ -9811,6 +9831,10 @@
   "h": "49b019d5",
   "hi": "DB का इंतज़ार"
  },
+ "java-conc-virtual.m1.why": {
+  "h": "abe01877",
+  "hi": "Virtual threads और वो concurrent server code को कैसे बदलते हैं।"
+ },
  "java-conc-virtual.q0.a": {
   "h": "db345cd5",
   "hi": "Virtual thread एक हल्का `Thread` है जिसे JVM संभालता है और carrier threads के एक छोटे pool पर चलाता है। जब यह block होता है तो unmount हो जाता है ताकि carrier दूसरे threads चला सके। Platform threads OS threads से 1:1 जुड़े होते हैं और महँगे होते हैं, इसलिए उन्हें pool करते हैं; virtual threads इतने सस्ते हैं कि हर task के लिए एक बनाया जा सकता है।"
@@ -10534,6 +10558,10 @@
  "java-des-behavioural.m0.title": {
   "h": "5a0a57b6",
   "hi": "Decorators wrap करते हैं, adapters बदलते हैं"
+ },
+ "java-des-behavioural.m1.why": {
+  "h": "9f33615b",
+  "hi": "Modern Java में lambdas से classic design patterns कितने simple हो जाते हैं।"
  },
  "java-des-behavioural.q0.a": {
   "h": "17ceda60",
@@ -13403,6 +13431,10 @@
   "h": "df1f1863",
   "hi": "Container beans बनाता और जोड़ता है"
  },
+ "java-eco-spring.m1.why": {
+  "h": "cb71b8dc",
+  "hi": "शुरुआत करने वालों का course जो step by step एक Spring Boot application बनाता है।"
+ },
  "java-eco-spring.q0.a": {
   "h": "7a076f36",
   "hi": "IoC का मतलब है कि objects आपका code नहीं, framework बनाता और जोड़ता है। DI वह तरीका है जिससे Spring यह करता है: class अपनी dependencies बताती है (बेहतर है constructor parameters के रूप में) और container matching beans पास कर देता है।"
@@ -14010,6 +14042,10 @@
  "java-exc-basics.m0.title": {
   "h": "115e3114",
   "hi": "Throwable परिवार"
+ },
+ "java-exc-basics.m1.why": {
+  "h": "0c00ee5c",
+  "hi": "Exception class hierarchy और checked और unchecked का बँटवारा।"
  },
  "java-exc-basics.q0.a": {
   "h": "ce9db9b7",
@@ -16267,6 +16303,10 @@
   "h": "79e6c151",
   "hi": "Stream pipeline एक बार में एक element खींचती है"
  },
+ "java-fn-streams.m1.why": {
+  "h": "ebd56ddf",
+  "hi": "Streams कैसे loops की जगह map, filter और reduce pipelines लेते हैं।"
+ },
  "java-fn-streams.q0.a": {
   "h": "edd798a1",
   "hi": "Intermediate operations (map, filter, sorted) एक नया stream return करते हैं और lazy होते हैं: ये सिर्फ़ काम का description बनाते हैं। Terminal operation (collect, forEach, reduce, count) pipeline चलाता है और result या side effect देता है। Terminal operation के बिना कुछ भी execute नहीं होता।"
@@ -16910,6 +16950,10 @@
  "java-gen-basics.hook.remember": {
   "h": "5ee60a75",
   "hi": "Type argument ही label है: compiler check करता है कि अंदर क्या जा रहा है, इसलिए बाहर निकालते समय कोई cast नहीं चाहिए।"
+ },
+ "java-gen-basics.m0.why": {
+  "h": "d4112bcd",
+  "hi": "एक simple non-generic example से शुरू करके generic classes और methods बनाता है।"
  },
  "java-gen-basics.q0.a": {
   "h": "a028104b",
@@ -18002,6 +18046,10 @@
  "java-io-files.m0.title": {
   "h": "4831f12c",
   "hi": "java.io decorators: अंदर bytes, बाहर lines"
+ },
+ "java-io-files.m1.why": {
+  "h": "5ccdf246",
+  "hi": "Java में text files पढ़ना और लिखना, simple code के साथ।"
  },
  "java-io-files.q0.a": {
   "h": "01ef784a",
@@ -20647,6 +20695,10 @@
   "h": "3dee72e7",
   "hi": "Kid fields = 0/null मिलें"
  },
+ "java-iv-output.m1.why": {
+  "h": "39d9fe15",
+  "hi": "Java के tricky code puzzles जो language की असली समझ परखते हैं।"
+ },
  "java-iv-output.q0.a": {
   "h": "570a8d4b",
   "hi": "Static initialisers हर class के लिए एक बार चलते हैं, पहले parent के, जब class पहली बार इस्तेमाल होती है। फिर हर object के लिए: पहले parent के instance initialisers और constructor body, फिर child के instance initialisers और constructor body।"
@@ -22178,6 +22230,10 @@
  "java-jvm-gc.m0.title": {
   "h": "f7529a14",
   "hi": "Generational heap"
+ },
+ "java-jvm-gc.m1.why": {
+  "h": "c09d8429",
+  "hi": "एक GC engineer बताते हैं कि JVM के collectors कैसे काम करते हैं और कैसे बेहतर हुए।"
  },
  "java-jvm-gc.q0.a": {
   "h": "f7422351",
@@ -23887,6 +23943,10 @@
   "h": "798871e5",
   "hi": "अपने आप final"
  },
+ "java-mod-17-21.m1.why": {
+  "h": "a838ebca",
+  "hi": "Java 21 में क्या बदला: records, patterns, sealed types और virtual threads।"
+ },
  "java-mod-17-21.q0.a": {
   "h": "5b65e9b1",
   "hi": "एक final class, जिसमें private final fields, canonical constructor, components के नाम वाले accessors, और सारे components पर बने equals/hashCode/toString होते हैं। इसमें methods, static members, extra constructors और interfaces जोड़ सकते हैं, लेकिन instance fields नहीं और superclass नहीं। इसकी immutability shallow है।"
@@ -25482,6 +25542,14 @@
  "java-oop-classes.m0.title": {
   "h": "6d8259b4",
   "hi": "new Child() पर क्या होता है"
+ },
+ "java-oop-classes.m1.why": {
+  "h": "9ed6025f",
+  "hi": "Classes, objects, constructors, और objects memory में कैसे रहते हैं।"
+ },
+ "java-oop-classes.m2.why": {
+  "h": "3bacf277",
+  "hi": "Java के मुख्य object-oriented ideas, हिंदी में।"
  },
  "java-oop-classes.q0.a": {
   "h": "44d70ecb",
@@ -27595,6 +27663,10 @@
   "h": "69625166",
   "hi": "nextInt के बाद, पूरी line पढ़ने से पहले एक बार nextLine call करें।"
  },
+ "java-start-first-program.m0.why": {
+  "h": "69e71fcc",
+  "hi": "शुरुआत करने वालों का course: Java set up करना और पहले programs लिखना।"
+ },
  "java-start-first-program.q0.a": {
   "h": "d21906ad",
   "hi": "public ताकि JVM इसे class के बाहर से call कर सके, static ताकि यह पहले object बनाए बिना चल सके, और void क्योंकि program का exit status System.exit से तय होता है, return value से नहीं।"
@@ -28110,6 +28182,10 @@
  "java-start-types.hook.remember": {
   "h": "0fc378c0",
   "hi": "int चुपचाप wrap होता है; बड़े numbers multiply करने से पहले एक operand को long बनाएँ।"
+ },
+ "java-start-types.m0.why": {
+  "h": "c99acbf7",
+  "hi": "Variables, data types और input/output को हिंदी में समझाता है।"
  },
  "java-start-types.q0.a": {
   "h": "0027c7ea",

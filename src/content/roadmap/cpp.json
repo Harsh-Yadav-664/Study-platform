@@ -778,7 +778,28 @@
       "picture": "`cin >>` is a cashier who takes one item at a time and stops at every gap. `getline` takes the whole basket up to the end of the line, even if the basket is empty because the last customer left their bag (the newline) behind.",
       "remember": "Use \"\\n\" not endl, and skip the leftover newline before getline."
      },
-     "media": []
+     "media": [
+      {
+       "kind": "video",
+       "youtube": "vLnPwxZdW4Y",
+       "title": "C++ Tutorial for Beginners - Full Course",
+       "by": "freeCodeCamp.org",
+       "why": "A full beginner course that sets up a compiler and walks through your first programs step by step.",
+       "start": null,
+       "end": null,
+       "lang": "en"
+      },
+      {
+       "kind": "video",
+       "youtube": "yGB9jhsEsr8",
+       "title": "C++ Tutorial For Beginners: Learn C Plus Plus In Hindi",
+       "by": "CodeWithHarry",
+       "why": "A Hindi introduction to C++ and how to start writing programs.",
+       "start": null,
+       "end": null,
+       "lang": "hi"
+      }
+     ]
     },
     {
      "id": "cpp-start-types-intro",
@@ -1771,7 +1792,28 @@
       "picture": "Passing by value is handing someone a photocopy of your marksheet; by reference is handing over the original; by const reference is letting them read the original through glass.",
       "remember": "Small things by value, big things by const&, and never return a reference to a local."
      },
-     "media": []
+     "media": [
+      {
+       "kind": "video",
+       "youtube": "CpHX1Du5R0Q",
+       "title": "Back to Basics: Functions in C++ - Mike Shah - CppCon 2023",
+       "by": "CppCon",
+       "why": "Covers declaring, defining, overloading and passing arguments to functions in modern C++.",
+       "start": null,
+       "end": null,
+       "lang": "en"
+      },
+      {
+       "kind": "video",
+       "youtube": "RFLFX1boGwo",
+       "title": "Functions & Function Prototypes in C++ | C++ Tutorials for Beginners #15",
+       "by": "CodeWithHarry",
+       "why": "Explains functions and prototypes in Hindi with small examples.",
+       "start": null,
+       "end": null,
+       "lang": "hi"
+      }
+     ]
     },
     {
      "id": "cpp-basics-strings",
@@ -4368,6 +4410,16 @@
          "dashed": true
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "EvYmTCx9BFs",
+       "title": "Pointers in C++ | C++ Tutorials for Beginners #12",
+       "by": "CodeWithHarry",
+       "why": "Explains addresses, pointers and dereferencing in Hindi.",
+       "start": null,
+       "end": null,
+       "lang": "hi"
       }
      ]
     },
@@ -5446,6 +5498,16 @@
          "dashed": false
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "NZtr93iL3R0",
+       "title": "Back to Basics: Const as a Promise -  Dan Saks - CppCon 2019",
+       "by": "CppCon",
+       "why": "Shows how const on pointers, references and members works and what it promises.",
+       "start": null,
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -6242,7 +6304,18 @@
       "picture": "Building a house: the initialiser list is pouring concrete for each wall as it goes up, in the order the plan lists the walls. The constructor body is the decorator who comes in afterwards; by then, a wall you forgot is already standing.",
       "remember": "Members are built in declaration order, before the constructor body runs."
      },
-     "media": []
+     "media": [
+      {
+       "kind": "video",
+       "youtube": "EEJUPXFKe8Q",
+       "title": "Constructors In C++ | C++ Tutorials for Beginners #29",
+       "by": "CodeWithHarry",
+       "why": "Introduces constructors and how objects get initialised, in Hindi.",
+       "start": null,
+       "end": null,
+       "lang": "hi"
+      }
+     ]
     },
     {
      "id": "cpp-class-raii",
@@ -6839,6 +6912,16 @@
          "dashed": false
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "juAZDfsaMvY",
+       "title": "Back to Basics: The Rule of Five in C++ - Andre Kostur - CppCon 2023",
+       "by": "CppCon",
+       "why": "Walks through the special member functions and when you must write all five.",
+       "start": null,
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -8229,6 +8312,16 @@
          "dashed": false
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "knEaMpytRMA",
+       "title": "Back to Basics: C++ Move Semantics - Andreas Fertig - CppCon 2022",
+       "by": "CppCon",
+       "why": "Explains rvalue references, std::move and move constructors with clear examples.",
+       "start": null,
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -10683,6 +10776,26 @@
          "dashed": false
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "HqsEHG0QJXU",
+       "title": "Back to Basics: Templates in C++ - Nicolai Josuttis - CppCon 2022",
+       "by": "CppCon",
+       "why": "Teaches function and class templates and how the compiler instantiates them.",
+       "start": null,
+       "end": null,
+       "lang": "en"
+      },
+      {
+       "kind": "video",
+       "youtube": "kKJeekDKU30",
+       "title": "C++ Templates: Must for Competitive Programming | C++ Tutorials for Beginners #63",
+       "by": "CodeWithHarry",
+       "why": "Introduces templates in Hindi with simple generic code.",
+       "start": null,
+       "end": null,
+       "lang": "hi"
       }
      ]
     },
@@ -15082,6 +15195,26 @@
          "dashed": false
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "ZMUKa2kWtTk",
+       "title": "Back to Basics: Standard Library Containers in Cpp - Rainer Grimm - CppCon 2022",
+       "by": "CppCon",
+       "why": "Tours the standard containers and how they differ in use and cost.",
+       "start": null,
+       "end": null,
+       "lang": "en"
+      },
+      {
+       "kind": "video",
+       "youtube": "okhdtEk1iKk",
+       "title": "C++ STL Complete Tutorial | Standard Template Library - One Shot",
+       "by": "Apna College",
+       "why": "A Hindi walkthrough of the main STL containers and algorithms.",
+       "start": null,
+       "end": null,
+       "lang": "hi"
       }
      ]
     }
@@ -15405,6 +15538,16 @@
          "dashed": false
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "_go74QpFPAw",
+       "title": "Back to Basics: Object-Oriented Programming in C++ - Amir Kirsh - CppCon 2022",
+       "by": "CppCon",
+       "why": "Covers inheritance, virtual functions and object-oriented design in C++.",
+       "start": null,
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -15724,6 +15867,16 @@
          "dashed": true
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "fB3JHNnlRfI",
+       "title": "Virtual Functions in C++ | C++ Tutorials for Beginners #56",
+       "by": "CodeWithHarry",
+       "why": "Explains virtual functions and runtime polymorphism in Hindi.",
+       "start": null,
+       "end": null,
+       "lang": "hi"
       }
      ]
     },
@@ -16959,6 +17112,16 @@
          "dashed": true
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "0ojB8c0xUd8",
+       "title": "Back to Basics: Exceptions - Klaus Iglberger - CppCon 2020",
+       "by": "CppCon",
+       "why": "Explains throwing and catching exceptions and the guarantees good code gives.",
+       "start": null,
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -17905,6 +18068,16 @@
          "dashed": false
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "8rEGu20Uw4g",
+       "title": "Back to Basics: C++ Concurrency - David Olsen - CppCon 2023",
+       "by": "CppCon",
+       "why": "Introduces threads, mutexes, atomics and condition variables in standard C++.",
+       "start": null,
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -19740,7 +19913,18 @@
       "picture": "UB is a promise you made to the compiler, like a lease that says you'll never light a fire indoors. The landlord, trusting you, skips the smoke detectors. Light one candle and nobody owes you anything: not a warning, not a crash, not even the same result twice.",
       "remember": "The compiler assumes UB never happens; checks that rely on it get deleted."
      },
-     "media": []
+     "media": [
+      {
+       "kind": "video",
+       "youtube": "k9N8OrhrSZw",
+       "title": "Undefined Behavior in C++: What Every Programmer Should Know and Fear - Fedor Pikus - CppCon 2023",
+       "by": "CppCon",
+       "why": "Shows what undefined behaviour is and how compilers exploit it.",
+       "start": null,
+       "end": null,
+       "lang": "en"
+      }
+     ]
     },
     {
      "id": "cpp-int-layout",
@@ -21619,6 +21803,16 @@
          "dashed": true
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "rX0ItVEVjHc",
+       "title": "CppCon 2014: Mike Acton \"Data-Oriented Design and C++\"",
+       "by": "CppCon",
+       "why": "Argues for designing around data and CPU caches, with concrete examples.",
+       "start": null,
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -23037,7 +23231,18 @@
       "picture": "A pit crew changing tyres has every tool laid out before the car arrives. Nobody walks to the store room mid-stop. The hot path is the pit stop; allocation, locks and system calls are trips to the store room.",
       "remember": "Measure the tail, keep the hot path free of allocation, locks and syscalls, and prepare everything before the event."
      },
-     "media": []
+     "media": [
+      {
+       "kind": "video",
+       "youtube": "NH1Tta7purM",
+       "title": "CppCon 2017: Carl Cook “When a Microsecond Is an Eternity: High Performance Trading Systems in C++”",
+       "by": "CppCon",
+       "why": "A trading-firm engineer explains how low-latency C++ systems are built and measured.",
+       "start": null,
+       "end": null,
+       "lang": "en"
+      }
+     ]
     },
     {
      "id": "cpp-ll-queues",
@@ -24916,6 +25121,16 @@
          "dashed": false
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "YzIBwqWC6EM",
+       "title": "Back to Basics: Debugging in C++ - Mike Shah - CppCon 2022",
+       "by": "CppCon",
+       "why": "Demonstrates using a debugger to find bugs in C++ programs.",
+       "start": null,
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -27152,6 +27367,16 @@
          "dashed": false
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "8uAW5FQtcvE",
+       "title": "Trading at light speed: designing low latency systems in C++ - David Gross - Meeting C++ 2022",
+       "by": "Meeting Cpp",
+       "why": "Shows the data structures and design choices used in real trading systems.",
+       "start": null,
+       "end": null,
+       "lang": "en"
       }
      ]
     },
