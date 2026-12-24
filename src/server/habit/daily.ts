@@ -4,9 +4,10 @@ import type { TrackId } from "@/content/tracks";
 import { seededRandom } from "@/lib/rand";
 import { getDb } from "@/server/db";
 import { attempts } from "@/server/db/schema";
+import { codeLangPref, keepForLang } from "@/server/codeLang";
 import * as rs from "@/server/learner/roadmapStore";
 import * as store from "@/server/learner/store";
-import { buildQuiz, type QuizProgress } from "@/server/quiz";
+import { buildQuiz, type QuizInput, type QuizProgress } from "@/server/quiz";
 import { toPublicCheck, type PublicCheck } from "@/server/roadmap";
 import { focusTrack } from "@/server/tracks";
 import * as hs from "./store";
@@ -22,6 +23,7 @@ export interface DailyInput {
   seen: ReadonlyMap<string, number>;
   deadline: Date | null;
   now: Date;
+  keep?: QuizInput["keep"];
 }
 
 /**
@@ -71,13 +73,21 @@ export async function getDailyView(userId: string): Promise<DailyView | null> {
   if (!usable) return null;
   let row = await hs.getDaily(userId, day);
   if (!row) {
-    const [progress, plan, seen] = await Promise.all([
+    const [progress, plan, seen, lang] = await Promise.all([
       rs.getTopicProgress(userId),
       rs.getStudyPlan(userId, usable),
       store.attemptCountsByItem(userId),
+      codeLangPref(),
     ]);
     const ids = pickDaily(
-      { topics: allTopics(usable), progress, seen, deadline: plan ? rs.planDeadline(plan) : null, now: new Date() },
+      {
+        topics: allTopics(usable),
+        progress,
+        seen,
+        deadline: plan ? rs.planDeadline(plan) : null,
+        now: new Date(),
+        keep: (t, c) => keepForLang(t.track, c, lang),
+      },
       `${userId}:${day}`
     );
     if (ids.length === 0) return null;

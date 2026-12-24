@@ -54,6 +54,7 @@ async function RoadmapPageBody({ searchParams }: { searchParams: Promise<{ view?
       </p>
       <PageIntro page="roadmap" className="mt-5" />
       <TrackSwitch base="/roadmap" tabs={roadmapTrackTabs()} current={track} />
+      {track === "dsa" && <p className="mt-5 max-w-[70ch] text-[15px] text-ink-2">{T("rm.dsaLang")}</p>}
       {lang === "hi" && trackHindiShare(track) < 0.5 && (
         <p className="mt-5 max-w-[70ch] text-[15px] text-ink-2 border-l-2 border-red pl-3">{T("rm.notHindiYet")}</p>
       )}

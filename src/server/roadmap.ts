@@ -13,6 +13,7 @@ import * as rs from "@/server/learner/roadmapStore";
 import type { PlanKey } from "@/server/learner/roadmapStore";
 import * as store from "@/server/learner/store";
 import { focusTrack } from "@/server/tracks";
+import { codeLangPref, keepForLang } from "@/server/codeLang";
 import { toPlanTopics } from "@/server/learner/planTopics";
 import { buildStudyPlan, GOALS, recallDue, type Depth, type Goal } from "@/server/learner/studyPlan";
 import type { MasteryStatus } from "@/types/learning";
@@ -430,10 +431,11 @@ export async function getTopicView(userId: string, topicId: string): Promise<Top
   const prev = list[t.order - 1];
   const next = list[t.order + 1];
   const sk = t.skill ? getSkill(t.skill) : undefined;
-  const drawn = drawMixed(
-    t.checks.map((c, i) => ({ kind: c.kind, i })),
-    TOPIC_CHECK_SIZE
-  );
+  const lang = await codeLangPref();
+  const all = t.checks.map((c, i) => ({ kind: c.kind, i, ok: keepForLang(t.track, c, lang) }));
+  // A picked DSA language narrows the checks, unless that would leave too few to be a real check.
+  const fitting = all.filter((x) => x.ok);
+  const drawn = drawMixed(fitting.length >= TOPIC_CHECK_SIZE ? fitting : all, TOPIC_CHECK_SIZE);
   const checks = drawn.map(({ i }) => toPublicCheck(checkId(t.id, i), t.checks[i]));
   const ids = checks.map((c) => c.id);
   return {

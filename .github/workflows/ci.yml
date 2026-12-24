@@ -44,6 +44,15 @@ jobs:
       - name: Unit tests
         run: npm run test
 
+      # Compiled C++/Java check results, keyed by each snippet's hash inside the file, so only new or
+      # changed snippets are compiled again. The newest older cache is reused when content changed.
+      - name: Cache compiled check results
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/logicforge
+          key: roadmap-runs-${{ hashFiles('content-src/roadmaps/**/*.py') }}
+          restore-keys: roadmap-runs-
+
       - name: Content check (every reference solution passes its tests)
         run: npm run content:validate
 

@@ -24,9 +24,11 @@ import os
 import pathlib
 import re
 import shutil
+import signal
 import subprocess
 import tempfile
 import textwrap
+import threading
 from concurrent.futures import ThreadPoolExecutor
 
 TIERS = ("core", "interview", "mastery")
@@ -339,17 +341,42 @@ def prefetch(snips: list[tuple[str, str]]) -> None:
     save_cache()
 
 
+PY_TIMEOUT_S = 10
+
+
+class SnippetTimeout(Exception):
+    """A Python snippet ran longer than PY_TIMEOUT_S (most likely an endless loop)."""
+
+
+def _on_alarm(signum, frame):  # noqa: ARG001 - signal handler signature
+    raise SnippetTimeout()
+
+
 def run_snippet(code: str) -> str:
-    """Run a Python predict snippet and return what it prints, or 'Error: Name' if it raises."""
+    """Run a Python predict snippet and return what it prints, or 'Error: Name' if it raises.
+
+    A snippet that runs past PY_TIMEOUT_S stops the build with a clear message (where the OS has
+    SIGALRM, i.e. Linux and macOS, which is where CI runs)."""
     buf = io.StringIO()
     g: dict = {"__name__": "__main__"}
+    timed = hasattr(signal, "SIGALRM") and threading.current_thread() is threading.main_thread()
+    if timed:
+        old = signal.signal(signal.SIGALRM, _on_alarm)
+        signal.setitimer(signal.ITIMER_REAL, PY_TIMEOUT_S)
     try:
         with contextlib.redirect_stdout(buf):
             exec(compile(code, "<predict>", "exec"), g)
+    except SnippetTimeout:
+        first = code.strip().splitlines()[0] if code.strip() else ""
+        raise SystemExit(f"A Python snippet ran longer than {PY_TIMEOUT_S}s (endless loop?). It starts: {first!r}") from None
     except Exception as e:  # noqa: BLE001 - we report the exception type
         printed = buf.getvalue().strip()
         err = f"Error: {type(e).__name__}"
         return f"{printed}\n{err}".strip() if printed else err
+    finally:
+        if timed:
+            signal.setitimer(signal.ITIMER_REAL, 0)
+            signal.signal(signal.SIGALRM, old)
     return buf.getvalue().strip()
 
 
