@@ -24,8 +24,11 @@ def diagram(title: str, caption: str, boxes: list[dict], arrows: list[dict]) -> 
     return {"kind": "diagram", "title": title, "caption": caption, "boxes": boxes, "arrows": arrows}
 
 
-def video(youtube_id: str, title: str, by: str, why: str, start: int | None = None, end: int | None = None) -> dict:
-    return {"kind": "video", "youtube": youtube_id, "title": title, "by": by, "why": why, "start": start, "end": end}
+def video(youtube_id: str, title: str, by: str, why: str, start: int | None = None, end: int | None = None,
+          lang: str = "en") -> dict:
+    """lang is the language the video is spoken in: "en" or "hi" (Hindi videos are listed first in Hindi mode)."""
+    return {"kind": "video", "youtube": youtube_id, "title": title, "by": by, "why": why, "start": start, "end": end,
+            "lang": lang}
 
 
 TONES = {"plain", "name", "object", "accent", "muted"}
@@ -40,6 +43,8 @@ def validate(media: dict[str, list[dict]], topic_ids: set[str], errors: list[str
             if m["kind"] == "video":
                 if len(m["youtube"]) != 11:
                     errors.append(f"{where}: YouTube id must be 11 characters")
+                if m.get("lang", "en") not in ("en", "hi"):
+                    errors.append(f"{where}: lang must be en or hi")
                 s, e = m["start"], m["end"]
                 if s is not None and s < 0 or e is not None and (e <= (s or 0)):
                     errors.append(f"{where}: clip end must come after start")

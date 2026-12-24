@@ -108,6 +108,11 @@ def build_track(track: str, skills: set[str], seen: dict[str, str], errors: list
             if tid in media:
                 errors.append(f"[{track}] {f.stem}: diagrams for {tid} are in both media.py and the stage file")
             media[tid] = items
+    # Videos may live in their own file (VIDEOS = {topic_id: [video(...), ...]}), added after any diagrams.
+    videos_file = folder / "videos.py"
+    if videos_file.exists():
+        for tid, items in load(videos_file, f"roadmap_{track.replace('-', '_')}_videos").VIDEOS.items():
+            media[tid] = media.get(tid, []) + items
     # Compile and run every C++/Java snippet up front, in parallel (Python ones run inline).
     lib.prefetch([sn for mod in loaded for t in mod.TOPICS for sn in lib.snippets_of(t)])
     for mod in loaded:

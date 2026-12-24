@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-24 (v10, a testable stage)
+
+- **Videos on the new tracks:** 86 YouTube videos on DSA (32), C++ (22), Java (19) and competitive programming (13), 24 of them in Hindi from well-known Hindi teachers. Every id was checked with YouTube's oEmbed (embedding allowed); played in YouTube's own privacy-enhanced player, click to load. Hindi videos come first in Hindi mode and carry an "in Hindi" tag. Rules: docs/VIDEOS.md.
+- **Hindi:** the Java track is now fully in Hindi (C++ and DSA already were). Competitive programming stays in English for now; in Hindi mode its roadmap says so and points to "Read in Hindi" (AI translation, when the coach is set up).
+- **Translation check:** a single line of source code (an answer option like `while (node) { ... }`) may stay exactly as in English, so translators no longer pad code with Hindi; 14 padded options were put back to plain code.
+- Build: a track folder may have `videos.py` (VIDEOS = {topic_id: [video(...)]}); `video(..., lang="hi")` marks a Hindi video.
+
 ## 2026-12-22 (v9, features from the competitor research)
 
 Research and sources: docs/COMPETITORS.md.

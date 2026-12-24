@@ -1,7 +1,7 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { interleave } from "@/lib/interleave";
 import { glossaryHits, type GlossaryHit } from "@/content/glossary/match";
-import { allTopics, cardId, checkId, getTopic, getTopicRaw, hasRoadmap, roadmapTotals, stages, topicLang, type TopicWithStage } from "@/content/roadmap";
+import { allTopics, allTopicsRaw, cardId, checkId, getTopic, getTopicRaw, hasRoadmap, roadmapTotals, stages, topicLang, type TopicWithStage } from "@/content/roadmap";
 import { getTrack, isTrackId, TRACK_IDS, trackForPath, type TrackId } from "@/content/tracks";
 import type { CheckKind, CodeLang, RoadmapCheck, RoadmapHook, RoadmapMedia, Tier } from "@/content/roadmap/schema";
 import { getSkill } from "@/content/registry";
@@ -551,4 +551,21 @@ export async function getAiReviewDrill(userId: string, size = 10): Promise<{ che
     .slice(0, size)
     .map(({ x }) => x.check);
   return { checks: picked, total: pool.length, seed: newSeed() };
+}
+
+/** Share of a track's text that has Hindi (0 to 1), counted once per server start. */
+const hindiShareCache = new Map<TrackId, number>();
+export function trackHindiShare(track: TrackId): number {
+  const hit = hindiShareCache.get(track);
+  if (hit !== undefined) return hit;
+  let total = 0;
+  let missing = 0;
+  for (const t of allTopicsRaw(track)) {
+    const g = topicHindiGap(t);
+    total += g.total;
+    missing += g.missing;
+  }
+  const share = total ? 1 - missing / total : 1;
+  hindiShareCache.set(track, share);
+  return share;
 }

@@ -536,7 +536,18 @@
       "picture": "`nextInt()` is a postman who takes the letter but leaves the envelope on the mat. The next `nextLine()` picks up that empty envelope first.",
       "remember": "After nextInt, call nextLine once before reading a full line."
      },
-     "media": []
+     "media": [
+      {
+       "kind": "video",
+       "youtube": "BGTx91t8q50",
+       "title": "Java Tutorial for Beginners",
+       "by": "Telusko",
+       "why": "A beginner course that sets up Java and walks through the first programs.",
+       "start": null,
+       "end": null,
+       "lang": "en"
+      }
+     ]
     },
     {
      "id": "java-start-types",
@@ -756,7 +767,18 @@
       "picture": "An int is an odometer with ten digits: push it past 2,147,483,647 and it flips to the most negative reading without a warning light. Java promises the flip; it just never tells you.",
       "remember": "int wraps silently; make one operand long before multiplying big numbers."
      },
-     "media": []
+     "media": [
+      {
+       "kind": "video",
+       "youtube": "LusTv0RlnSU",
+       "title": "Variables in Java | Input Output | Complete Placement Course | Lecture 2",
+       "by": "Apna College",
+       "why": "Explains variables, data types and input/output in Hindi.",
+       "start": null,
+       "end": null,
+       "lang": "hi"
+      }
+     ]
     },
     {
      "id": "java-start-project",
@@ -2084,6 +2106,26 @@
          "dashed": true
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "zL1DPZ0Ovlo",
+       "title": "Strings and StringBuilder in Java",
+       "by": "Kunal Kushwaha",
+       "why": "Covers string immutability, the string pool and when to use StringBuilder.",
+       "start": null,
+       "end": null,
+       "lang": "en"
+      },
+      {
+       "kind": "video",
+       "youtube": "vCRD36bG8xQ",
+       "title": "Strings | Lecture 12 | Java Placement Series",
+       "by": "Apna College",
+       "why": "Explains Java strings and common string operations in Hindi.",
+       "start": null,
+       "end": null,
+       "lang": "hi"
       }
      ]
     },
@@ -3578,6 +3620,26 @@
          "dashed": false
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "BSVKUk58K6U",
+       "title": "OOP 1 | Introduction & Concepts - Classes, Objects, Constructors, Keywords",
+       "by": "Kunal Kushwaha",
+       "why": "Explains classes, objects, constructors and how objects live in memory.",
+       "start": null,
+       "end": null,
+       "lang": "en"
+      },
+      {
+       "kind": "video",
+       "youtube": "bSrm9RXwBaI",
+       "title": "Java OOPs in One Shot | Object Oriented Programming | Java Language | Placement Course",
+       "by": "Apna College",
+       "why": "Covers the main object-oriented ideas in Java in Hindi.",
+       "start": null,
+       "end": null,
+       "lang": "hi"
       }
      ]
     },
@@ -7037,7 +7099,18 @@
       "picture": "Optional is a parcel from a courier. You can't use what's inside without opening it, and the label warns that it might be empty, so you plan for both before you sign.",
       "remember": "Return Optional when something may be missing; never return null from it."
      },
-     "media": []
+     "media": [
+      {
+       "kind": "video",
+       "youtube": "fBYhtvY19xA",
+       "title": "Optional by Stuart Marks",
+       "by": "Devoxx",
+       "why": "A JDK engineer explains how Optional is meant to be used and common misuses.",
+       "start": null,
+       "end": null,
+       "lang": "en"
+      }
+     ]
     },
     {
      "id": "java-api-regex",
@@ -8075,6 +8148,16 @@
          "dashed": false
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "IBttEEFkH_Y",
+       "title": "#79  Exception Hierarchy in Java",
+       "by": "Telusko",
+       "why": "Shows the exception class hierarchy and the checked vs unchecked split.",
+       "start": null,
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -8903,7 +8986,18 @@
       "picture": "A generic class is a tiffin box with a label slot. Write \"rajma\" on the label and the canteen refuses to put anything else in, and you never have to open it to check what's inside.",
       "remember": "The type argument is the label: the compiler checks what goes in, so nothing needs a cast coming out."
      },
-     "media": []
+     "media": [
+      {
+       "kind": "video",
+       "youtube": "K1iu1kXkVoA",
+       "title": "Generics In Java - Full Simple Tutorial",
+       "by": "Coding with John",
+       "why": "Builds up generic classes and methods from a simple non-generic example.",
+       "start": null,
+       "end": null,
+       "lang": "en"
+      }
+     ]
     },
     {
      "id": "java-gen-erasure",
@@ -10361,6 +10455,16 @@
          "dashed": false
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "9ogGan-R1pc",
+       "title": "OOP 7 | Collections Framework, Vector Class, Enums in Java",
+       "by": "Kunal Kushwaha",
+       "why": "Introduces the Collections framework interfaces and classes.",
+       "start": null,
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -13151,6 +13255,16 @@
          "dashed": true
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "HVID35J7h_I",
+       "title": "Streams: The Real Powerhouse in Java 8",
+       "by": "v JUG",
+       "why": "Shows how streams replace loops with map, filter and reduce pipelines.",
+       "start": null,
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -15079,6 +15193,16 @@
          "dashed": true
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "5wkzEy_BXdA",
+       "title": "Garbage Collection in Java: The progress since JDK 8  by Stefan Johansson",
+       "by": "Devoxx",
+       "why": "A GC engineer explains how the JVM's collectors work and how they improved.",
+       "start": null,
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -17316,6 +17440,16 @@
          "dashed": false
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "mRdHvv7zW6M",
+       "title": "Java ExecutorService Tutorial",
+       "by": "Jakob Jenkov",
+       "why": "Explains thread pools and submitting tasks with ExecutorService.",
+       "start": null,
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -17654,6 +17788,16 @@
          "dashed": false
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "e9RsTS2sVW0",
+       "title": "Are Virtual Threads Going to Make Reactive Programming Irrelevant? by José Paumard",
+       "by": "Jfokus",
+       "why": "Explains virtual threads and how they change concurrent server code.",
+       "start": null,
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -19034,6 +19178,16 @@
          "dashed": true
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "ScUJx4aWRi0",
+       "title": "Java File Input/Output - It's Way Easier Than You Think",
+       "by": "Coding with John",
+       "why": "Shows reading and writing text files in Java with simple code.",
+       "start": null,
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -20777,6 +20931,16 @@
          "dashed": true
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "uNeV3EBUS18",
+       "title": "Java 21 💣💥 By Nicolai Parlog",
+       "by": "Devoxx",
+       "why": "A tour of what changed in Java 21: records, patterns, sealed types and virtual threads.",
+       "start": null,
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -21867,6 +22031,16 @@
          "dashed": false
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "V7iW27F9oog",
+       "title": "Design Patterns Revisited in Modern Java by Venkat Subramaniam",
+       "by": "Devoxx UK",
+       "why": "Shows how classic design patterns look simpler with lambdas in modern Java.",
+       "start": null,
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -23406,6 +23580,16 @@
          "dashed": false
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "vtPkZShrvXQ",
+       "title": "Spring Boot Tutorial for Beginners (Java Framework)",
+       "by": "freeCodeCamp.org",
+       "why": "A beginner course that builds a Spring Boot application step by step.",
+       "start": null,
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -25034,6 +25218,16 @@
          "dashed": true
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "K7umnKFhcpI",
+       "title": "Know your Java? [1/2] • Venkat Subramaniam • Devoxx Poland 2024",
+       "by": "Devoxx Poland",
+       "why": "Tricky Java code puzzles that test what you really know about the language.",
+       "start": null,
+       "end": null,
+       "lang": "en"
       }
      ]
     },

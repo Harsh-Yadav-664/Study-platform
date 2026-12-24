@@ -214,7 +214,18 @@
       "picture": "Contests are net practice for a cricketer: bowling machines at full speed, every day. Upsolving is watching the replay of the ball that got you out and facing it again until you can play it.",
       "remember": "Compete, upsolve, learn the technique, repeat."
      },
-     "media": []
+     "media": [
+      {
+       "kind": "video",
+       "youtube": "xAeiXy8-9Y8",
+       "title": "How to start Competitive Programming? For beginners!",
+       "by": "Errichto Algorithms",
+       "why": "A strong competitive programmer explains where to start, which sites to use and how to practise.",
+       "start": null,
+       "end": null,
+       "lang": "en"
+      }
+     ]
     },
     {
      "id": "cp-start-setup",
@@ -1880,6 +1891,16 @@
          "dashed": true
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "JXTVOyQpSGM",
+       "title": "How to test your solution in Competitive Programming, on Linux?",
+       "by": "Errichto Algorithms",
+       "why": "Shows how to stress test a solution against a brute force with a random test generator.",
+       "start": null,
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -2740,6 +2761,16 @@
          "dashed": false
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "ai9qsbGughg",
+       "title": "L04: Sieve algorithm | NT 2025 Course",
+       "by": "CodeNCode",
+       "why": "Explains the sieve of Eratosthenes and its running time for contest problems.",
+       "start": null,
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -5979,6 +6010,16 @@
          "dashed": true
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "GU7DpgHINWQ",
+       "title": "Binary Search tutorial (C++ and Python)",
+       "by": "Errichto Algorithms",
+       "why": "Shows a bug-free binary search and how to search for the first value where a condition becomes true.",
+       "start": null,
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -8051,6 +8092,16 @@
          "dashed": false
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "B-BkW9ZpKKM",
+       "title": "Fenwick Tree point updates",
+       "by": "WilliamFiset",
+       "why": "Shows how a Fenwick tree updates a value and keeps prefix sums fast.",
+       "start": null,
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -10648,7 +10699,18 @@
       "picture": "A DP table is a railway timetable built station by station: you never recompute how to reach Pune; you look up the fastest arrival there and add one more leg.",
       "remember": "State in a sentence, fill in an order where inputs are ready, read the answer cell."
      },
-     "media": []
+     "media": [
+      {
+       "kind": "video",
+       "youtube": "YBSt1jYwVfU",
+       "title": "Dynamic Programming lecture #1 - Fibonacci, iteration vs recursion",
+       "by": "Errichto Algorithms",
+       "why": "Starts DP from Fibonacci and compares the iterative and recursive ways to write it.",
+       "start": null,
+       "end": null,
+       "lang": "en"
+      }
+     ]
     },
     {
      "id": "cp-dp-bitmask",
@@ -15786,6 +15848,16 @@
          "dashed": false
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "QQ3jO1dKjYQ",
+       "title": "Eulerian Path Algorithm | Graph Theory | Source Code",
+       "by": "WilliamFiset",
+       "why": "Walks through finding an Eulerian path with Hierholzer's algorithm and its code.",
+       "start": null,
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -17547,6 +17619,16 @@
          "dashed": true
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "uxA__b23t2w",
+       "title": "Suffix Array | Set 1 | Introduction (Explanation) | GeeksforGeeks",
+       "by": "GeeksforGeeks",
+       "why": "Introduces the suffix array and how it is built by sorting suffixes.",
+       "start": null,
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -18475,6 +18557,16 @@
          "dashed": true
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "B2AJoQSZf4M",
+       "title": "Convex Hull Algorithm - Graham Scan and Jarvis March tutorial",
+       "by": "Stable Sort",
+       "why": "Animates Graham scan and Jarvis march and explains the cross-product turn test.",
+       "start": null,
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -19979,6 +20071,16 @@
          "dashed": true
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "MboYbpE76js",
+       "title": "Grundy Numbers - Combinatorial Game Theory - I",
+       "by": "Gaurav Sen",
+       "why": "Explains Grundy numbers and how they decide winning and losing positions.",
+       "start": null,
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -20635,6 +20737,16 @@
          "dashed": false
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "h7apO7q16V0",
+       "title": "The Fast Fourier Transform (FFT): Most Ingenious Algorithm Ever?",
+       "by": "Reducible",
+       "why": "Builds the FFT from polynomial multiplication with clear animations.",
+       "start": null,
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -23494,7 +23606,18 @@
       "picture": "Kelly betting is like a cricket captain using a strike bowler: bowl them enough to take wickets, but overbowl them and they break down, and the season is lost. Twice the overs gives you no more wickets in the long run.",
       "remember": "Bet the edge over the odds, quote around fair value, and work games backwards."
      },
-     "media": []
+     "media": [
+      {
+       "kind": "video",
+       "youtube": "NT_I1MjckaU",
+       "title": "A Jane Street Trading Mock Interview with Graham and Andrea",
+       "by": "Jane Street",
+       "why": "Jane Street's own mock trading interview, showing how game and estimation questions are run.",
+       "start": null,
+       "end": null,
+       "lang": "en"
+      }
+     ]
     },
     {
      "id": "cp-quant-combinatorics",
@@ -24999,7 +25122,18 @@
       "picture": "Rating growth is the gym: lifting weights you can already lift easily feels good and changes nothing; the bar that takes real effort for the last few reps is the one that builds strength. The mistakes notebook is your training log.",
       "remember": "Practise 100-300 above your rating, hide tags, log every miss, re-solve later."
      },
-     "media": []
+     "media": [
+      {
+       "kind": "video",
+       "youtube": "cQSIxGtCsIU",
+       "title": "My Competitive Programming Journey (and how to practice)",
+       "by": "Colin Galen",
+       "why": "A high-rated competitive programmer explains how he practised and what helped him improve.",
+       "start": null,
+       "end": null,
+       "lang": "en"
+      }
+     ]
     },
     {
      "id": "cp-strat-icpc",

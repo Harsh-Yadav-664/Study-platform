@@ -587,6 +587,26 @@
          "dashed": false
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "v4cd1O4zkGw",
+       "title": "Big O Notation",
+       "by": "HackerRank",
+       "why": "Gayle Laakmann McDowell explains how to read and simplify Big-O with short code examples.",
+       "start": null,
+       "end": null,
+       "lang": "en"
+      },
+      {
+       "kind": "video",
+       "youtube": "PwKv8fOcriM",
+       "title": "Time & Space Complexity - DSA Series by Shradha Ma'am",
+       "by": "Apna College",
+       "why": "Works through time and space complexity of common loops and recursion step by step.",
+       "start": null,
+       "end": null,
+       "lang": "hi"
       }
      ]
     },
@@ -2015,6 +2035,26 @@
          "dashed": true
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "-zSxTJkcdAo",
+       "title": "L3. Longest Substring Without Repeating Characters | 2 Pointers and Sliding Window Playlist",
+       "by": "take U forward",
+       "why": "Builds a variable-size sliding window from brute force to the optimal solution on a classic problem.",
+       "start": null,
+       "end": null,
+       "lang": "en"
+      },
+      {
+       "kind": "video",
+       "youtube": "EHCGAZBbB88",
+       "title": "Sliding Window Introduction Identification And Types",
+       "by": "Aditya Verma",
+       "why": "Shows how to recognise a sliding-window problem and the difference between fixed and variable windows.",
+       "start": null,
+       "end": null,
+       "lang": "hi"
       }
      ]
     },
@@ -4232,6 +4272,16 @@
          "dashed": true
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "shs0KM3wKv8",
+       "title": "Data Structures: Hash Tables",
+       "by": "HackerRank",
+       "why": "Explains hashing, collisions and chaining, and why lookups are O(1) on average.",
+       "start": null,
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -5006,6 +5056,16 @@
          "dashed": false
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "wlODaRSgEWc",
+       "title": "Hashmap in Java | Hashing, Collisions and Rehashing | DSA Lecture 60",
+       "by": "College Wallah",
+       "why": "Walks through how a hash map works inside: hashing, collisions and rehashing.",
+       "start": null,
+       "end": null,
+       "lang": "hi"
       }
      ]
     }
@@ -5409,6 +5469,26 @@
          "dashed": true
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "njTh_OwMljA",
+       "title": "Data Structures: Linked Lists",
+       "by": "HackerRank",
+       "why": "Shows how linked lists are built from nodes and how insert and delete work, with code.",
+       "start": null,
+       "end": null,
+       "lang": "en"
+      },
+      {
+       "kind": "video",
+       "youtube": "LyuuqCVkP5I",
+       "title": "Introduction to Linked List | Data Structures & Algorithms",
+       "by": "Shradha Khapra",
+       "why": "Introduces nodes, head and traversal and builds a linked list from scratch.",
+       "start": null,
+       "end": null,
+       "lang": "hi"
       }
      ]
     },
@@ -6398,6 +6478,16 @@
          "dashed": false
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "wjI1WNcIntg",
+       "title": "Data Structures: Stacks and Queues",
+       "by": "HackerRank",
+       "why": "Compares stacks and queues and implements both with a linked list.",
+       "start": null,
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -6716,6 +6806,16 @@
          "dashed": false
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "P1bAPZg5uaE",
+       "title": "1 Stack Introduction And Identification",
+       "by": "Aditya Verma",
+       "why": "Explains how to spot problems such as next greater element that a stack solves.",
+       "start": null,
+       "end": null,
+       "lang": "hi"
       }
      ]
     },
@@ -7420,6 +7520,26 @@
          "dashed": false
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "GU7DpgHINWQ",
+       "title": "Binary Search tutorial (C++ and Python)",
+       "by": "Errichto Algorithms",
+       "why": "Shows a bug-free way to write binary search, including searching for the first true value.",
+       "start": null,
+       "end": null,
+       "lang": "en"
+      },
+      {
+       "kind": "video",
+       "youtube": "j7NodO9HIbk",
+       "title": "1 Binary Search Format Introduction",
+       "by": "Aditya Verma",
+       "why": "Introduces the basic binary search template and the start, end and mid logic.",
+       "start": null,
+       "end": null,
+       "lang": "hi"
       }
      ]
     },
@@ -9033,6 +9153,16 @@
          "dashed": true
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "kHi1DUhp9kM",
+       "title": "Recursion Introduction and Identification",
+       "by": "Aditya Verma",
+       "why": "Explains how to think about recursion as decisions and how to recognise recursive problems.",
+       "start": null,
+       "end": null,
+       "lang": "hi"
       }
      ]
     },
@@ -9382,6 +9512,16 @@
          "dashed": false
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "s7AvT7cGdSo",
+       "title": "Backtracking: Permutations - Leetcode 46 - Python",
+       "by": "NeetCode",
+       "why": "Draws the decision tree for permutations and turns it into backtracking code.",
+       "start": null,
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -10393,6 +10533,26 @@
          "dashed": false
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "fAAZixBzIAI",
+       "title": "Binary Tree Algorithms for Technical Interviews - Full Course",
+       "by": "freeCodeCamp.org",
+       "why": "Covers depth-first and breadth-first traversals and classic tree problems with clear drawings.",
+       "start": null,
+       "end": null,
+       "lang": "en"
+      },
+      {
+       "kind": "video",
+       "youtube": "-DzowlcaUmE",
+       "title": "Binary Tree in Data Structures | All about Binary Tree | DSA Course",
+       "by": "Apna College",
+       "why": "Builds a binary tree and covers preorder, inorder, postorder and level-order traversals.",
+       "start": null,
+       "end": null,
+       "lang": "hi"
       }
      ]
     },
@@ -12315,6 +12475,16 @@
          "dashed": false
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "t0Cq6tVNRBA",
+       "title": "Data Structures: Heaps",
+       "by": "HackerRank",
+       "why": "Shows how a min-heap is stored in an array and how insert and remove keep its order.",
+       "start": null,
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -12639,6 +12809,16 @@
          "dashed": false
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "hW8PrQrvMNc",
+       "title": "1 Heap Introduction and Identification",
+       "by": "Aditya Verma",
+       "why": "Explains how to recognise top-k style problems and pick a min-heap or max-heap.",
+       "start": null,
+       "end": null,
+       "lang": "hi"
       }
      ]
     },
@@ -13302,6 +13482,26 @@
          "dashed": false
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "eQA-m22wjTQ",
+       "title": "Graph Theory Introduction",
+       "by": "WilliamFiset",
+       "why": "Introduces graph types and the adjacency list, matrix and edge list representations.",
+       "start": null,
+       "end": null,
+       "lang": "en"
+      },
+      {
+       "kind": "video",
+       "youtube": "RpgyCJBbl5E",
+       "title": "Introduction to Graphs | Data Structure & Algorithms",
+       "by": "Shradha Khapra",
+       "why": "Introduces graph terms and how to store a graph in code.",
+       "start": null,
+       "end": null,
+       "lang": "hi"
       }
      ]
     },
@@ -14218,6 +14418,16 @@
          "dashed": true
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "ibjEGG7ylHk",
+       "title": "Union Find Introduction",
+       "by": "WilliamFiset",
+       "why": "Shows what union-find does and where it is used, with animated examples.",
+       "start": null,
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -16119,6 +16329,26 @@
          "dashed": false
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "P8Xa2BitN3I",
+       "title": "Algorithms: Memoization and Dynamic Programming",
+       "by": "HackerRank",
+       "why": "Turns a slow recursive solution into a memoised one and explains why it becomes fast.",
+       "start": null,
+       "end": null,
+       "lang": "en"
+      },
+      {
+       "kind": "video",
+       "youtube": "nqowUJzG-iM",
+       "title": "Dynamic Programming | Introduction",
+       "by": "Aditya Verma",
+       "why": "Explains how to identify a DP problem and how DP grows out of recursion.",
+       "start": null,
+       "end": null,
+       "lang": "hi"
       }
      ]
     },
@@ -19269,6 +19499,26 @@
          "dashed": false
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "ARvQcqJ_-NY",
+       "title": "3. Greedy Method -  Introduction",
+       "by": "Abdul Bari",
+       "why": "Explains what a greedy method is and how it builds a solution one best choice at a time.",
+       "start": null,
+       "end": null,
+       "lang": "en"
+      },
+      {
+       "kind": "video",
+       "youtube": "HZOUwKCKF5o",
+       "title": "Lecture 140: GREEDY ALGORITHMS in 1 VIDEO",
+       "by": "CodeHelp - by Babbar",
+       "why": "Solves a set of classic greedy problems and explains the choice made in each.",
+       "start": null,
+       "end": null,
+       "lang": "hi"
       }
      ]
     },
@@ -20957,6 +21207,16 @@
          "dashed": false
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "dOXfffhl4uI",
+       "title": "Tries - Introduction | C++ Placement Course | Lecture 36.1",
+       "by": "Apna College",
+       "why": "Introduces the trie, how words are inserted and how search and prefix checks work.",
+       "start": null,
+       "end": null,
+       "lang": "hi"
       }
      ]
     },
@@ -21292,6 +21552,16 @@
          "dashed": false
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "B-BkW9ZpKKM",
+       "title": "Fenwick Tree point updates",
+       "by": "WilliamFiset",
+       "why": "Shows how a Fenwick tree updates a value and keeps prefix sums fast.",
+       "start": null,
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -21861,7 +22131,18 @@
       "picture": "A row of light switches in a hostel corridor: each switch is a bit. A whole floor's on/off state fits in one number, flipping one switch is XOR, and two people flipping the same switch leave it as it was.",
       "remember": "XOR cancels pairs; x & (x - 1) drops the lowest 1; a mask is a set."
      },
-     "media": []
+     "media": [
+      {
+       "kind": "video",
+       "youtube": "NLKQEOgBAnw",
+       "title": "Algorithms: Bit Manipulation",
+       "by": "HackerRank",
+       "why": "Covers binary numbers, shifts and masks for getting, setting and clearing bits.",
+       "start": null,
+       "end": null,
+       "lang": "en"
+      }
+     ]
     },
     {
      "id": "algo-ads-ordered",
@@ -22559,6 +22840,26 @@
          "dashed": false
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "Jwf6ncRmhPg",
+       "title": "The Euclidean Algorithm:  How and Why, Visually",
+       "by": "Proof of Concept",
+       "why": "Shows visually why the Euclidean algorithm finds the GCD.",
+       "start": null,
+       "end": null,
+       "lang": "en"
+      },
+      {
+       "kind": "video",
+       "youtube": "KdePjukNs98",
+       "title": "Lecture 24: Basic Maths for DSA || Sieve || Modular Arithmetics || Euclid's Algorithm",
+       "by": "CodeHelp - by Babbar",
+       "why": "Covers the sieve of Eratosthenes, modular arithmetic and Euclid's algorithm for coding rounds.",
+       "start": null,
+       "end": null,
+       "lang": "hi"
       }
      ]
     },
@@ -23836,6 +24137,16 @@
          "dashed": false
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "m8Icp_Cid5o",
+       "title": "System Design for Beginners Course",
+       "by": "freeCodeCamp.org",
+       "why": "Introduces the building blocks and trade-offs that system design rounds ask about.",
+       "start": null,
+       "end": null,
+       "lang": "en"
       }
      ]
     },
@@ -28162,6 +28473,16 @@
          "dashed": false
         }
        ]
+      },
+      {
+       "kind": "video",
+       "youtube": "XKu_SEDAykw",
+       "title": "How to: Work at Google — Example Coding/Engineering Interview",
+       "by": "Life at Google",
+       "why": "A real example of a coding interview, showing how to clarify, talk through and improve a solution.",
+       "start": null,
+       "end": null,
+       "lang": "en"
       }
      ]
     }

@@ -100,6 +100,8 @@ export const roadmapMediaSchema = z.discriminatedUnion("kind", [
     why: z.string(),
     start: z.number().int().min(0).nullable(),
     end: z.number().int().min(1).nullable(),
+    // Spoken language of the video; Hindi ones are listed first for Hindi learners.
+    lang: z.enum(["en", "hi"]).default("en"),
   }),
 ]);
 
