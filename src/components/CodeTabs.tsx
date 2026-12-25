@@ -43,6 +43,8 @@ function savePref(lang: CodeLang) {
   } catch {
     // private mode: the pick just isn't remembered
   }
+  // The server reads the same pick to keep DSA questions in this language (src/server/codeLang.ts).
+  document.cookie = `${PREF_KEY}=${lang}; path=/; max-age=31536000; samesite=lax`;
   window.dispatchEvent(new Event(PREF_EVENT));
 }
 

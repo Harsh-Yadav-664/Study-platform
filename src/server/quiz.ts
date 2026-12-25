@@ -1,6 +1,7 @@
 import { allTopics, checkId, hasRoadmap, stages, type TopicWithStage } from "@/content/roadmap";
-import type { CheckKind } from "@/content/roadmap/schema";
+import type { CheckKind, RoadmapCheck } from "@/content/roadmap/schema";
 import type { TrackId } from "@/content/tracks";
+import { codeLangPref, keepForLang } from "@/server/codeLang";
 import * as rs from "@/server/learner/roadmapStore";
 import * as store from "@/server/learner/store";
 import { recallDue } from "@/server/learner/studyPlan";
@@ -68,6 +69,8 @@ export interface QuizInput {
   deadline?: Date | null;
   now?: Date;
   rand?: () => number;
+  /** Leave a check out (e.g. DSA code in a language the learner didn't pick); see src/server/codeLang.ts */
+  keep?: (t: TopicWithStage, c: RoadmapCheck) => boolean;
 }
 
 interface Pick {
@@ -121,7 +124,8 @@ function pickFrom(
   seen: ReadonlyMap<string, number>,
   rand: () => number,
   perTopic: Map<string, number>,
-  cap: number
+  cap: number,
+  keep: (t: TopicWithStage, c: RoadmapCheck) => boolean = () => true
 ): Pick[] {
   const out: Pick[] = [];
   const order = shuffled(topics, rand);
@@ -132,8 +136,8 @@ function pickFrom(
       if (out.length >= n) break;
       if ((perTopic.get(t.id) ?? 0) >= cap) continue;
       const options = t.checks
-        .map((c, index) => ({ index, kind: c.kind, id: checkId(t.id, index), r: rand() }))
-        .filter((o) => !used.has(o.id));
+        .map((c, index) => ({ index, kind: c.kind, id: checkId(t.id, index), r: rand(), ok: keep(t, c) }))
+        .filter((o) => o.ok && !used.has(o.id));
       if (options.length === 0) continue;
       const fresh = (id: string) => ((seen.get(id) ?? 0) > 0 ? 1 : 0);
       options.sort(
@@ -202,7 +206,7 @@ export function buildQuiz(input: QuizInput, opts: Omit<QuizOptions, "track">): {
     if (picks.length >= opts.count) break;
     const topics = input.topics.filter((t) => !perTopic.has(t.id) && inScope(scope, t, input, opts.stageId));
     if (topics.length === 0) continue;
-    const got = pickFrom(topics, opts.count - picks.length, used, kindCount, seen, rand, perTopic, cap);
+    const got = pickFrom(topics, opts.count - picks.length, used, kindCount, seen, rand, perTopic, cap, input.keep);
     // The note names the widest scope that had to help.
     if (got.length > 0 && scope !== opts.scope) widenedTo = scope;
     picks.push(...got);
@@ -211,7 +215,7 @@ export function buildQuiz(input: QuizInput, opts: Omit<QuizOptions, "track">): {
   // Only when the whole track is too small: more from topics already in the set, past the cap.
   if (picks.length < opts.count) {
     const topics = input.topics.filter((t) => perTopic.has(t.id));
-    picks.push(...pickFrom(topics, opts.count - picks.length, used, kindCount, seen, rand, perTopic, Infinity));
+    picks.push(...pickFrom(topics, opts.count - picks.length, used, kindCount, seen, rand, perTopic, Infinity, input.keep));
   }
 
   // Mixed practice also keeps neighbours in different stages of the roadmap, not only different topics.
@@ -233,10 +237,11 @@ export function stageExists(track: TrackId, stageId: number): boolean {
 
 export async function getQuiz(userId: string, opts: QuizOptions): Promise<Quiz> {
   if (!hasRoadmap(opts.track)) return { checks: [], seed: newSeed(), note: "short" };
-  const [progress, plan, seen] = await Promise.all([
+  const [progress, plan, seen, lang] = await Promise.all([
     rs.getTopicProgress(userId),
     rs.getStudyPlan(userId, opts.track),
     store.attemptCountsByItem(userId),
+    codeLangPref(),
   ]);
   const count = Math.max(1, Math.min(20, Math.floor(opts.count)));
   const { picks, note } = buildQuiz(
@@ -245,6 +250,7 @@ export async function getQuiz(userId: string, opts: QuizOptions): Promise<Quiz> 
       progress,
       seen,
       deadline: plan ? rs.planDeadline(plan) : null,
+      keep: (t, c) => keepForLang(t.track, c, lang),
     },
     { scope: opts.scope, stageId: opts.stageId, count }
   );

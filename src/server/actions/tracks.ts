@@ -18,10 +18,13 @@ export async function setFocusTrack(input: z.infer<typeof focusSchema>): Promise
     const user = await requireUser("focus", 20);
     const { track } = focusSchema.parse(input);
     if (!liveTracks().some((t) => t.id === track)) throw new ActionError("That subject isn't ready yet.", "invalid");
-    const pathId = getTrack(track).paths[0];
-    // Focus follows the enrolled skill path; a roadmap-only track has none to enrol in.
-    if (!pathId) throw new ActionError("Pick a subject that has practice paths, or open its roadmap.", "invalid");
+    await store.setFocusPref(user.id, track);
+    // A track with practice paths also moves the enrolled path, so the skill map follows.
+    // A roadmap-only track (C++, Java, competitive coding) keeps the current path.
     const e = await store.getEnrollment(user.id);
+    // Roadmap-only tracks have no path of their own; a new learner gets DSA practice, which they all use.
+    const pathId = getTrack(track).paths[0] ?? (e ? null : "dsa-python");
+    if (!pathId) return { saved: true as const };
     if (e && trackForPath(e.pathId) === track) return { saved: true as const };
     await store.saveEnrollment(user.id, {
       pathId,

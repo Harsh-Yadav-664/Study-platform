@@ -4,6 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { authClient } from "@/lib/auth-client";
+import { setFocusTrack } from "@/server/actions/tracks";
+
+const TRACKS = ["python", "ai-ml", "dsa", "cpp", "java", "cp"] as const;
+const isTrack = (x: string): x is (typeof TRACKS)[number] => (TRACKS as readonly string[]).includes(x);
 
 /**
  * Opens the full roadmap in one click, with no check and no setup questions.
@@ -41,6 +45,8 @@ export function OpenRoadmap({
         setError("Couldn't open it just now. Please try again.");
         return;
       }
+      // A new guest who opens a subject is focused on it, so Today, the daily challenge and plans follow it.
+      if (isTrack(track)) await setFocusTrack({ track }).catch(() => null);
       router.push(href);
       router.refresh();
     });

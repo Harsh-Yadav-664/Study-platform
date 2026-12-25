@@ -2,7 +2,7 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { interleave } from "@/lib/interleave";
 import { glossaryHits, type GlossaryHit } from "@/content/glossary/match";
 import { allTopics, allTopicsRaw, cardId, checkId, getTopic, getTopicRaw, hasRoadmap, roadmapTotals, stages, topicLang, type TopicWithStage } from "@/content/roadmap";
-import { getTrack, isTrackId, TRACK_IDS, trackForPath, type TrackId } from "@/content/tracks";
+import { getTrack, isTrackId, TRACK_IDS, type TrackId } from "@/content/tracks";
 import type { CheckKind, CodeLang, RoadmapCheck, RoadmapHook, RoadmapMedia, Tier } from "@/content/roadmap/schema";
 import { getSkill } from "@/content/registry";
 import { topicHindiGap } from "@/content/i18n";
@@ -12,6 +12,8 @@ import { getServerSecret } from "@/server/secret";
 import * as rs from "@/server/learner/roadmapStore";
 import type { PlanKey } from "@/server/learner/roadmapStore";
 import * as store from "@/server/learner/store";
+import { focusTrack } from "@/server/tracks";
+import { codeLangPref, keepForLang } from "@/server/codeLang";
 import { toPlanTopics } from "@/server/learner/planTopics";
 import { buildStudyPlan, GOALS, recallDue, type Depth, type Goal } from "@/server/learner/studyPlan";
 import type { MasteryStatus } from "@/types/learning";
@@ -429,10 +431,11 @@ export async function getTopicView(userId: string, topicId: string): Promise<Top
   const prev = list[t.order - 1];
   const next = list[t.order + 1];
   const sk = t.skill ? getSkill(t.skill) : undefined;
-  const drawn = drawMixed(
-    t.checks.map((c, i) => ({ kind: c.kind, i })),
-    TOPIC_CHECK_SIZE
-  );
+  const lang = await codeLangPref();
+  const all = t.checks.map((c, i) => ({ kind: c.kind, i, ok: keepForLang(t.track, c, lang) }));
+  // A picked DSA language narrows the checks, unless that would leave too few to be a real check.
+  const fitting = all.filter((x) => x.ok);
+  const drawn = drawMixed(fitting.length >= TOPIC_CHECK_SIZE ? fitting : all, TOPIC_CHECK_SIZE);
   const checks = drawn.map(({ i }) => toPublicCheck(checkId(t.id, i), t.checks[i]));
   const ids = checks.map((c) => c.id);
   return {
@@ -526,8 +529,7 @@ export async function getCardDrill(userId: string, limit = 12): Promise<CardDril
  * assistant-written code fails. Topics you've started come first, then the rest of your goal.
  */
 export async function getAiReviewDrill(userId: string, size = 10): Promise<{ checks: PublicCheck[]; total: number; seed: string }> {
-  const [progress, enrollment] = await Promise.all([rs.getTopicProgress(userId), store.getEnrollment(userId)]);
-  const focus = trackForPath(enrollment?.pathId);
+  const [progress, focus] = await Promise.all([rs.getTopicProgress(userId), focusTrack(userId)]);
   const settings = await rs.getStudyPlan(userId, focus);
   const tiers = new Set(GOALS[(settings?.goal as Goal) ?? "interview"]);
   const pool = allTopics().flatMap((t) =>

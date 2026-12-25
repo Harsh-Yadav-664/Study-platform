@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-25 (v11, every subject up front)
+
+- **Home page and setup cover all six subjects.** The hero, the page title and the counts are about Python, AI and ML, DSA, C++, Java and competitive coding together. A "Pick a subject" grid sits right under the hero, and each card opens that roadmap in one click, with no account needed. Setup offers the same six buttons. The old "Python first, more on the way" section with stale labels is gone. The header has a Subjects link, and the footer links every syllabus.
+- **Focus on any subject.** The subject you focus on is now saved on its own (new table `learner_prefs`, migration 0005), so C++, Java and competitive coding can be the focus too. A new guest who opens a subject from the home page is focused on it. Today, the daily challenge, mock tests, quizzes and the profile follow it. A guest who starts with a roadmap-only subject gets the DSA practice path, so Today works straight away.
+- **Job readiness:** SDE intern now weighs the DSA track (any language) most. New roles: C++ developer, Java backend developer, and quant or trading developer.
+- **DSA in one language (#27):** pick Python, C++ or Java on any code example's tabs, and DSA quizzes, the daily challenge and topic checks show code only in that language. Questions without code always stay.
+- **Platform note (#20):** C++ and Java "what does this print" checks say the output is from GCC on Linux (C++20) or JDK 21, since sizeof or HashMap order can differ elsewhere.
+- **Content build (#18):** a Python snippet that runs longer than 10 seconds stops the build with a clear message, on Linux and macOS.
+- **CI (#19):** compiled C++/Java check results are cached between runs, so only new or changed snippets are compiled.
+
 ## 2026-12-24 (v10, a testable stage)
 
 - **Videos on the new tracks:** 86 YouTube videos on DSA (32), C++ (22), Java (19) and competitive programming (13), 24 of them in Hindi from well-known Hindi teachers. Every id was checked with YouTube's oEmbed (embedding allowed); played in YouTube's own privacy-enhanced player, click to load. Hindi videos come first in Hindi mode and carry an "in Hindi" tag. Rules: docs/VIDEOS.md.

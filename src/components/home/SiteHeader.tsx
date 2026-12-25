@@ -2,7 +2,8 @@ import Link from "next/link";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { t } from "@/lib/i18n";
+import { t, tf } from "@/lib/i18n";
+import { getTrack } from "@/content/tracks";
 import { getLang } from "@/lib/i18n/server";
 
 /** Header for public pages (home, syllabus). Signed-in learners get "Open my day". */
@@ -13,8 +14,8 @@ export async function SiteHeader({ signedIn }: { signedIn: boolean }) {
       <div className="mx-auto max-w-[1200px] px-5 md:px-8 h-16 flex items-center gap-6">
         <Logo />
         <nav className="hidden md:flex items-center gap-6 text-[15px] text-ink-2" aria-label={t(lang, "site.nav")}>
-          <Link href="/#f-roadmap" className="hover:text-ink">
-            {t(lang, "site.roadmap")}
+          <Link href="/#subjects" className="hover:text-ink">
+            {t(lang, "site.subjects")}
           </Link>
           <Link href="/#f-time" className="hover:text-ink">
             {t(lang, "site.plans")}
@@ -62,6 +63,11 @@ export async function SiteFooter() {
         <Link href="/syllabus?track=ai-ml" className="link-quiet">
           {t(lang, "site.aimlSyllabus")}
         </Link>
+        {(["dsa", "cpp", "java", "cp"] as const).map((id) => (
+          <Link key={id} href={`/syllabus?track=${id}`} className="link-quiet">
+            {tf(lang, "site.trackSyllabus", { track: getTrack(id).title })}
+          </Link>
+        ))}
         <Link href="/start" className="link-quiet">
           {t(lang, "site.startCheck")}
         </Link>

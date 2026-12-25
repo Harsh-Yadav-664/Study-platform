@@ -3,6 +3,7 @@ import { and, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import type { PathId } from "@/content/schema";
 import { getDb } from "@/server/db";
 import {
+  learnerPrefs,
   attempts,
   cardReviews,
   coachMessages,
@@ -535,5 +536,25 @@ export async function moveLearnerData(fromUserId: string, toUserId: string): Pro
       select ${toUserId}, current, best, last_day, freezes, freezes_used, updated_at
       from ${streaks} where user_id = ${fromUserId}
       on conflict do nothing`);
+    await tx.execute(sql`
+      insert into ${learnerPrefs} (user_id, focus_track, updated_at)
+      select ${toUserId}, focus_track, updated_at
+      from ${learnerPrefs} where user_id = ${fromUserId}
+      on conflict do nothing`);
   });
+}
+
+/** The subject the learner chose to focus on, or null when they never chose one. */
+export async function getFocusPref(userId: string): Promise<string | null> {
+  const db = await getDb();
+  const rows = await db.select({ f: learnerPrefs.focusTrack }).from(learnerPrefs).where(eq(learnerPrefs.userId, userId)).limit(1);
+  return rows[0]?.f ?? null;
+}
+
+export async function setFocusPref(userId: string, track: string): Promise<void> {
+  const db = await getDb();
+  await db
+    .insert(learnerPrefs)
+    .values({ userId, focusTrack: track, updatedAt: new Date() })
+    .onConflictDoUpdate({ target: learnerPrefs.userId, set: { focusTrack: track, updatedAt: new Date() } });
 }
