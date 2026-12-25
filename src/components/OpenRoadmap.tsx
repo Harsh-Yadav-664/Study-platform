@@ -17,17 +17,20 @@ export function OpenRoadmap({
   signedIn,
   track = "python",
   className = "btn",
+  to,
   children,
 }: {
   signedIn: boolean;
   track?: string;
+  /** Where to go instead of the track's full roadmap, e.g. one topic */
+  to?: string;
   className?: string;
   children: React.ReactNode;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const href = `/roadmap?track=${track}&view=all`;
+  const href = to ?? `/roadmap?track=${track}&view=all`;
 
   if (signedIn) {
     return (

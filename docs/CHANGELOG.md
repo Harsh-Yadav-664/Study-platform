@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-25 (v12, coding problems and a simpler home page)
+
+- **Problem bank:** 202 original coding problems (57 easy, 110 medium, 35 hard; 162 interview style, 40 contest style) at /problems. Each has its own statement and tests, starters in Python, C++ and Java, 2 to 4 hints, an explained approach and reference solutions. Sources: content-src/problems/ (see docs/PROBLEMS.md); `npm run problems:build` checks that all three solutions agree on every test and that the starters compile.
+- **Grading:** Run (shown examples), Submit (every hidden test, stops at the first failure, shows small failing tests), and Try your own input. Local demo: python3/g++/javac on 127.0.0.1; production: Judge0 (Python id 71, C++ 54, Java 62). Results saved in the new problem_submissions table; a solve after opening hints or the solution counts as solved with help.
+- **Simpler home page:** hero says what LogicForge is, four pillars (Learn, Practise, Prove, Plan), the six subjects, the problem bank as the part to try first, the hint ladder, then one compact list of every feature. Seven long feature sections removed.
+- **Findable pages:** public /topics/<id> pages (short notes, what each topic covers, problems that practise it) for all 574 topics, public problem pages, both in the sitemap. Syllabus topics link to them; in-app topic pages list their problems.
+- Issues filed: weekly and monthly leaderboard (#32), paid plan contents (#33), share cards (#34), reminders and weekly email (#35).
+
 ## 2026-12-25 (v11, every subject up front)
 
 - **Home page and setup cover all six subjects.** The hero, the page title and the counts are about Python, AI and ML, DSA, C++, Java and competitive coding together. A "Pick a subject" grid sits right under the hero, and each card opens that roadmap in one click, with no account needed. Setup offers the same six buttons. The old "Python first, more on the way" section with stale labels is gone. The header has a Subjects link, and the footer links every syllabus.

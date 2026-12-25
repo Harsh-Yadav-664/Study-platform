@@ -1,5 +1,6 @@
 import {
   boolean,
+  index,
   integer,
   jsonb,
   pgTable,
@@ -408,6 +409,24 @@ export const certificates = pgTable("certificates", {
   issuedAt: timestamp("issued_at").notNull().defaultNow(),
 });
 
+/** Every Run-all-tests on a problem-bank problem: the verdict and the code as sent. */
+export const problemSubmissions = pgTable("problem_submissions", {
+  id: text("id").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  problemId: text("problem_id").notNull(),
+  lang: text("lang").notNull(),
+  verdict: text("verdict").notNull(),
+  passed: integer("passed").notNull(),
+  total: integer("total").notNull(),
+  ms: integer("ms").notNull().default(0),
+  /** Hints opened or the solution shown before this run: an accepted run then isn't "solved alone". */
+  helped: boolean("helped").notNull().default(false),
+  code: text("code").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (t) => [index("problem_submissions_user_idx").on(t.userId, t.problemId)]);
+
 export const schema = {
   user,
   session,
@@ -435,4 +454,5 @@ export const schema = {
   dailyChallenges,
   exams,
   certificates,
+  problemSubmissions,
 };

@@ -50,7 +50,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/logicforge
-          key: roadmap-runs-${{ hashFiles('content-src/roadmaps/**/*.py') }}
+          key: roadmap-runs-${{ hashFiles('content-src/roadmaps/**/*.py', 'content-src/problems/**/*.py') }}
           restore-keys: roadmap-runs-
 
       - name: Content check (every reference solution passes its tests)

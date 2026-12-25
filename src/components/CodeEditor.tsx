@@ -28,12 +28,15 @@ export function CodeEditor({
   readOnly = false,
   height = 280,
   ariaLabel = "Code editor",
+  language = "python",
 }: {
   value: string;
   onChange?: (v: string) => void;
   readOnly?: boolean;
   height?: number;
   ariaLabel?: string;
+  /** Monaco language id: python, cpp or java */
+  language?: string;
 }) {
   const [mounted, setMounted] = useState(false);
   const [fallback, setFallback] = useState(false);
@@ -73,7 +76,7 @@ export function CodeEditor({
     <div className="border-[1.5px] border-ink bg-card" style={{ height }}>
       <Monaco
         height={height - 3}
-        defaultLanguage="python"
+        language={language}
         value={value}
         onChange={(v) => onChange?.(v ?? "")}
         beforeMount={(monaco) => {

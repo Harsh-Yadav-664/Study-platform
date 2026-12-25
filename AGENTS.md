@@ -60,6 +60,7 @@ scripts/e2e/          end-to-end check against a running local demo
   `LF_TRACKS=python,ai-ml` limits the build to those tracks. A new track: add it to src/content/tracks.ts, then import its JSON in src/content/roadmap/index.ts. Never commit placeholder roadmap JSON.
 - Job descriptions pasted on /plan/job are read once with the keyword list in src/lib/jd.ts. Never store, log or send that text to an AI model.
   Original wording only; see docs/CONTENT-PLAN.md for which sources may be imported and under what licence.
+- Coding problems live in content-src/problems/pNN_*.py (helper plib.py, rules in docs/PROBLEMS.md). Every statement, example and test is our own writing: never copy text, examples or tests from LeetCode, Codeforces or any other site, and never claim a company asked a problem. Run `npm run problems:build` after editing; it writes src/content/problems/.
 - Diagrams and videos for topics live in content-src/roadmaps/<track>/media.py, stage files or videos.py (helpers in roadmaps/mediakit.py). Videos: YouTube embeds only (official player, privacy-enhanced), never downloaded or re-hosted; check every id with YouTube's oEmbed first (an error means embedding is off: drop it); add start/end only after watching that part. Videos stay free to watch even on paid plans (see docs/VIDEOS.md).
 - One PR per task, conventional commit messages, update docs/CHANGELOG.md.
 - Do not rewrite or delete files outside the task.
