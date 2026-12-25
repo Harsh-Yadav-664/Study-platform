@@ -7,7 +7,7 @@ import { PROGRAM_OUTPUT_CAP, PROGRAM_TIMEOUT_MS } from "./program";
 
 const COMPILE_TIMEOUT_MS = 30_000;
 
-interface Ran {
+export interface Ran {
   stdout: string;
   stderr: string;
   code: number;
@@ -15,7 +15,7 @@ interface Ran {
 }
 
 /** One process with no server env (no secrets), its own temp dir, a time limit and capped output. */
-function exec(cmd: string, args: string[], cwd: string, stdin: string, timeoutMs: number): Promise<Ran> {
+export function exec(cmd: string, args: string[], cwd: string, stdin: string, timeoutMs: number, cap = PROGRAM_OUTPUT_CAP): Promise<Ran> {
   return new Promise((resolve) => {
     // Only these three variables: no server secrets reach the learner's program.
     const env = { PATH: process.env.PATH ?? "/usr/bin:/bin", HOME: cwd, LANG: "C.UTF-8" } as unknown as NodeJS.ProcessEnv;
@@ -23,7 +23,7 @@ function exec(cmd: string, args: string[], cwd: string, stdin: string, timeoutMs
     let stdout = "";
     let stderr = "";
     let timedOut = false;
-    const take = (cur: string, chunk: Buffer) => (cur.length < PROGRAM_OUTPUT_CAP ? (cur + chunk.toString("utf8")).slice(0, PROGRAM_OUTPUT_CAP) : cur);
+    const take = (cur: string, chunk: Buffer) => (cur.length < cap ? (cur + chunk.toString("utf8")).slice(0, cap) : cur);
     child.stdout.on("data", (c: Buffer) => (stdout = take(stdout, c)));
     child.stderr.on("data", (c: Buffer) => (stderr = take(stderr, c)));
     const timer = setTimeout(() => {

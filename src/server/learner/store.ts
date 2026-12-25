@@ -9,6 +9,7 @@ import {
   coachMessages,
   dailyChallenges,
   exams,
+  problemSubmissions,
   streaks,
   enrollments,
   interviewSessions,
@@ -488,7 +489,7 @@ export async function moveLearnerData(fromUserId: string, toUserId: string): Pro
   if (fromUserId === toUserId) return;
   const db = await getDb();
   await db.transaction(async (tx) => {
-    for (const table of [attempts, itemEvents, placementRuns, interviewSessions, coachMessages, exams]) {
+    for (const table of [attempts, itemEvents, placementRuns, interviewSessions, coachMessages, exams, problemSubmissions]) {
       await tx.update(table).set({ userId: toUserId }).where(eq(table.userId, fromUserId));
     }
     const targetEnrollment = await tx.select().from(enrollments).where(eq(enrollments.userId, toUserId)).limit(1);

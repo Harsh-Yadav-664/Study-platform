@@ -15,6 +15,7 @@ export function AppNav({ dueCount }: { dueCount: number }) {
       label: dueCount > 0 ? `${t("nav.practice")} · ${dueCount}` : t("nav.practice"),
       also: ["/review", "/questions", "/drills", "/interview", "/mistakes", "/visualise", "/glossary", "/cards"],
     },
+    { href: "/problems", label: t("nav.problems") },
     { href: "/assess", label: t("nav.tests"), also: ["/certificate"] },
     { href: "/quiz", label: t("nav.quiz") },
     { href: "/plan", label: t("nav.plan") },

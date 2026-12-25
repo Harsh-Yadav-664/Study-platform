@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { DIFF_CLASS, DIFF_LABEL } from "@/components/problems/labels";
 import { useRef, useState, useTransition } from "react";
 import { markTopicRead } from "@/server/actions/roadmap";
 import type { TopicView } from "@/server/roadmap";
@@ -192,6 +193,21 @@ export function TopicPlayer({ t }: { t: TopicView }) {
                 <VideoClip key={v.youtube} v={v} />
               ))}
             </div>
+          </>
+        )}
+        {t.problems.length > 0 && (
+          <>
+            <p className="kicker mt-7">Practise it: graded problems</p>
+            <ul className="mt-3 sheet divide-y divide-dashed divide-rule">
+              {t.problems.map((p) => (
+                <li key={p.id}>
+                  <Link href={`/problems/${p.id}`} className="flex gap-3 items-baseline px-4 py-2.5 hover:bg-paper-2 text-[15.5px]">
+                    <span className="flex-1 font-medium">{p.title}</span>
+                    <span className={`font-mono text-[13px] ${DIFF_CLASS[p.difficulty]}`}>{DIFF_LABEL[p.difficulty]}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </>
         )}
         <p className="kicker mt-7">{tr("topic.interviewQs")}</p>

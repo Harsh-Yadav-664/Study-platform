@@ -40,6 +40,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Pyodide and PGlite load WASM from their own package folders, so they must not be bundled.
   serverExternalPackages: ["pyodide", "@electric-sql/pglite"],
+  // The problem bank's hidden tests are read from disk when a solution is graded.
+  outputFileTracingIncludes: { "/**/*": ["./src/content/problems/cases/*.json.gz"] },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

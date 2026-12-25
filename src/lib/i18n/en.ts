@@ -18,6 +18,7 @@ export const en = {
   "nav.today": "Today",
   "nav.roadmap": "Roadmap",
   "nav.practice": "Practice",
+  "nav.problems": "Problems",
   "nav.quiz": "Quiz",
   "nav.plan": "Plan",
   "nav.progress": "Progress",

@@ -37,7 +37,7 @@ function subscribe(cb: () => void) {
     window.removeEventListener("storage", cb);
   };
 }
-function savePref(lang: CodeLang) {
+export function savePref(lang: CodeLang) {
   try {
     window.localStorage.setItem(PREF_KEY, lang);
   } catch {

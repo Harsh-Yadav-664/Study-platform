@@ -78,7 +78,7 @@ async function SyllabusBody({ searchParams }: { searchParams: Promise<{ track?: 
                   {s.topics.map((tp) => (
                     <li key={tp.id} className="py-3 border-b border-dashed border-rule grid sm:grid-cols-[minmax(0,1fr)_auto] gap-x-6 gap-y-1">
                       <div>
-                        <p className="text-[16.5px] font-medium">{tp.title}</p>
+                        <Link href={`/topics/${tp.id}`} className="text-[16.5px] font-medium hover:text-red">{tp.title}</Link>
                         <p className="mt-0.5 text-[14.5px] text-ink-3 line-clamp-2">{tp.covers.slice(0, 5).join(" · ")}</p>
                       </div>
                       <p className="font-mono text-[13px] text-ink-3 sm:text-right whitespace-nowrap">

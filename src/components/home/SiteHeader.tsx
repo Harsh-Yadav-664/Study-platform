@@ -17,8 +17,8 @@ export async function SiteHeader({ signedIn }: { signedIn: boolean }) {
           <Link href="/#subjects" className="hover:text-ink">
             {t(lang, "site.subjects")}
           </Link>
-          <Link href="/#f-time" className="hover:text-ink">
-            {t(lang, "site.plans")}
+          <Link href="/problems" className="hover:text-ink">
+            {t(lang, "nav.problems")}
           </Link>
           <Link href="/#f-hints" className="hover:text-ink">
             {t(lang, "site.howYouLearn")}
@@ -68,6 +68,9 @@ export async function SiteFooter() {
             {tf(lang, "site.trackSyllabus", { track: getTrack(id).title })}
           </Link>
         ))}
+        <Link href="/problems" className="link-quiet">
+          {t(lang, "nav.problems")}
+        </Link>
         <Link href="/start" className="link-quiet">
           {t(lang, "site.startCheck")}
         </Link>

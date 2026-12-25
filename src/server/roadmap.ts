@@ -13,6 +13,7 @@ import * as rs from "@/server/learner/roadmapStore";
 import type { PlanKey } from "@/server/learner/roadmapStore";
 import * as store from "@/server/learner/store";
 import { focusTrack } from "@/server/tracks";
+import { problemsForTopic } from "@/server/problems";
 import { codeLangPref, keepForLang } from "@/server/codeLang";
 import { toPlanTopics } from "@/server/learner/planTopics";
 import { buildStudyPlan, GOALS, recallDue, type Depth, type Goal } from "@/server/learner/studyPlan";
@@ -414,6 +415,8 @@ export interface TopicView {
   offerAiTranslation: boolean;
   /** Glossary words used in the notes, for tap-to-explain */
   terms: GlossaryHit[];
+  /** Graded coding problems that practise this topic */
+  problems: { id: string; title: string; difficulty: "easy" | "medium" | "hard" }[];
 }
 
 export async function getTopicView(userId: string, topicId: string): Promise<TopicView | null> {
@@ -455,6 +458,7 @@ export async function getTopicView(userId: string, topicId: string): Promise<Top
     deep: t.deep,
     docs: t.docs,
     media: t.media,
+    problems: problemsForTopic(t.id).map((p) => ({ id: p.id, title: p.title, difficulty: p.difficulty })),
     hook: t.hook ?? null,
     cards: t.interview.map((c, i) => ({ id: cardId(t.id, i), q: c.q, twists: c.twists, a: c.a, trap: c.trap })),
     checks,
