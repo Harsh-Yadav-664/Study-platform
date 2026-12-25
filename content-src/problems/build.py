@@ -258,7 +258,16 @@ def main() -> None:
         tmp = pathlib.Path(tempfile.mkdtemp(prefix="lf-pb-out-"))
         write_outputs(built, tmp)
         names = ["index.json", "solutions.json"] + [f"cases/{b['id']}.json.gz" for b in built]
-        stale = [n for n in names if not (OUT / n).exists() or not filecmp.cmp(tmp / n, OUT / n, shallow=False)]
+        def same_file(n: str) -> bool:
+            a, b = tmp / n, OUT / n
+            if not b.exists():
+                return False
+            if n.endswith(".gz"):
+                # Compare what's inside: gzip headers differ between Python versions.
+                return gzip.decompress(a.read_bytes()) == gzip.decompress(b.read_bytes())
+            return filecmp.cmp(a, b, shallow=False)
+
+        stale = [n for n in names if not same_file(n)]
         extra = sorted({f"cases/{f.name}" for f in (OUT / "cases").glob("*.json.gz")} - set(names))
         if stale or extra:
             print("src/content/problems is out of date; run npm run problems:build. Differs: " + ", ".join((stale + extra)[:10]))
