@@ -20,6 +20,7 @@ export const hi: Record<DictKey, string> = {
   "nav.roadmap": "Roadmap",
   "nav.practice": "Practice",
   "nav.problems": "Problems",
+  "nav.more": "और",
   "nav.quiz": "Quiz",
   "nav.plan": "Plan",
   "nav.progress": "Progress",

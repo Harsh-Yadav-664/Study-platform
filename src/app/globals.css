@@ -926,3 +926,11 @@ html[lang="hi-IN"] .margin-note {
   background: var(--color-paper-3);
   font-weight: 600;
 }
+
+/* Swipeable rows (the phone menu): scroll without showing a scrollbar. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

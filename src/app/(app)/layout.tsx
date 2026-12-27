@@ -52,7 +52,7 @@ async function AppLayoutBody({ children }: { children: React.ReactNode }) {
         </div>
         <div className="lg:hidden px-5 border-t border-rule flex items-center gap-4">
           <div className="flex-1 min-w-0">
-            <AppNav dueCount={shell.dueCount} />
+            <AppNav dueCount={shell.dueCount} variant="scroll" />
           </div>
           <span className="sm:hidden shrink-0">
             <LanguageSwitch lang={lang} />
