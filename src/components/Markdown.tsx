@@ -42,7 +42,8 @@ class Linker {
   }
 }
 import type { CodeLang } from "@/content/roadmap/schema";
-import { CodeTabs, fenceLang, LANG_LABEL } from "./CodeTabs";
+import { CodeTabs } from "./CodeTabs";
+import { fenceLang, LANG_LABEL } from "./codeLang";
 
 /**
  * Tiny, safe markdown for lesson text: paragraphs, - lists, ``` fences, **bold**, *italic*, `code`.

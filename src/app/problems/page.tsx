@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteFooter, SiteHeader } from "@/components/home/SiteHeader";
+import { AppHeader } from "@/components/AppHeader";
 import { allProblems, DIFFICULTIES, patternCounts, problemTotals } from "@/content/problems";
 import { DIFF_CLASS, DIFF_LABEL } from "@/components/problems/labels";
 import { inLang } from "@/lib/i18n/server";
@@ -51,7 +52,7 @@ async function ProblemsBody({ searchParams }: { searchParams: Promise<Search> })
 
   return (
     <div className="min-h-screen">
-      <SiteHeader signedIn={Boolean(session)} />
+      {session ? <AppHeader user={session.user} /> : <SiteHeader signedIn={false} />}
       <main className="mx-auto max-w-[1200px] px-5 md:px-8 py-12 md:py-16">
         <p className="kicker">Practice</p>
         <h1 className="display text-[40px] md:text-[56px] mt-3">

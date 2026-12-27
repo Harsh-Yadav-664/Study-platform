@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SiteFooter, SiteHeader } from "@/components/home/SiteHeader";
+import { AppHeader } from "@/components/AppHeader";
 import { InlineMd, Markdown } from "@/components/Markdown";
 import { ProblemSolver } from "@/components/problems/ProblemSolver";
 import { DIFF_CLASS, DIFF_LABEL } from "@/components/problems/labels";
@@ -54,7 +55,7 @@ async function ProblemBody({ params }: Params) {
 
   return (
     <div className="min-h-screen">
-      <SiteHeader signedIn={Boolean(session)} />
+      {session ? <AppHeader user={session.user} /> : <SiteHeader signedIn={false} />}
       <main className="mx-auto max-w-[1360px] px-5 md:px-8 py-8 md:py-10">
         <nav className="flex items-center gap-3 text-[14px] text-ink-3">
           <Link href="/problems" className="link-quiet">
