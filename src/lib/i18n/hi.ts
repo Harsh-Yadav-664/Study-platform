@@ -338,6 +338,8 @@ export const hi: Record<DictKey, string> = {
   "speech.settings": "आवाज़ की setting",
   "speech.voice": "आवाज़",
   "speech.voiceAuto": "इस device की सबसे अच्छी आवाज़",
+  "speech.natural": "Natural आवाज़ (सुझाई गई)",
+  "speech.robotNote": "इस browser में सिर्फ़ robot जैसी आवाज़ें हैं। Microsoft Edge में natural आवाज़ें पहले से होती हैं।",
   "speech.goodVoices": "Natural आवाज़ें",
   "speech.otherVoices": "बाकी आवाज़ें",
   "speech.skipCode": "Code examples चुपचाप छोड़ दें",

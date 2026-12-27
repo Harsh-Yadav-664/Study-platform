@@ -337,6 +337,8 @@ export const en = {
   "speech.settings": "Voice settings",
   "speech.voice": "Voice",
   "speech.voiceAuto": "Best on this device",
+  "speech.natural": "Natural voice (recommended)",
+  "speech.robotNote": "This browser only has robotic voices. Microsoft Edge has natural ones built in.",
   "speech.goodVoices": "Natural voices",
   "speech.otherVoices": "Other voices",
   "speech.skipCode": "Skip code examples quietly",
