@@ -64,6 +64,13 @@ const answerSchema = z.object({
   /** Order checks: the line ids in the learner's order. */
   lineIds: z.array(z.string().max(40)).min(3).max(9).optional(),
   timeMs: z.number().int().min(0).max(3_600_000),
+  /**
+   * topic: the quick check (scored). pretest: "guess first" before reading (a wrong guess is expected and
+   * doesn't count as a miss). explain: the one question after an explanation.
+   */
+  mode: z.enum(["topic", "pretest", "explain"]).default("topic"),
+  /** How sure the learner said they were: 1 guessing, 2 fairly sure, 3 sure */
+  confidence: z.number().int().min(1).max(3).nullable().default(null),
 });
 
 export interface CheckFeedback {
@@ -76,7 +83,7 @@ export interface CheckFeedback {
   attemptId: string;
 }
 
-export async function answerTopicCheck(input: z.infer<typeof answerSchema>): Promise<ActionResult<CheckFeedback>> {
+export async function answerTopicCheck(input: z.input<typeof answerSchema>): Promise<ActionResult<CheckFeedback>> {
   return run(async () => {
     const user = await requireUser("topic-check", 60);
     const data = answerSchema.parse(input);
@@ -108,14 +115,17 @@ export async function answerTopicCheck(input: z.infer<typeof answerSchema>): Pro
     const attemptId = await store.recordAttempt({
       userId: user.id,
       itemId: data.checkId,
-      mode: "topic",
+      mode: data.mode,
       code,
       passed: correct,
       timeMs: data.timeMs,
       hintsUsed: 0,
       solutionSeen: skipped,
       errorTags: [],
+      confidence: data.confidence,
     });
+    // Sure but wrong: the strongest sign the idea hasn't settled, so the topic comes back sooner.
+    if (!correct && !skipped && data.confidence === 3 && data.mode !== "pretest") await rs.bumpShaky(user.id, found.topic.id);
     return {
       correct,
       answer: check.answer,

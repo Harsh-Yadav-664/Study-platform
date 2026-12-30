@@ -4,9 +4,11 @@
  * Every key must also be in hi.ts (the type there enforces it, and tests/i18n.test.ts checks it).
  */
 import { featuresEn } from "./features";
+import { teachingEn } from "./teaching";
 
 export const en = {
   ...featuresEn,
+  ...teachingEn,
   /* ---------- language ---------- */
   "lang.label": "Language",
   "lang.note": "In Hindi, lessons, questions, hints and the coach are in Hindi. Code and tech words stay in English, the way people say them at work.",

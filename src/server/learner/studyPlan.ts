@@ -214,8 +214,16 @@ export function nextRecallGapDays(reviewsDone: number, daysToDeadline: number | 
   return Math.max(1, Math.min(horizon, base * 2 ** (reviewsDone - 1)));
 }
 
+/**
+ * A shaky topic (the learner needed it explained again, missed points teaching it back, or was sure and wrong)
+ * comes back one spacing step sooner than its review count alone would say, until a good recall settles it.
+ */
+export function effectiveReviews(reviewCount: number, shaky = 0): number {
+  return shaky > 0 ? Math.max(0, reviewCount - 1) : reviewCount;
+}
+
 export function recallDue(
-  p: { completedAt: Date | null; lastReviewAt: Date | null; reviewCount: number },
+  p: { completedAt: Date | null; lastReviewAt: Date | null; reviewCount: number; shaky?: number },
   deadline: Date | null,
   now: Date = new Date()
 ): boolean {
@@ -223,7 +231,7 @@ export function recallDue(
   const last = p.lastReviewAt ?? p.completedAt;
   const daysToDeadline = deadline ? Math.ceil((deadline.getTime() - last.getTime()) / 86_400_000) : null;
   if (daysToDeadline !== null && daysToDeadline <= 0) return false;
-  const gap = nextRecallGapDays(p.reviewCount, daysToDeadline);
+  const gap = nextRecallGapDays(effectiveReviews(p.reviewCount, p.shaky), daysToDeadline);
   return startOfDay(now).getTime() >= startOfDay(last).getTime() + gap * 86_400_000;
 }
 

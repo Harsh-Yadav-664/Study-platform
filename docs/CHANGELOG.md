@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-30 (v13, teaching that sticks)
+
+Research and design: docs/TEACHING.md.
+
+- **Explain it another way:** after the notes, "Did that click?" On "Partly" or "Not really", pick the part that lost you and a way to hear it (simpler words, an everyday picture, step by step, a real use, the common mix-up, back to basics). AI explanations are grounded in the topic's notes and never repeat an angle already tried; without AI, a built-in explanation is assembled from the topic's reviewed content. Each one asks "Did this one click?" and follows with one quick question. After two misses, the topics it builds on are linked.
+- **Learns how you learn:** what clicks is saved; the way that has worked for you is picked first and named, and the practice coach explains that way too. The coach now explains the idea for real when you say you don't get it (rule 6b).
+- **Teach it back:** explain the topic in your own words. With AI it's marked against the topic's points, with the one gap to fix first and a button to explain any missing point; without AI, a self-check list.
+- **Guess first:** one question before the notes on a new topic (doesn't count as a miss).
+- **How sure?** on quick-check questions; sure-but-wrong is flagged.
+- **Shaky topics come back sooner:** needing a re-explanation, a weak teach-back or a sure-but-wrong answer brings the next recall one step earlier, until a good recall.
+- **Real-life use for all 574 topics:** "Where you'll use this" and a 10-20 minute "Try it for real" task on every topic page (content-src/uses/, `npm run uses:build`). English only for now.
+- Database: migration 0007 adds `explain_events`, `teachbacks`, `attempts.confidence` and `topic_progress.shaky`.
+
 ## 2026-12-25 (v12, coding problems and a simpler home page)
 
 - **Problem bank:** 202 original coding problems (57 easy, 110 medium, 35 hard; 162 interview style, 40 contest style) at /problems. Each has its own statement and tests, starters in Python, C++ and Java, 2 to 4 hints, an explained approach and reference solutions. Sources: content-src/problems/ (see docs/PROBLEMS.md); `npm run problems:build` checks that all three solutions agree on every test and that the starters compile.

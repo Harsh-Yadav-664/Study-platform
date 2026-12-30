@@ -167,6 +167,8 @@ export const attempts = pgTable("attempts", {
   hintsUsed: integer("hints_used").notNull().default(0),
   solutionSeen: boolean("solution_seen").notNull().default(false),
   errorTags: jsonb("error_tags").$type<string[]>().notNull().default([]),
+  /** Quick checks: how sure the learner said they were (1 guessing, 2 fairly sure, 3 sure), if they said. */
+  confidence: integer("confidence"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
@@ -319,6 +321,8 @@ export const topicProgress = pgTable(
     completedAt: timestamp("completed_at"),
     reviewCount: integer("review_count").notNull().default(0),
     lastReviewAt: timestamp("last_review_at"),
+    /** Signs the topic hasn't settled since its last good recall (needed re-explaining, missed points, sure-but-wrong). */
+    shaky: integer("shaky").notNull().default(0),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.topicId] })]
@@ -427,6 +431,41 @@ export const problemSubmissions = pgTable("problem_submissions", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 }, (t) => [index("problem_submissions_user_idx").on(t.userId, t.problemId)]);
 
+/**
+ * "Explain it another way" on a topic: which way was tried and whether it clicked.
+ * This is how LogicForge learns which explanations work for each learner (no "learning style" quiz).
+ */
+export const explainEvents = pgTable("explain_events", {
+  id: text("id").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  topicId: text("topic_id").notNull(),
+  /** simpler | picture | steps | real | mixup | basics */
+  style: text("style").notNull(),
+  /** Index into the topic's covers list, when the learner picked the point they were stuck on */
+  point: integer("point"),
+  /** "llm" or "built-in" */
+  source: text("source").notNull(),
+  /** null until the learner says; then true (clicked) or false (still not) */
+  clicked: boolean("clicked"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (t) => [index("explain_events_user_idx").on(t.userId, t.topicId)]);
+
+/** "Teach it back": how many of the topic's points the learner's own explanation covered. The text isn't kept. */
+export const teachbacks = pgTable("teachbacks", {
+  id: text("id").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  topicId: text("topic_id").notNull(),
+  covered: integer("covered").notNull(),
+  total: integer("total").notNull(),
+  /** "llm" (marked by the AI) or "self" (the learner ticked the points) */
+  source: text("source").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+}, (t) => [index("teachbacks_user_idx").on(t.userId, t.topicId)]);
+
 export const schema = {
   user,
   session,
@@ -455,4 +494,6 @@ export const schema = {
   exams,
   certificates,
   problemSubmissions,
+  explainEvents,
+  teachbacks,
 };

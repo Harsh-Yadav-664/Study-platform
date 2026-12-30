@@ -21,6 +21,8 @@ export interface CoachInput {
   userId?: string;
   /** The learner's interface language; Hindi learners get Hindi replies. */
   lang?: "en" | "hi";
+  /** The way of explaining that has clicked for this learner before (from "explain it another way") */
+  explainsBest?: string;
 }
 
 export interface CoachReply {
@@ -142,6 +144,7 @@ function buildContext(input: CoachInput): string {
           .join("; ")}`
       : "",
     input.mistakeTags.length ? `Their recurring mistake tags: ${input.mistakeTags.join(", ")}` : "",
+    input.explainsBest ? `Explanations that have clicked for them before use ${input.explainsBest}. Explain that way when you explain an idea.` : "",
     `They ask: ${input.question.slice(0, 600)}`,
   ]
     .filter(Boolean)

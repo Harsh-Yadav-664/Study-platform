@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, lte } from "drizzle-orm";
+import { and, desc, eq, inArray, lte, sql } from "drizzle-orm";
 import type { Grade } from "ts-fsrs";
 import type { TrackId } from "@/content/tracks";
 import { getDb } from "@/server/db";
@@ -78,6 +78,18 @@ async function upsertProgress(userId: string, topicId: string, set: Partial<Topi
     .onConflictDoUpdate({ target: [topicProgress.userId, topicProgress.topicId], set: { ...set, updatedAt: new Date() } });
 }
 
+/** One more sign that a topic hasn't settled (see effectiveReviews in studyPlan.ts). */
+export async function bumpShaky(userId: string, topicId: string): Promise<void> {
+  const db = await getDb();
+  await db
+    .insert(topicProgress)
+    .values({ userId, topicId, shaky: 1, updatedAt: new Date() })
+    .onConflictDoUpdate({
+      target: [topicProgress.userId, topicProgress.topicId],
+      set: { shaky: sql`${topicProgress.shaky} + 1`, updatedAt: new Date() },
+    });
+}
+
 export async function markTopicRead(userId: string, topicId: string, depth: "brief" | "deep"): Promise<void> {
   await upsertProgress(userId, topicId, depth === "deep" ? { deepRead: true, briefRead: true } : { briefRead: true });
 }
@@ -105,6 +117,8 @@ export async function recordTopicCheck(
     checksTotal: total,
     reviewCount: good ? existing.reviewCount + 1 : 0,
     lastReviewAt: now,
+    // A good recall settles a shaky topic; spacing goes back to normal.
+    ...(good ? { shaky: 0 } : {}),
   });
   return { completed: false, reviewed: good };
 }
