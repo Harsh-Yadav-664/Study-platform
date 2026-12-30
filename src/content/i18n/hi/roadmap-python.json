@@ -22827,10 +22827,6 @@
   "h": "d18b0e31",
   "hi": "import क्या करता है"
  },
- "mod-import-system.m1.why": {
-  "h": "3dee79ed",
-  "hi": "import, packages और module cache के बारे में सब कुछ।"
- },
  "mod-import-system.q0.a": {
   "h": "bdaa2ce3",
   "hi": "यह `sys.modules` देखता है; न मिलने पर `sys.meta_path` के finders एक spec ढूँढते हैं, एक module object बनाकर `sys.modules` में डाला जाता है, loader उसका code चलाता है, और नाम bind होता है। अगर चलाना fail हो, तो entry हटा दी जाती है।"
@@ -23510,10 +23506,6 @@
  "mod-packages.hook.remember": {
   "h": "1bb30220",
   "hi": "Package का code `python -m pkg.module` से चलाएँ। Relative imports को parent package चाहिए, और `__init__.py` हल्की रहनी चाहिए।"
- },
- "mod-packages.m0.why": {
-  "h": "3dee79ed",
-  "hi": "import, packages और module cache के बारे में सब कुछ।"
  },
  "mod-packages.q0.a": {
   "h": "21a34bbc",

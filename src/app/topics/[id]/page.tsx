@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SiteFooter, SiteHeader } from "@/components/home/SiteHeader";
+import { AppHeader } from "@/components/AppHeader";
 import { Markdown } from "@/components/Markdown";
 import { OpenRoadmap } from "@/components/OpenRoadmap";
 import { DIFF_CLASS, DIFF_LABEL } from "@/components/problems/labels";
@@ -41,7 +42,7 @@ async function TopicBody({ params }: Params) {
 
   return (
     <div className="min-h-screen">
-      <SiteHeader signedIn={Boolean(session)} />
+      {session ? <AppHeader user={session.user} /> : <SiteHeader signedIn={false} />}
       <main className="mx-auto max-w-[900px] px-5 md:px-8 py-10 md:py-14">
         <nav className="text-[14px] text-ink-3 flex flex-wrap gap-2">
           <Link href={`/syllabus?track=${t.track}`} className="link-quiet">

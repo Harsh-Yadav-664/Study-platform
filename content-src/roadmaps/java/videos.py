@@ -62,7 +62,7 @@ VIDEOS = {
     ],
     "java-mod-17-21": [
         video("uNeV3EBUS18", "Java 21 \U0001f4a3\U0001f4a5 By Nicolai Parlog", "Devoxx",
-              "A tour of what changed in Java 21: records, patterns, sealed types and virtual threads."),
+              "The part on records, pattern matching and sealed types, the main language changes from Java 17 to 21."),
     ],
     "java-des-behavioural": [
         video("V7iW27F9oog", "Design Patterns Revisited in Modern Java by Venkat Subramaniam", "Devoxx UK",

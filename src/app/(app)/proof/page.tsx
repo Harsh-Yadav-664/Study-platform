@@ -3,12 +3,17 @@ import Link from "next/link";
 import { MapMeter } from "@/components/bits";
 import { requireEnrolledUser } from "@/server/page-auth";
 import { getProofView } from "@/server/views";
+import { problemStates, statsFrom } from "@/server/problems";
+import { problemTotals } from "@/content/problems";
 import { pageT } from "@/lib/i18n/page";
 import { inLang } from "@/lib/i18n/server";
 
 async function ProofPageBody() {
   const { user } = await requireEnrolledUser("/proof");
-  const v = (await getProofView(user.id))!;
+  const [v0, states] = await Promise.all([getProofView(user.id), problemStates(user.id)]);
+  const v = v0!;
+  const ps = statsFrom(states);
+  const totalProblems = problemTotals().problems;
   const pct = Math.round(v.solo.rate * 100);
   const { lang, T, F } = pageT();
   return (
@@ -19,7 +24,7 @@ async function ProofPageBody() {
       </h1>
       <PageIntro page="proof" className="mt-5" />
 
-      <div className="mt-8 grid md:grid-cols-3 gap-5">
+      <div className="mt-8 grid md:grid-cols-2 lg:grid-cols-4 gap-5">
         <div className="sheet p-6">
           <p className="kicker">{T("header.solvedAlone")}</p>
           <p className="display text-[56px] mt-1 leading-none">{v.solo.solvedAlone}</p>
@@ -45,6 +50,24 @@ async function ProofPageBody() {
           <p className="mt-2 text-[15px] text-ink-2">
             {F(v.solo.activeDays === 1 ? "pf.answersOne" : "pf.answersMany", { n: v.solo.activeDays })}
           </p>
+        </div>
+        <div className="sheet p-6">
+          <p className="kicker">{T("pf.problems")}</p>
+          <p className="display text-[56px] mt-1 leading-none">
+            {ps.solved}
+            <span className="text-[22px] text-ink-3 font-sans"> / {totalProblems}</span>
+          </p>
+          <p className="mt-2 text-[15px] text-ink-2">
+            {F("pf.problemsNote", {
+              alone: ps.solvedAlone,
+              easy: ps.byDifficulty.easy.solved,
+              medium: ps.byDifficulty.medium.solved,
+              hard: ps.byDifficulty.hard.solved,
+            })}
+          </p>
+          <Link href="/problems" className="link-quiet text-[14px] mt-2 inline-block">
+            {T("pf.problemsOpen")} →
+          </Link>
         </div>
       </div>
 
