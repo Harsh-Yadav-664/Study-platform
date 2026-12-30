@@ -15,12 +15,14 @@ const RATES = [0.9, 1, 1.15, 1.3] as const;
 
 interface Prefs {
   rate: number;
+  /** natural: the site's AI voice, when the site has one; device: the browser's own voices */
+  engine: "natural" | "device";
   /** Chosen voice per language, by voiceURI; missing means "best available" */
   voice: Partial<Record<SpeechLang, string>>;
   codeMode: CodeMode;
 }
 
-const DEFAULT_PREFS: Prefs = { rate: 1, voice: {}, codeMode: "mention" };
+const DEFAULT_PREFS: Prefs = { rate: 1, engine: "natural", voice: {}, codeMode: "mention" };
 
 function readPrefs(): Prefs {
   if (typeof window === "undefined") return DEFAULT_PREFS;
@@ -37,7 +39,8 @@ function readPrefs(): Prefs {
         if (typeof v === "string" && v.length < 300) voice[l] = v;
       }
     }
-    return { rate, voice, codeMode };
+    const engine: Prefs["engine"] = r.engine === "device" ? "device" : "natural";
+    return { rate, engine, voice, codeMode };
   } catch {
     return DEFAULT_PREFS;
   }
@@ -269,21 +272,190 @@ class SpeechPlayer {
   }
 }
 
+/* ---------------- the natural (AI) voice ---------------- */
+
+let naturalCheck: Promise<boolean> | null = null;
+/** Asks the site once whether its natural voice is set up (GET /api/tts). */
+function naturalAvailable(): Promise<boolean> {
+  naturalCheck ??= fetch("/api/tts")
+    .then((r) => (r.ok ? r.json() : { available: false }))
+    .then((d: { available?: boolean }) => Boolean(d.available))
+    .catch(() => false);
+  return naturalCheck;
+}
+
+/**
+ * Plays sentences made by the site's natural voice (src/server/tts.ts), fetching the next two ahead
+ * so there's no gap. Same controls as SpeechPlayer. If the voice service fails, onFail switches the
+ * bar back to the browser's voices.
+ */
+class NaturalPlayer {
+  segments: SpeechSegment[] = [];
+  rate = 1;
+  lang: SpeechLang = "en";
+  private status: Status = "idle";
+  private index = 0;
+  private run = 0;
+  private audio: HTMLAudioElement | null = null;
+  private clips = new Map<string, Promise<string>>();
+  private timers: number[] = [];
+
+  constructor(
+    private readonly onChange: (status: Status, index: number) => void,
+    private readonly onFail: () => void
+  ) {}
+
+  get state() {
+    return { status: this.status, index: this.index };
+  }
+
+  play() {
+    if (this.status === "playing") return;
+    if (active.player && (active.player as unknown) !== this) active.player.stop();
+    active.player = this as unknown as SpeechPlayer;
+    if (this.status === "paused" && this.audio && this.audio.src) {
+      this.set("playing");
+      void this.audio.play().catch(() => this.speak(this.index, ++this.run));
+      return;
+    }
+    if (this.status === "idle") this.index = 0;
+    this.set("playing");
+    void this.speak(this.index, ++this.run);
+  }
+
+  pause() {
+    if (this.status !== "playing") return;
+    this.clearTimers();
+    this.audio?.pause();
+    this.set("paused");
+  }
+
+  stop() {
+    this.run++;
+    this.clearTimers();
+    if (this.audio) {
+      this.audio.pause();
+      this.audio.removeAttribute("src");
+    }
+    const changed = this.status !== "idle" || this.index !== 0;
+    this.index = 0;
+    if (changed) this.set("idle");
+    if ((active.player as unknown) === this) active.player = null;
+  }
+
+  refresh() {
+    if (this.audio) this.audio.playbackRate = this.rate;
+  }
+
+  destroy() {
+    this.stop();
+    for (const p of this.clips.values()) void p.then((u) => URL.revokeObjectURL(u)).catch(() => null);
+    this.clips.clear();
+  }
+
+  private set(status: Status) {
+    this.status = status;
+    this.onChange(status, this.index);
+  }
+
+  private clearTimers() {
+    this.timers.forEach((t) => window.clearTimeout(t));
+    this.timers = [];
+  }
+
+  private clip(i: number): Promise<string> | null {
+    const seg = this.segments[i];
+    if (!seg) return null;
+    const key = `${this.lang}\u0000${seg.text}`;
+    let p = this.clips.get(key);
+    if (!p) {
+      p = fetch("/api/tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: seg.text, lang: this.lang }),
+      }).then(async (r) => {
+        if (!r.ok) throw new Error(`tts ${r.status}`);
+        return URL.createObjectURL(await r.blob());
+      });
+      p.catch(() => this.clips.delete(key));
+      this.clips.set(key, p);
+    }
+    return p;
+  }
+
+  private async speak(index: number, run: number) {
+    if (run !== this.run) return;
+    const seg = this.segments[index];
+    if (!seg) {
+      this.stop();
+      return;
+    }
+    this.index = index;
+    this.onChange(this.status, index);
+    const url = this.clip(index);
+    this.clip(index + 1);
+    this.clip(index + 2);
+    let src: string;
+    try {
+      src = await url!;
+    } catch {
+      if (run === this.run) {
+        this.stop();
+        this.onFail();
+      }
+      return;
+    }
+    if (run !== this.run) return;
+    this.audio ??= new Audio();
+    const a = this.audio;
+    a.src = src;
+    a.playbackRate = this.rate;
+    a.onended = () => {
+      if (run !== this.run) return;
+      const pause = Math.round(seg.pauseAfterMs / this.rate);
+      this.timers.push(window.setTimeout(() => void this.speak(index + 1, run), pause));
+    };
+    a.onerror = () => {
+      if (run === this.run) void this.speak(index + 1, run);
+    };
+    try {
+      await a.play();
+    } catch {
+      // the browser blocked playback (no click yet): leave it paused so the next press plays it
+      if (run === this.run) this.set("paused");
+    }
+  }
+}
+
+type Player = SpeechPlayer | NaturalPlayer;
+
 /* ---------------- the bar ---------------- */
 
 export function ReadAloud({ text, lang }: { text: string; lang: "en" | "hi" }) {
   const t = useT();
-  const supported = useSyncExternalStore(noop, hasSpeech, () => false);
+  const deviceVoices = useSyncExternalStore(noop, hasSpeech, () => false);
+  const [natural, setNatural] = useState(false);
+  const [naturalFailed, setNaturalFailed] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void naturalAvailable().then((ok) => live && setNatural(ok));
+    return () => {
+      live = false;
+    };
+  }, []);
   const voices = useSyncExternalStore(subscribeVoices, readVoices, () => NO_VOICES);
   const [prefs, setPrefs] = useState<Prefs>(readPrefs);
   const [state, setState] = useState<{ status: Status; index: number }>({ status: "idle", index: 0 });
   const [open, setOpen] = useState(false);
-  const playerRef = useRef<SpeechPlayer | null>(null);
+  const playerRef = useRef<Player | null>(null);
   const ids = useId();
+  const useNatural = natural && !naturalFailed && prefs.engine === "natural";
+  const supported = deviceVoices || useNatural;
 
   const segments = useMemo(
-    () => markdownToSpeech(text, { codeMode: prefs.codeMode, lang, maxChars: isAndroid() ? 170 : 220 }),
-    [text, prefs.codeMode, lang]
+    // The natural voice reads longer pieces (fewer requests, better flow); browser voices need short ones.
+    () => markdownToSpeech(text, { codeMode: prefs.codeMode, lang, maxChars: useNatural ? 420 : isAndroid() ? 170 : 220 }),
+    [text, prefs.codeMode, lang, useNatural]
   );
   const ranked = useMemo(() => rankVoices(voices, lang), [voices, lang]);
   const chosenUri = prefs.voice[lang] ?? "";
@@ -292,13 +464,14 @@ export function ReadAloud({ text, lang }: { text: string; lang: "en" | "hi" }) {
   // One player per bar; stops when the bar goes away (route change, tab switch, unmount).
   useEffect(() => {
     if (!supported) return;
-    const player = new SpeechPlayer((status, index) => setState({ status, index }));
+    const onChange = (status: Status, index: number) => setState({ status, index });
+    const player: Player = useNatural ? new NaturalPlayer(onChange, () => setNaturalFailed(true)) : new SpeechPlayer(onChange);
     playerRef.current = player;
     return () => {
       player.destroy();
       playerRef.current = null;
     };
-  }, [supported]);
+  }, [supported, useNatural]);
 
   // New text or code setting: start over.
   useEffect(() => {
@@ -306,17 +479,21 @@ export function ReadAloud({ text, lang }: { text: string; lang: "en" | "hi" }) {
     if (!p) return;
     p.stop();
     p.segments = segments;
-  }, [segments, supported]);
+  }, [segments, supported, useNatural]);
 
   // Voice and speed apply from the current sentence.
   useEffect(() => {
     const p = playerRef.current;
     if (!p) return;
-    p.voice = voice;
     p.rate = prefs.rate;
-    p.langTag = lang === "hi" ? "hi-IN" : "en-IN";
+    if (p instanceof SpeechPlayer) {
+      p.voice = voice;
+      p.langTag = lang === "hi" ? "hi-IN" : "en-IN";
+    } else {
+      p.lang = lang;
+    }
     p.refresh();
-  }, [voice, prefs.rate, lang, supported]);
+  }, [voice, prefs.rate, lang, supported, useNatural]);
 
   // Leaving the tab pauses; leaving the page stops.
   useEffect(() => {
@@ -391,9 +568,14 @@ export function ReadAloud({ text, lang }: { text: string; lang: "en" | "hi" }) {
             <span className="text-ink-2">{t("speech.voice")}</span>
             <select
               className={selectClass}
-              value={ranked.some((r) => r.voice.voiceURI === chosenUri) ? chosenUri : ""}
-              onChange={(e) => update({ voice: { ...prefs.voice, [lang]: e.target.value || undefined } })}
+              value={useNatural ? "__natural" : ranked.some((r) => r.voice.voiceURI === chosenUri) ? chosenUri : ""}
+              onChange={(e) =>
+                e.target.value === "__natural"
+                  ? update({ engine: "natural" })
+                  : update({ engine: "device", voice: { ...prefs.voice, [lang]: e.target.value || undefined } })
+              }
             >
+              {natural && !naturalFailed && <option value="__natural">{t("speech.natural")}</option>}
               <option value="">
                 {t("speech.voiceAuto")}
                 {ranked[0] ? ` (${ranked[0].voice.name})` : ""}
@@ -426,6 +608,9 @@ export function ReadAloud({ text, lang }: { text: string; lang: "en" | "hi" }) {
         </div>
       )}
 
+      {!useNatural && status !== "idle" && ranked.length > 0 && good.length === 0 && (
+        <p className="mt-1.5 text-[13.5px] text-ink-3">{t("speech.robotNote")}</p>
+      )}
       <p aria-live="polite" aria-atomic="true" className={reading ? "mt-1.5 truncate text-[13.5px] text-ink-3" : "sr-only"}>
         {reading && (
           <>

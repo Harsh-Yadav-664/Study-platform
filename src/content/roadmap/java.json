@@ -543,8 +543,8 @@
        "title": "Java Tutorial for Beginners",
        "by": "Telusko",
        "why": "A beginner course that sets up Java and walks through the first programs.",
-       "start": null,
-       "end": null,
+       "start": 802,
+       "end": 1871,
        "lang": "en"
       }
      ]
@@ -2113,8 +2113,8 @@
        "title": "Strings and StringBuilder in Java",
        "by": "Kunal Kushwaha",
        "why": "Covers string immutability, the string pool and when to use StringBuilder.",
-       "start": null,
-       "end": null,
+       "start": 36,
+       "end": 1681,
        "lang": "en"
       },
       {
@@ -3627,8 +3627,8 @@
        "title": "OOP 1 | Introduction & Concepts - Classes, Objects, Constructors, Keywords",
        "by": "Kunal Kushwaha",
        "why": "Explains classes, objects, constructors and how objects live in memory.",
-       "start": null,
-       "end": null,
+       "start": 465,
+       "end": 3380,
        "lang": "en"
       },
       {
@@ -3637,8 +3637,8 @@
        "title": "Java OOPs in One Shot | Object Oriented Programming | Java Language | Placement Course",
        "by": "Apna College",
        "why": "Covers the main object-oriented ideas in Java in Hindi.",
-       "start": null,
-       "end": null,
+       "start": 0,
+       "end": 1187,
        "lang": "hi"
       }
      ]
@@ -7106,8 +7106,8 @@
        "title": "Optional by Stuart Marks",
        "by": "Devoxx",
        "why": "A JDK engineer explains how Optional is meant to be used and common misuses.",
-       "start": null,
-       "end": null,
+       "start": 182,
+       "end": 1433,
        "lang": "en"
       }
      ]
@@ -10462,8 +10462,8 @@
        "title": "OOP 7 | Collections Framework, Vector Class, Enums in Java",
        "by": "Kunal Kushwaha",
        "why": "Introduces the Collections framework interfaces and classes.",
-       "start": null,
-       "end": null,
+       "start": 50,
+       "end": 904,
        "lang": "en"
       }
      ]
@@ -13262,8 +13262,8 @@
        "title": "Streams: The Real Powerhouse in Java 8",
        "by": "v JUG",
        "why": "Shows how streams replace loops with map, filter and reduce pipelines.",
-       "start": null,
-       "end": null,
+       "start": 435,
+       "end": 1628,
        "lang": "en"
       }
      ]
@@ -15200,8 +15200,8 @@
        "title": "Garbage Collection in Java: The progress since JDK 8  by Stefan Johansson",
        "by": "Devoxx",
        "why": "A GC engineer explains how the JVM's collectors work and how they improved.",
-       "start": null,
-       "end": null,
+       "start": 87,
+       "end": 1005,
        "lang": "en"
       }
      ]
@@ -17795,8 +17795,8 @@
        "title": "Are Virtual Threads Going to Make Reactive Programming Irrelevant? by José Paumard",
        "by": "Jfokus",
        "why": "Explains virtual threads and how they change concurrent server code.",
-       "start": null,
-       "end": null,
+       "start": 1846,
+       "end": 2858,
        "lang": "en"
       }
      ]
@@ -20937,9 +20937,9 @@
        "youtube": "uNeV3EBUS18",
        "title": "Java 21 💣💥 By Nicolai Parlog",
        "by": "Devoxx",
-       "why": "A tour of what changed in Java 21: records, patterns, sealed types and virtual threads.",
-       "start": null,
-       "end": null,
+       "why": "The part on records, pattern matching and sealed types, the main language changes from Java 17 to 21.",
+       "start": 600,
+       "end": 2313,
        "lang": "en"
       }
      ]
@@ -22038,8 +22038,8 @@
        "title": "Design Patterns Revisited in Modern Java by Venkat Subramaniam",
        "by": "Devoxx UK",
        "why": "Shows how classic design patterns look simpler with lambdas in modern Java.",
-       "start": null,
-       "end": null,
+       "start": 514,
+       "end": 2192,
        "lang": "en"
       }
      ]
@@ -23587,8 +23587,8 @@
        "title": "Spring Boot Tutorial for Beginners (Java Framework)",
        "by": "freeCodeCamp.org",
        "why": "A beginner course that builds a Spring Boot application step by step.",
-       "start": null,
-       "end": null,
+       "start": 0,
+       "end": 1565,
        "lang": "en"
       }
      ]
@@ -25225,7 +25225,7 @@
        "title": "Know your Java? [1/2] • Venkat Subramaniam • Devoxx Poland 2024",
        "by": "Devoxx Poland",
        "why": "Tricky Java code puzzles that test what you really know about the language.",
-       "start": null,
+       "start": 345,
        "end": null,
        "lang": "en"
       }

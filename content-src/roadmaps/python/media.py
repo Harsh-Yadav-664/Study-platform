@@ -20,8 +20,6 @@ V_CONCURRENCY = video("MCs5OvhV9S4", "Python concurrency from the ground up: LIV
                       "Threads, processes and coroutines built live from scratch.")
 V_ASYNC_KEYNOTE = video("ZzfHjytDceU", "Topics of interest (Python asyncio)", "David Beazley, keynote",
                         "A frank look at how async works and where it gets hard.")
-V_MODULES = video("0oTh1CXRaQ0", "Modules and packages: live and let die!", "David Beazley, PyCon 2015",
-                  "Everything about import, packages and the module cache.")
 V_CLASS_TOOLKIT = video("HTLu2DFOdTg", "Python's class development toolkit", "Raymond Hettinger, PyCon 2013",
                         "Instance, class and static methods and properties, shown on one evolving class.")
 V_DATACLASSES = video("T-TwcmT6Rcw", "Dataclasses: the code generator to end all code generators", "Raymond Hettinger, PyCon 2018",
@@ -319,8 +317,7 @@ MEDIA: dict[str, list[dict]] = {
     "err-exceptions": [D_EXCEPT],
     "err-context-managers": [D_WITH, V_CONTEXT],
     "mod-imports": [D_IMPORT],
-    "mod-packages": [V_MODULES],
-    "mod-import-system": [D_IMPORT, V_MODULES],
+    "mod-import-system": [D_IMPORT],
     "oop-classes": [V_CLASS_TOOLKIT, V_STOP_CLASSES],
     "oop-attributes": [D_ATTRS],
     "oop-methods": [V_CLASS_TOOLKIT],

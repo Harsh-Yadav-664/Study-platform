@@ -604,8 +604,8 @@
        "title": "Time & Space Complexity - DSA Series by Shradha Ma'am",
        "by": "Apna College",
        "why": "Works through time and space complexity of common loops and recursion step by step.",
-       "start": null,
-       "end": null,
+       "start": 143,
+       "end": 1292,
        "lang": "hi"
       }
      ]
@@ -2042,7 +2042,7 @@
        "title": "L3. Longest Substring Without Repeating Characters | 2 Pointers and Sliding Window Playlist",
        "by": "take U forward",
        "why": "Builds a variable-size sliding window from brute force to the optimal solution on a classic problem.",
-       "start": null,
+       "start": 555,
        "end": null,
        "lang": "en"
       },
@@ -5063,8 +5063,8 @@
        "title": "Hashmap in Java | Hashing, Collisions and Rehashing | DSA Lecture 60",
        "by": "College Wallah",
        "why": "Walks through how a hash map works inside: hashing, collisions and rehashing.",
-       "start": null,
-       "end": null,
+       "start": 3643,
+       "end": 5200,
        "lang": "hi"
       }
      ]
@@ -7527,8 +7527,8 @@
        "title": "Binary Search tutorial (C++ and Python)",
        "by": "Errichto Algorithms",
        "why": "Shows a bug-free way to write binary search, including searching for the first true value.",
-       "start": null,
-       "end": null,
+       "start": 0,
+       "end": 631,
        "lang": "en"
       },
       {
@@ -10540,8 +10540,8 @@
        "title": "Binary Tree Algorithms for Technical Interviews - Full Course",
        "by": "freeCodeCamp.org",
        "why": "Covers depth-first and breadth-first traversals and classic tree problems with clear drawings.",
-       "start": null,
-       "end": null,
+       "start": 69,
+       "end": 2863,
        "lang": "en"
       },
       {
@@ -10550,8 +10550,8 @@
        "title": "Binary Tree in Data Structures | All about Binary Tree | DSA Course",
        "by": "Apna College",
        "why": "Builds a binary tree and covers preorder, inorder, postorder and level-order traversals.",
-       "start": null,
-       "end": null,
+       "start": 19,
+       "end": 2458,
        "lang": "hi"
       }
      ]
@@ -13489,7 +13489,7 @@
        "title": "Graph Theory Introduction",
        "by": "WilliamFiset",
        "why": "Introduces graph types and the adjacency list, matrix and edge list representations.",
-       "start": null,
+       "start": 543,
        "end": null,
        "lang": "en"
       },
@@ -19516,8 +19516,8 @@
        "title": "Lecture 140: GREEDY ALGORITHMS in 1 VIDEO",
        "by": "CodeHelp - by Babbar",
        "why": "Solves a set of classic greedy problems and explains the choice made in each.",
-       "start": null,
-       "end": null,
+       "start": 335,
+       "end": 1362,
        "lang": "hi"
       }
      ]
@@ -22857,8 +22857,8 @@
        "title": "Lecture 24: Basic Maths for DSA || Sieve || Modular Arithmetics || Euclid's Algorithm",
        "by": "CodeHelp - by Babbar",
        "why": "Covers the sieve of Eratosthenes, modular arithmetic and Euclid's algorithm for coding rounds.",
-       "start": null,
-       "end": null,
+       "start": 40,
+       "end": 2366,
        "lang": "hi"
       }
      ]
@@ -24144,8 +24144,8 @@
        "title": "System Design for Beginners Course",
        "by": "freeCodeCamp.org",
        "why": "Introduces the building blocks and trade-offs that system design rounds ask about.",
-       "start": null,
-       "end": null,
+       "start": 0,
+       "end": 1032,
        "lang": "en"
       }
      ]

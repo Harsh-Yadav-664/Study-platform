@@ -1898,8 +1898,8 @@
        "title": "How to test your solution in Competitive Programming, on Linux?",
        "by": "Errichto Algorithms",
        "why": "Shows how to stress test a solution against a brute force with a random test generator.",
-       "start": null,
-       "end": null,
+       "start": 78,
+       "end": 1246,
        "lang": "en"
       }
      ]
@@ -6017,7 +6017,7 @@
        "title": "Binary Search tutorial (C++ and Python)",
        "by": "Errichto Algorithms",
        "why": "Shows a bug-free binary search and how to search for the first value where a condition becomes true.",
-       "start": null,
+       "start": 367,
        "end": null,
        "lang": "en"
       }
@@ -23613,8 +23613,8 @@
        "title": "A Jane Street Trading Mock Interview with Graham and Andrea",
        "by": "Jane Street",
        "why": "Jane Street's own mock trading interview, showing how game and estimation questions are run.",
-       "start": null,
-       "end": null,
+       "start": 61,
+       "end": 1383,
        "lang": "en"
       }
      ]
@@ -25129,8 +25129,8 @@
        "title": "My Competitive Programming Journey (and how to practice)",
        "by": "Colin Galen",
        "why": "A high-rated competitive programmer explains how he practised and what helped him improve.",
-       "start": null,
-       "end": null,
+       "start": 1208,
+       "end": 1442,
        "lang": "en"
       }
      ]

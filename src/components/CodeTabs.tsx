@@ -7,16 +7,8 @@ import { useT } from "@/lib/i18n/client";
 import { runInBrowser } from "@/lib/pyodideClient";
 import { runExample } from "@/server/actions/run";
 
-export const LANG_LABEL: Record<CodeLang, string> = { python: "Python", cpp: "C++", java: "Java" };
-
-/** Markdown fence info ("cpp", "c++", "java", "py"...) to a language we know, or null. */
-export function fenceLang(info: string): CodeLang | null {
-  const x = info.trim().toLowerCase();
-  if (x === "python" || x === "py" || x === "python3") return "python";
-  if (x === "cpp" || x === "c++" || x === "cc" || x === "cxx") return "cpp";
-  if (x === "java") return "java";
-  return null;
-}
+export { fenceLang, LANG_LABEL } from "./codeLang";
+import { LANG_LABEL } from "./codeLang";
 
 /* The learner's pick of code language for tabbed examples. A display preference only, kept in the browser. */
 const PREF_KEY = "lf_code_lang";
