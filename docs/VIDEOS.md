@@ -10,7 +10,10 @@ learner presses play). Nothing is downloaded or re-hosted. Lists: `content-src/r
    (`https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=<id>&format=json`).
    An error there (401) means the owner has turned embedding off, so the video is left out.
 3. Title and channel are copied from oEmbed and shown on the card, with an "Open on YouTube" link.
-4. No start/end clip unless someone has watched that part (AGENTS.md).
+4. Long videos play only the part that teaches the topic. Clip times live in `content-src/roadmaps/clips.py`,
+   taken from the creator's chapters, or from YouTube's chapter list and transcript where the creator gave none
+   (read 2026-12-30). A short video, or one wholly about its topic, plays whole. Nobody has watched every clip yet,
+   so fix any that start or stop in the wrong place.
 
 ## Rules from YouTube's developer policies that this site must keep
 Source: https://developers.google.com/youtube/terms/developer-policies (read 2026-12-24).

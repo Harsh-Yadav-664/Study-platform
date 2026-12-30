@@ -451,6 +451,8 @@ export const hi: Record<DictKey, string> = {
   "topic.watch": "देखें",
   "rm.notHindiYet": "यह track अभी English में है। किसी भी topic पर \"हिंदी में पढ़ें\" दबाकर lesson का AI अनुवाद पढ़ सकते हैं (अगर AI coach चालू है)।",
   "video.inHindi": "हिंदी में",
+  "video.part": "{t} वाला हिस्सा",
+  "video.from": "{t} से आगे",
   "video.openYoutube": "YouTube पर खोलें",
   "topic.interviewQs": "Interview के सवाल",
   "topic.interviewQsNote": "पहले मन में जवाब सोचें। ये सवाल Questions में दोबारा आएँगे, अलग शब्दों में।",

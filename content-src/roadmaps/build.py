@@ -45,6 +45,7 @@ if _only:
 
 sys.path.insert(0, str(HERE))
 import lib  # noqa: E402
+import clips  # noqa: E402
 import mediakit  # noqa: E402
 
 
@@ -113,6 +114,7 @@ def build_track(track: str, skills: set[str], seen: dict[str, str], errors: list
     if videos_file.exists():
         for tid, items in load(videos_file, f"roadmap_{track.replace('-', '_')}_videos").VIDEOS.items():
             media[tid] = media.get(tid, []) + items
+    clips.apply(media, errors)
     # Compile and run every C++/Java snippet up front, in parallel (Python ones run inline).
     lib.prefetch([sn for mod in loaded for t in mod.TOPICS for sn in lib.snippets_of(t)])
     for mod in loaded:

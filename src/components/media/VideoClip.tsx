@@ -5,8 +5,10 @@ import type { VideoMedia } from "@/content/roadmap/schema";
 import { useT } from "@/lib/i18n/client";
 
 function clock(s: number) {
-  const m = Math.floor(s / 60);
-  return `${m}:${String(s % 60).padStart(2, "0")}`;
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const ss = String(s % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
 }
 
 /**
@@ -44,8 +46,10 @@ export function VideoClip({ v, compact = false }: { v: VideoMedia; compact?: boo
       {clip && (
         <>
           {" "}
-          · clip {clock(v.start ?? 0)}
-          {v.end !== null && `–${clock(v.end)}`}
+          ·{" "}
+          {v.end !== null
+            ? tr("video.part").replace("{t}", `${clock(v.start ?? 0)}–${clock(v.end)}`)
+            : tr("video.from").replace("{t}", clock(v.start ?? 0))}
         </>
       )}
     </>

@@ -450,6 +450,8 @@ export const en = {
   "topic.watch": "Watch",
   "rm.notHindiYet": "This track is still in English. On any topic, \"Read in Hindi\" gives an AI translation of the lesson when the AI coach is set up.",
   "video.inHindi": "in Hindi",
+  "video.part": "plays {t}",
+  "video.from": "plays from {t}",
   "video.openYoutube": "Open on YouTube",
   "topic.interviewQs": "Interview questions",
   "topic.interviewQsNote": "Answer in your head first. They come back in Questions, worded differently.",

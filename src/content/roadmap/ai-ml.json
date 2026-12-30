@@ -2042,8 +2042,8 @@
        "title": "Gradient descent, how neural networks learn | Deep Learning Chapter 2",
        "by": "3Blue1Brown",
        "why": "Makes the cost surface and the downhill step visible.",
-       "start": null,
-       "end": null,
+       "start": 181,
+       "end": 781,
        "lang": "en"
       }
      ]
@@ -15138,8 +15138,8 @@
        "title": "The spelled-out intro to neural networks and backpropagation: building micrograd",
        "by": "Andrej Karpathy",
        "why": "Builds autograd from scratch in plain Python, so backprop stops being magic.",
-       "start": null,
-       "end": null,
+       "start": 1930,
+       "end": 3070,
        "lang": "en"
       }
      ]
@@ -15433,8 +15433,8 @@
        "title": "Gradient descent, how neural networks learn | Deep Learning Chapter 2",
        "by": "3Blue1Brown",
        "why": "Makes the cost surface and the downhill step visible.",
-       "start": null,
-       "end": null,
+       "start": 415,
+       "end": 781,
        "lang": "en"
       }
      ]
@@ -16283,8 +16283,8 @@
        "title": "But what is a convolution?",
        "by": "3Blue1Brown",
        "why": "Shows the sliding weighted sum behind a conv layer, including on images.",
-       "start": null,
-       "end": null,
+       "start": 512,
+       "end": 822,
        "lang": "en"
       }
      ]
@@ -17837,8 +17837,8 @@
        "title": "Let's build the GPT Tokenizer",
        "by": "Andrej Karpathy",
        "why": "Implements BPE in code and shows why tokens cause odd model behaviour.",
-       "start": null,
-       "end": null,
+       "start": 350,
+       "end": 2360,
        "lang": "en"
       }
      ]
@@ -18724,8 +18724,8 @@
        "title": "Let's build GPT: from scratch, in code, spelled out.",
        "by": "Andrej Karpathy",
        "why": "Writes a small GPT in PyTorch, block by block, so you see every piece in code.",
-       "start": null,
-       "end": null,
+       "start": 3720,
+       "end": 5571,
        "lang": "en"
       }
      ]
@@ -18952,8 +18952,8 @@
        "title": "[1hr Talk] Intro to Large Language Models",
        "by": "Andrej Karpathy",
        "why": "A plain overview of pretraining, fine-tuning and the security problems LLMs bring.",
-       "start": null,
-       "end": null,
+       "start": 257,
+       "end": 1265,
        "lang": "en"
       }
      ]
@@ -21152,8 +21152,8 @@
        "title": "[1hr Talk] Intro to Large Language Models",
        "by": "Andrej Karpathy",
        "why": "A plain overview of pretraining, fine-tuning and the security problems LLMs bring.",
-       "start": null,
-       "end": null,
+       "start": 2743,
+       "end": 3563,
        "lang": "en"
       }
      ]

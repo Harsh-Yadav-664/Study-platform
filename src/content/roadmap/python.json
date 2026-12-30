@@ -1036,8 +1036,8 @@
        "title": "Facts and myths about Python names and values",
        "by": "Ned Batchelder, PyCon 2015",
        "why": "The clearest explanation of names, objects and aliasing there is.",
-       "start": null,
-       "end": null,
+       "start": 85,
+       "end": 588,
        "lang": "en"
       }
      ]
@@ -2821,8 +2821,8 @@
        "title": "Loop like a native",
        "by": "Ned Batchelder, PyCon 2013",
        "why": "How for loops really work, and how to stop writing index loops.",
-       "start": null,
-       "end": null,
+       "start": 0,
+       "end": 615,
        "lang": "en"
       }
      ]
@@ -3273,8 +3273,8 @@
        "title": "Beyond PEP 8: best practices for beautiful, intelligible code",
        "by": "Raymond Hettinger, PyCon 2015",
        "why": "Why style rules matter less than clear code, with a real refactor.",
-       "start": null,
-       "end": null,
+       "start": 0,
+       "end": 690,
        "lang": "en"
       }
      ]
@@ -4251,8 +4251,8 @@
        "title": "Modern Python dictionaries",
        "by": "Raymond Hettinger, PyCon 2017",
        "why": "How dicts got fast and compact, from the person who explains it best.",
-       "start": null,
-       "end": null,
+       "start": 1428,
+       "end": 2053,
        "lang": "en"
       }
      ]
@@ -4920,8 +4920,8 @@
        "title": "Transforming code into beautiful, idiomatic Python",
        "by": "Raymond Hettinger, PyCon 2013",
        "why": "Dozens of small rewrites: enumerate, zip, dict tricks and more.",
-       "start": null,
-       "end": null,
+       "start": 141,
+       "end": 952,
        "lang": "en"
       }
      ]
@@ -5249,8 +5249,8 @@
        "title": "Facts and myths about Python names and values",
        "by": "Ned Batchelder, PyCon 2015",
        "why": "The clearest explanation of names, objects and aliasing there is.",
-       "start": null,
-       "end": null,
+       "start": 301,
+       "end": 855,
        "lang": "en"
       }
      ]
@@ -5759,8 +5759,8 @@
        "title": "Big-O: how code slows as data grows",
        "by": "Ned Batchelder, PyCon 2018",
        "why": "Big-O explained without maths jargon, with Python examples.",
-       "start": null,
-       "end": null,
+       "start": 1043,
+       "end": 1332,
        "lang": "en"
       }
      ]
@@ -5991,8 +5991,8 @@
        "title": "Pragmatic Unicode, or, how do I stop the pain?",
        "by": "Ned Batchelder, PyCon 2012",
        "why": "Bytes vs text, and the rules that end encoding errors.",
-       "start": null,
-       "end": null,
+       "start": 134,
+       "end": 1549,
        "lang": "en"
       }
      ]
@@ -6232,8 +6232,8 @@
        "title": "HOWTO write a function",
        "by": "Jack Diederich, PyCon 2018",
        "why": "What makes a function easy to read, call and change.",
-       "start": null,
-       "end": null,
+       "start": 306,
+       "end": 1001,
        "lang": "en"
       }
      ]
@@ -8243,7 +8243,7 @@
        "title": "Decorators",
        "by": "Corey Schafer",
        "why": "Builds a decorator step by step, from closures to real use.",
-       "start": null,
+       "start": 275,
        "end": null,
        "lang": "en"
       }
@@ -10255,18 +10255,7 @@
       "picture": "A package is an apartment building. `import shop.models` is an address: building `shop`, flat `models`. `__init__.py` is the reception desk, which runs the first time anyone enters. A relative import (\"the flat next door\") only makes sense if you came in through the building, not if you were dropped straight into one flat.",
       "remember": "Run package code with `python -m pkg.module`. Relative imports need a parent package, and `__init__.py` should stay light."
      },
-     "media": [
-      {
-       "kind": "video",
-       "youtube": "0oTh1CXRaQ0",
-       "title": "Modules and packages: live and let die!",
-       "by": "David Beazley, PyCon 2015",
-       "why": "Everything about import, packages and the module cache.",
-       "start": null,
-       "end": null,
-       "lang": "en"
-      }
-     ]
+     "media": []
     },
     {
      "id": "mod-import-system",
@@ -10577,16 +10566,6 @@
          "dashed": false
         }
        ]
-      },
-      {
-       "kind": "video",
-       "youtube": "0oTh1CXRaQ0",
-       "title": "Modules and packages: live and let die!",
-       "by": "David Beazley, PyCon 2015",
-       "why": "Everything about import, packages and the module cache.",
-       "start": null,
-       "end": null,
-       "lang": "en"
       }
      ]
     }
@@ -10820,8 +10799,8 @@
        "title": "Python's class development toolkit",
        "by": "Raymond Hettinger, PyCon 2013",
        "why": "Instance, class and static methods and properties, shown on one evolving class.",
-       "start": null,
-       "end": null,
+       "start": 260,
+       "end": 1184,
        "lang": "en"
       },
       {
@@ -10830,8 +10809,8 @@
        "title": "Stop writing classes",
        "by": "Jack Diederich, PyCon 2012",
        "why": "When a function beats a class. A good check on over-engineering.",
-       "start": null,
-       "end": null,
+       "start": 0,
+       "end": 1201,
        "lang": "en"
       }
      ]
@@ -11331,8 +11310,8 @@
        "title": "Python's class development toolkit",
        "by": "Raymond Hettinger, PyCon 2013",
        "why": "Instance, class and static methods and properties, shown on one evolving class.",
-       "start": null,
-       "end": null,
+       "start": 1444,
+       "end": 1959,
        "lang": "en"
       }
      ]
@@ -11786,8 +11765,8 @@
        "title": "Super considered super!",
        "by": "Raymond Hettinger, PyCon 2015",
        "why": "What super() actually does, and why the MRO makes it powerful.",
-       "start": null,
-       "end": null,
+       "start": 192,
+       "end": 1055,
        "lang": "en"
       }
      ]
@@ -12315,8 +12294,8 @@
        "title": "Super considered super!",
        "by": "Raymond Hettinger, PyCon 2015",
        "why": "What super() actually does, and why the MRO makes it powerful.",
-       "start": null,
-       "end": null,
+       "start": 371,
+       "end": 1055,
        "lang": "en"
       }
      ]
@@ -12779,8 +12758,8 @@
        "title": "Dataclasses: the code generator to end all code generators",
        "by": "Raymond Hettinger, PyCon 2018",
        "why": "What @dataclass writes for you, and when to use it.",
-       "start": null,
-       "end": null,
+       "start": 900,
+       "end": 1681,
        "lang": "en"
       }
      ]
@@ -13748,8 +13727,8 @@
        "title": "Loop like a native",
        "by": "Ned Batchelder, PyCon 2013",
        "why": "How for loops really work, and how to stop writing index loops.",
-       "start": null,
-       "end": null,
+       "start": 777,
+       "end": 1504,
        "lang": "en"
       }
      ]
@@ -17449,8 +17428,8 @@
        "title": "Getting started testing",
        "by": "Ned Batchelder, PyCon 2014",
        "why": "Why and how to write tests, from zero.",
-       "start": null,
-       "end": null,
+       "start": 536,
+       "end": 1402,
        "lang": "en"
       }
      ]
@@ -18198,8 +18177,8 @@
        "title": "Python concurrency from the ground up: LIVE!",
        "by": "David Beazley, PyCon 2015",
        "why": "Threads, processes and coroutines built live from scratch.",
-       "start": null,
-       "end": null,
+       "start": 345,
+       "end": 978,
        "lang": "en"
       }
      ]
@@ -18441,8 +18420,8 @@
        "title": "Python concurrency from the ground up: LIVE!",
        "by": "David Beazley, PyCon 2015",
        "why": "Threads, processes and coroutines built live from scratch.",
-       "start": null,
-       "end": null,
+       "start": 91,
+       "end": 583,
        "lang": "en"
       }
      ]
@@ -18972,8 +18951,8 @@
        "title": "Python concurrency from the ground up: LIVE!",
        "by": "David Beazley, PyCon 2015",
        "why": "Threads, processes and coroutines built live from scratch.",
-       "start": null,
-       "end": null,
+       "start": 978,
+       "end": 2203,
        "lang": "en"
       }
      ]
@@ -19214,8 +19193,8 @@
        "title": "Topics of interest (Python asyncio)",
        "by": "David Beazley, keynote",
        "why": "A frank look at how async works and where it gets hard.",
-       "start": null,
-       "end": null,
+       "start": 78,
+       "end": 1335,
        "lang": "en"
       }
      ]
@@ -20285,8 +20264,8 @@
        "title": "Memory management in Python: the basics",
        "by": "Nina Zakharenko, PyCon 2016",
        "why": "Reference counting, garbage collection and the GIL, with drawings.",
-       "start": null,
-       "end": null,
+       "start": 120,
+       "end": 1164,
        "lang": "en"
       }
      ]
