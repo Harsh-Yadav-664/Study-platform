@@ -17,6 +17,10 @@ import { speechLangFor } from "@/lib/speech";
 import { QuestionCard } from "./QuestionCard";
 import { Tabs } from "./Tabs";
 import { TopicTranslate } from "./TopicTranslate";
+import { ExplainAgain } from "../teaching/ExplainAgain";
+import { GuessFirst } from "../teaching/GuessFirst";
+import { TeachBack } from "../teaching/TeachBack";
+import { UsesPanel } from "../teaching/UsesPanel";
 
 type Tab = "brief" | "deep";
 
@@ -25,6 +29,7 @@ export function TopicPlayer({ t }: { t: TopicView }) {
   const lang = useLang();
   const [tab, setTab] = useState<Tab>(t.planDepth === "deep" ? "deep" : "brief");
   const [checking, setChecking] = useState(t.state === "recall");
+  const [focus, setFocus] = useState<{ point: number; n: number } | null>(null);
   const [, start] = useTransition();
   const center = useRef<HTMLDivElement>(null);
   const checkRef = useRef<HTMLDivElement>(null);
@@ -110,6 +115,8 @@ export function TopicPlayer({ t }: { t: TopicView }) {
             </div>
           )}
 
+          {t.guess && <GuessFirst check={t.guess} seed={t.seed} />}
+
           <div className="mt-6">
             <Tabs
               label={tr("topic.howDeep")}
@@ -141,6 +148,11 @@ export function TopicPlayer({ t }: { t: TopicView }) {
               run={t.track !== "ai-ml"}
             />
           </div>
+
+          {t.uses && <UsesPanel uses={t.uses} />}
+
+          <ExplainAgain topicId={t.id} covers={t.covers} exclude={t.checkSet.ids} seed={t.seed} focus={focus} />
+          <TeachBack topicId={t.id} covers={t.covers} onExplainPoint={(point) => setFocus((f) => ({ point, n: (f?.n ?? 0) + 1 }))} />
 
           <div ref={checkRef} className="mt-10 scroll-mt-6">
             {checking ? (

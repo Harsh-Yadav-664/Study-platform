@@ -29,12 +29,25 @@ def action(name, page, *args):
     st, body, _ = req(page, json.dumps(list(args)).encode(), {
         "Next-Action": ACT[name], "Content-Type": "text/plain;charset=UTF-8",
         "Accept": "text/x-component", "Origin": BASE})
-    # RSC lines like  1:{"ok":true,...}
-    for line in body.splitlines():
-        m = re.match(r"^[0-9a-f]+:(\{.*\})$", line)
-        if m:
-            obj = json.loads(m.group(1))
-            if "ok" in obj: return obj
+    # RSC rows like  1:{"ok":true,...}. Long strings come as text rows (2:T<hex bytes>,<text>) referenced as "$2".
+    raw = body.encode("utf-8")
+    texts, i = {}, 0
+    for m in re.finditer(rb"(?:^|\n|(?<=[}\]]))([0-9a-f]+):T([0-9a-f]+),", raw):
+        if m.start() < i: continue
+        start = m.end(); n = int(m.group(2), 16)
+        texts["$" + m.group(1).decode()] = raw[start:start + n].decode("utf-8", "replace"); i = start + n
+    def resolve(v):
+        if isinstance(v, str) and v in texts: return texts[v]
+        if isinstance(v, dict): return {k: resolve(x) for k, x in v.items()}
+        if isinstance(v, list): return [resolve(x) for x in v]
+        return v
+    dec = json.JSONDecoder()
+    for m in re.finditer(r'[0-9a-f]+:(?=\{"ok")', body):
+        try:
+            obj, _ = dec.raw_decode(body, m.end())
+        except ValueError:
+            continue
+        if "ok" in obj: return resolve(obj)
     raise SystemExit(f"{name}: no result ({st}) {body[:300]}")
 
 def check(label, cond, extra=""):
@@ -182,6 +195,49 @@ r = action("setFocusTrack", "/tracks", {"track": "ai-ml"})
 check("focus moves to AI/ML", r["ok"], r.get("error"))
 st, body, _ = req("/roadmap")
 check("roadmap opens on the focused track", st == 200 and "ai-" in body and "/roadmap/ai-" in body)
+
+# ---- teaching loop: guess first, real uses, explain it another way, teach it back, how sure ----
+st, body, _ = req("/roadmap/ds-dicts")
+check("a new topic opens with guess first", st == 200 and "Guess first" in body)
+check("topic shows where it's used and a try-it task", "Try it for real" in body and "use this" in body)
+page = f"/roadmap/{t['id']}"
+r = action("explainAgain", page, {"topicId": t["id"], "style": "picture", "point": 0, "confusion": "", "exclude": drawn})
+ok = r["ok"] and r["data"]["source"] == "built-in" and len(r["data"]["markdown"]) > 40
+check("explain it another way answers without an AI key", ok, r.get("error"))
+if r["ok"]:
+    fu = r["data"]["followUp"]
+    check("its follow-up and worked example avoid this visit's quick check", (fu is None or fu["id"] not in drawn) and not set(r["data"]["used"]) & set(drawn))
+    r2 = action("rateExplanation", page, {"eventId": r["data"]["eventId"], "clicked": False})
+    check("still not: the next way is a different one", r2["ok"] and r2["data"]["next"] != "picture", r2.get("error") or r2.get("data"))
+    nxt = r2["data"]["next"] if r2["ok"] else "steps"
+    r3 = action("explainAgain", page, {"topicId": t["id"], "style": nxt, "point": None, "confusion": "", "exclude": drawn})
+    check("a second way is explained", r3["ok"] and r3["data"]["markdown"] != r["data"]["markdown"], r3.get("error"))
+    if r3["ok"]:
+        r4 = action("rateExplanation", page, {"eventId": r3["data"]["eventId"], "clicked": False})
+        check("two misses point back to earlier topics", r4["ok"] and r4["data"]["stuck"], r4.get("data"))
+    if fu:
+        r5 = action("answerTopicCheck", page, {"checkId": fu["id"], "choice": 0, "timeMs": 3000, "mode": "explain"})
+        check("the follow-up question is graded", r5["ok"], r5.get("error"))
+r = action("getLearnerStyles", page, {"topicId": t["id"]})
+check("learner's tried ways are remembered for the topic", r["ok"] and len(r["data"]["triedHere"]) >= 2, r.get("data"))
+r = action("explainAgain", page, {"topicId": "nope", "style": "picture", "point": None, "confusion": "", "exclude": []})
+check("explain refuses an unknown topic", not r["ok"])
+r = action("explainAgain", page, {"topicId": t["id"], "style": "shout", "point": None, "confusion": "", "exclude": []})
+check("explain refuses an unknown way", not r["ok"])
+r = action("teachBack", page, {"topicId": t["id"], "ticked": [0]})
+check("teach it back (self-check) records and marks a weak one", r["ok"] and r["data"]["source"] == "self" and not r["data"]["passed"], r.get("error") or r.get("data"))
+r = action("teachBack", page, {"topicId": t["id"], "text": "a dict stores keys and values and finding by key is fast always"})
+check("AI-marked teach back says it isn't set up here", not r["ok"] and r.get("code") == "unavailable", r.get("error"))
+cid = t["checks"][0]["id"]
+wrong = (t["checks"][0]["answer"] + 1) % 2 if t["checks"][0]["kind"] != "order" else None
+if wrong is not None:
+    r = action("answerTopicCheck", page, {"checkId": cid, "choice": wrong, "timeMs": 3000, "mode": "pretest"})
+    check("guess-first answers are graded as pretest", r["ok"] and not r["data"]["correct"], r.get("error"))
+    r = action("answerTopicCheck", page, {"checkId": cid, "choice": wrong, "timeMs": 3000, "confidence": 3})
+    check("sure-but-wrong is accepted", r["ok"] and not r["data"]["correct"], r.get("error"))
+r = action("answerTopicCheck", page, {"checkId": cid, "choice": 0, "timeMs": 3000, "confidence": 7})
+check("confidence out of range refused", not r["ok"])
+
 r = action("submitAnswer", "/today", {"itemId": "nope", "answer": {"kind": "mcq", "choice": 0}, "timeMs": 1, "context": "lesson"})
 check("unknown item refused", not r["ok"], r.get("error"))
 print("\nALL PASSED" if not check.failed else "\nSOME FAILED")

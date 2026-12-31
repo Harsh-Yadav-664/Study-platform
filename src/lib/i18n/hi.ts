@@ -1,5 +1,6 @@
 import type { DictKey } from "./en";
 import { featuresHi } from "./features";
+import { teachingHi } from "./teaching";
 
 /**
  * Hindi for the shell, written the way students actually talk: everyday Hindi in Devanagari,
@@ -8,6 +9,7 @@ import { featuresHi } from "./features";
  */
 export const hi: Record<DictKey, string> = {
   ...featuresHi,
+  ...teachingHi,
   /* ---------- language ---------- */
   "lang.label": "भाषा",
   "lang.note": "हिंदी चुनने पर lessons, सवाल, hints और coach हिंदी में मिलते हैं। Code और tech words English में ही रहते हैं, जैसे काम पर बोले जाते हैं।",

@@ -124,7 +124,7 @@ export async function seedMastery(userId: string, pKnownBySkill: Record<string, 
 
 /* ---------------- attempts & item events ---------------- */
 
-export type AttemptMode = "practice" | "check" | "review" | "placement" | "interview" | "topic";
+export type AttemptMode = "practice" | "check" | "review" | "placement" | "interview" | "topic" | "pretest" | "explain";
 
 export async function recordAttempt(input: {
   userId: string;
@@ -136,6 +136,7 @@ export async function recordAttempt(input: {
   hintsUsed: number;
   solutionSeen: boolean;
   errorTags: string[];
+  confidence?: number | null;
 }): Promise<string> {
   const db = await getDb();
   const id = randomUUID();
@@ -150,6 +151,7 @@ export async function recordAttempt(input: {
     hintsUsed: input.hintsUsed,
     solutionSeen: input.solutionSeen,
     errorTags: input.errorTags,
+    confidence: input.confidence ?? null,
   });
   return id;
 }

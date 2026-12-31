@@ -1,5 +1,8 @@
 "use server";
 
+import { explainHistory } from "@/server/learner/teachingStore";
+import { EXPLAIN_STYLE_WORDS, provenStyle, styleStats } from "@/server/learner/teaching";
+
 import { z } from "zod";
 import { PATH_IDS, type Approach, type Item, type PathId } from "@/content/schema";
 import { curriculumFor, getItem, getItemsForSkill, getSkill } from "@/content/registry";
@@ -415,8 +418,14 @@ export async function coach(input: z.infer<typeof coachSchema>): Promise<ActionR
     const user = await requireUser("coach", 15);
     const data = coachSchema.parse(input);
     const item = await assertHelpAllowed(user.id, data.itemId);
-    const [mistakeRows, help] = await Promise.all([store.topMistakes(user.id, 5), store.helpUsed(user.id, item.id)]);
+    const [mistakeRows, help, explained] = await Promise.all([
+      store.topMistakes(user.id, 5),
+      store.helpUsed(user.id, item.id),
+      explainHistory(user.id).catch(() => []),
+    ]);
+    const clicks = provenStyle(styleStats(explained));
     const reply = await askCoach({
+      explainsBest: clicks ? EXPLAIN_STYLE_WORDS[clicks.style] : undefined,
       item,
       code: data.code,
       question: data.question,

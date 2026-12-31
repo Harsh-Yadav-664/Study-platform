@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { answerTopicCheck, finishTopicCheck, type CheckFeedback, type TopicCheckResult } from "@/server/actions/roadmap";
 import type { PublicCheck } from "@/server/roadmap";
-import { CodeBlock, Markdown } from "../Markdown";
+import { CodeBlock, InlineMd, Markdown } from "../Markdown";
 import { optionOrder } from "./shuffle";
 import { useLang, useT } from "@/lib/i18n/client";
 import { tf, type DictKey } from "@/lib/i18n";
@@ -58,6 +58,9 @@ export function CheckRunner({
   const [result, setResult] = useState<TopicCheckResult | { right: number; total: number; missed: string[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  /** "How sure are you?" for this question (topic checks only); sure-but-wrong brings the topic back sooner */
+  const [sure, setSure] = useState<1 | 2 | 3 | null>(null);
+  const [sureWrong, setSureWrong] = useState(0);
   const check = checks[i];
   const [lines, setLines] = useState<{ id: string; text: string }[]>(check?.kind === "order" ? check.lines : []);
 
@@ -71,7 +74,13 @@ export function CheckRunner({
     setPicked(choice);
     setError(null);
     start(async () => {
-      const r = await answerTopicCheck({ checkId: check.id, choice, lineIds, timeMs: Date.now() - shownAt.current });
+      const r = await answerTopicCheck({
+        checkId: check.id,
+        choice,
+        lineIds,
+        timeMs: Date.now() - shownAt.current,
+        confidence: topicId && choice !== null ? sure : null,
+      });
       if (!r.ok) {
         setError(r.error);
         setPicked(undefined);
@@ -80,7 +89,10 @@ export function CheckRunner({
       attemptIds.current.push(r.data.attemptId);
       setFb(r.data);
       if (r.data.correct) setRight((n) => n + 1);
-      else if (check.topic && !missed.current.includes(check.topic.id)) missed.current.push(check.topic.id);
+      else {
+        if (topicId && sure === 3 && choice !== null) setSureWrong((n) => n + 1);
+        if (check.topic && !missed.current.includes(check.topic.id)) missed.current.push(check.topic.id);
+      }
     });
   }
 
@@ -98,6 +110,7 @@ export function CheckRunner({
       setI(i + 1);
       setPicked(undefined);
       setFb(null);
+      setSure(null);
       setLines(n.kind === "order" ? n.lines : []);
       return;
     }
@@ -130,6 +143,11 @@ export function CheckRunner({
             {good
               ? tr("checks.goodNote")
               : tr("checks.badNote")}
+          </p>
+        )}
+        {topicId && sureWrong > 0 && (
+          <p className="mt-2 text-[15px] text-red" data-testid="sure-wrong-summary">
+            {tf(lang, "teach.sure.summary", { n: sureWrong })}
           </p>
         )}
       </div>
@@ -165,6 +183,23 @@ export function CheckRunner({
           <p className="mt-1.5 text-[13px] text-ink-3">{tr(check.lang === "cpp" ? "checks.platformCpp" : "checks.platformJava")}</p>
         )}
         {check.kind === "fill" && !fb && <p className="mt-2 text-[14px] text-ink-3">{tf(lang, "checks.fillHint", { blank: BLANK })}</p>}
+
+        {topicId && !fb && (
+          <div className="mt-4 flex flex-wrap items-center gap-2 text-[14px]" role="group" aria-label={tr("teach.sure.question")} data-testid="how-sure">
+            <span className="text-ink-3 mr-1">{tr("teach.sure.question")}</span>
+            {([1, 2, 3] as const).map((n) => (
+              <button
+                key={n}
+                type="button"
+                aria-pressed={sure === n}
+                onClick={() => setSure(sure === n ? null : n)}
+                className={`border-[1.5px] border-ink px-2.5 py-1 transition-colors ${sure === n ? "bg-ink text-paper" : "bg-paper hover:bg-paper-2"}`}
+              >
+                {tr(n === 1 ? "teach.sure.guess" : n === 2 ? "teach.sure.fair" : "teach.sure.sure")}
+              </button>
+            ))}
+          </div>
+        )}
 
         {check.kind === "order" ? (
           <>
@@ -220,7 +255,13 @@ export function CheckRunner({
                   onClick={() => send(orig)}
                 >
                   <span className="letter">{String.fromCharCode(65 + pos)}</span>
-                  <span>{check.options[orig]}</span>
+                  {check.kind === "predict" || check.kind === "fill" ? (
+                    <span>{check.options[orig]}</span>
+                  ) : (
+                    <span className="prose-inline">
+                      <InlineMd text={check.options[orig]} />
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -244,6 +285,9 @@ export function CheckRunner({
                     : tf(lang, "checks.itsLetter", { letter: String.fromCharCode(65 + perm.indexOf(fb.answer)) })}
             </p>
             <Markdown text={fb.why} className="mt-1 text-[15.5px] text-ink-2" />
+            {topicId && !fb.correct && sure === 3 && picked !== null && (
+              <p className="mt-2 text-[14.5px] text-red">{tr("teach.sure.sureWrong")}</p>
+            )}
             <button type="button" className="btn btn-sm mt-4" onClick={next} disabled={pending}>
               {i + 1 < checks.length ? tr("checks.next") : doneLabel ?? tr("checks.done")}
             </button>

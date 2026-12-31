@@ -1,3 +1,4 @@
+import { topicUse, type TopicUse } from "@/content/uses";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { interleave } from "@/lib/interleave";
 import { glossaryHits, type GlossaryHit } from "@/content/glossary/match";
@@ -417,6 +418,10 @@ export interface TopicView {
   terms: GlossaryHit[];
   /** Graded coding problems that practise this topic */
   problems: { id: string; title: string; difficulty: "easy" | "medium" | "hard" }[];
+  /** Where people use this for real, and a small task to try it (English only for now) */
+  uses: TopicUse | null;
+  /** "Guess first": one question before the notes, on a topic not opened yet (never one from this visit's check) */
+  guess: PublicCheck | null;
 }
 
 export async function getTopicView(userId: string, topicId: string): Promise<TopicView | null> {
@@ -441,6 +446,10 @@ export async function getTopicView(userId: string, topicId: string): Promise<Top
   const drawn = drawMixed(fitting.length >= TOPIC_CHECK_SIZE ? fitting : all, TOPIC_CHECK_SIZE);
   const checks = drawn.map(({ i }) => toPublicCheck(checkId(t.id, i), t.checks[i]));
   const ids = checks.map((c) => c.id);
+  // Guessing before being taught helps later learning, even when the guess is wrong (pretesting effect).
+  const fresh = row.state === "new" && !p?.briefRead && !p?.deepRead;
+  const guessable = fresh ? all.filter((x) => x.ok && !drawn.some((d) => d.i === x.i) && GUESS_KINDS.includes(x.kind)) : [];
+  const guessPick = guessable.length ? guessable[Math.floor(Math.random() * guessable.length)] : null;
   return {
     id: t.id,
     track: t.track,
@@ -475,8 +484,13 @@ export async function getTopicView(userId: string, topicId: string): Promise<Top
     next: next ? { id: next.id, title: next.title } : null,
     offerAiTranslation: contentLang() === "hi" && topicHindiGap(getTopicRaw(t.id)!).missing > 0,
     terms: glossaryHits([t.brief, t.deep, t.hook?.picture ?? ""], { lang: contentLang(), track: t.track }),
+    uses: topicUse(t.id),
+    guess: guessPick ? toPublicCheck(checkId(t.id, guessPick.i), t.checks[guessPick.i]) : null,
   };
 }
+
+/** Kinds that make a fair 30-second guess before reading. */
+const GUESS_KINDS: readonly string[] = ["predict", "concept", "scenario"];
 
 /* ---------------- interview question drill ---------------- */
 
